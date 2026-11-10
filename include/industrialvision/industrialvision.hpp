@@ -1,0 +1,17 @@
+#pragma once
+
+#include "industrialvision/core/configuration_manager.hpp"
+#include "industrialvision/core/event_manager.hpp"
+#include "industrialvision/core/permission_manager.hpp"
+#include "industrialvision/camera/camera_manager.hpp"
+#include "industrialvision/camera/camera_settings.hpp"
+#include "industrialvision/camera/opencv_frame_converter.hpp"
+#include "industrialvision/vision/color_detector.hpp"
+#include "industrialvision/vision/vision_engine.hpp"
+#include "industrialvision/vision/vision_pipeline.hpp"
+#include "industrialvision/inspection/inspection_rule.hpp"
+#include "industrialvision/inspection/recipe_manager.hpp"
+#include "industrialvision/database/database_manager.hpp"
+#include "industrialvision/database/repositories.hpp"
+#include "industrialvision/production/inspection_result.hpp"
+#include "industrialvision/production/production_manager.hpp"

@@ -1,0 +1,159 @@
+Start testing: Nov 10 01:07 MST
+----------------------------------------------------------
+1/3 Testing: industrialvision_tests
+1/3 Test: industrialvision_tests
+Command: "/home/demo/Desktop/OpenVisionInspector/build/industrialvision_tests"
+Directory: /home/demo/Desktop/OpenVisionInspector/build
+"industrialvision_tests" start time: Nov 10 01:07 MST
+Output:
+----------------------------------------------------------
+industrialvision_tests: OK
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"industrialvision_tests" end time: Nov 10 01:07 MST
+"industrialvision_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/3 Testing: industrialvision_ui_tests
+2/3 Test: industrialvision_ui_tests
+Command: "/home/demo/Desktop/OpenVisionInspector/build/industrialvision_ui_tests"
+Directory: /home/demo/Desktop/OpenVisionInspector/build
+"industrialvision_ui_tests" start time: Nov 10 01:07 MST
+Output:
+----------------------------------------------------------
+virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
+virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::ToolButtonPalette
+virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::ButtonPalette
+virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::CheckBoxPalette
+virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::RadioButtonPalette
+virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::HeaderPalette
+virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::ItemViewPalette
+virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::MessageBoxLabelPelette
+virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::TabBarPalette
+virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::LabelPalette
+virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::GroupBoxPalette
+virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::MenuPalette
+virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::MenuBarPalette
+virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::TextEditPalette
+virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::TextEditPalette
+virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::TextLineEditPalette
+virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::ToolTipPalette
+virtual QVariant Qt6CTPlatformTheme::themeHint(QPlatformTheme::ThemeHint) const
+virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
+********* Start testing of IndustrialVisionUiTests *********
+Config: Using QtTest library 6.8.2, Qt 6.8.2 (arm64-little_endian-lp64 shared (dynamic) release build; by GCC 14.2.0), debian 13
+PASS   : IndustrialVisionUiTests::initTestCase()
+QDEBUG : IndustrialVisionUiTests::navigationChangesPages() virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
+PASS   : IndustrialVisionUiTests::navigationChangesPages()
+QDEBUG : IndustrialVisionUiTests::applyingObjectAsRoiKeepsLiveCameraSource() virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
+QWARN  : IndustrialVisionUiTests::applyingObjectAsRoiKeepsLiveCameraSource() This plugin does not support propagateSizeHints()
+PASS   : IndustrialVisionUiTests::applyingObjectAsRoiKeepsLiveCameraSource()
+QDEBUG : IndustrialVisionUiTests::productionRequiresAScanBeforeTesting() virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
+PASS   : IndustrialVisionUiTests::productionRequiresAScanBeforeTesting()
+QDEBUG : IndustrialVisionUiTests::createsVersionedRecipeInLibrary() virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
+QWARN  : IndustrialVisionUiTests::createsVersionedRecipeInLibrary() This plugin does not support propagateSizeHints()
+PASS   : IndustrialVisionUiTests::createsVersionedRecipeInLibrary()
+QDEBUG : IndustrialVisionUiTests::recipeLibraryLoadsPersistedVersions() virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
+QWARN  : IndustrialVisionUiTests::recipeLibraryLoadsPersistedVersions() This plugin does not support propagateSizeHints()
+QDEBUG : IndustrialVisionUiTests::recipeLibraryLoadsPersistedVersions() virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
+PASS   : IndustrialVisionUiTests::recipeLibraryLoadsPersistedVersions()
+QDEBUG : IndustrialVisionUiTests::deletingRecipeHidesVersionsButRetainsHistory() virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
+QWARN  : IndustrialVisionUiTests::deletingRecipeHidesVersionsButRetainsHistory() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::deletingRecipeHidesVersionsButRetainsHistory() This plugin does not support propagateSizeHints()
+PASS   : IndustrialVisionUiTests::deletingRecipeHidesVersionsButRetainsHistory()
+QDEBUG : IndustrialVisionUiTests::scannedEngineeringTestIsSavedAndShownInHistory() virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
+QWARN  : IndustrialVisionUiTests::scannedEngineeringTestIsSavedAndShownInHistory() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::scannedEngineeringTestIsSavedAndShownInHistory() This plugin does not support propagateSizeHints()
+PASS   : IndustrialVisionUiTests::scannedEngineeringTestIsSavedAndShownInHistory()
+QDEBUG : IndustrialVisionUiTests::namedObjectRegionAndRuleAreSavedTogether() virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
+QWARN  : IndustrialVisionUiTests::namedObjectRegionAndRuleAreSavedTogether() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::namedObjectRegionAndRuleAreSavedTogether() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::namedObjectRegionAndRuleAreSavedTogether() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::namedObjectRegionAndRuleAreSavedTogether() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::namedObjectRegionAndRuleAreSavedTogether() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::namedObjectRegionAndRuleAreSavedTogether() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::namedObjectRegionAndRuleAreSavedTogether() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::namedObjectRegionAndRuleAreSavedTogether() This plugin does not support propagateSizeHints()
+PASS   : IndustrialVisionUiTests::namedObjectRegionAndRuleAreSavedTogether()
+QDEBUG : IndustrialVisionUiTests::engineerCanAddEditAndRemoveVersionedRules() virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
+QWARN  : IndustrialVisionUiTests::engineerCanAddEditAndRemoveVersionedRules() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::engineerCanAddEditAndRemoveVersionedRules() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::engineerCanAddEditAndRemoveVersionedRules() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::engineerCanAddEditAndRemoveVersionedRules() This plugin does not support propagateSizeHints()
+PASS   : IndustrialVisionUiTests::engineerCanAddEditAndRemoveVersionedRules()
+QDEBUG : IndustrialVisionUiTests::administratorCanManageLocalUsers() virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
+QWARN  : IndustrialVisionUiTests::administratorCanManageLocalUsers() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::administratorCanManageLocalUsers() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::administratorCanManageLocalUsers() This plugin does not support propagateSizeHints()
+PASS   : IndustrialVisionUiTests::administratorCanManageLocalUsers()
+QDEBUG : IndustrialVisionUiTests::productionPageShowsLiveCameraFrameWhenAvailable() virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
+[4:11:59.614919129] [29641]  INFO Camera camera_manager.cpp:340 libcamera v0.7.2+rpt20261009
+[4:11:59.623889600] [29654]  INFO RPI pisp.cpp:725 libpisp version v1.7.0 07-08-2026 (09:22:13)
+[4:11:59.641385301] [29654]  INFO IPAProxy ipa_proxy.cpp:184 Using tuning file /usr/share/libcamera/ipa/rpi/pisp/imx477.json
+[4:11:59.649384603] [29654]  INFO Camera camera_manager.cpp:223 Adding camera '/base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a' for pipeline handler rpi/pisp
+[4:11:59.649415362] [29654]  INFO RPI pisp.cpp:1186 Registered camera /base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a to CFE device /dev/media2 and ISP device /dev/media0 using PiSP variant BCM2712_D0
+[4:11:59.649617900] [29654]  WARN V4L2 v4l2_pixelformat.cpp:346 Unsupported V4L2 pixel format Nc30
+[4:11:59.649629807] [29654]  WARN V4L2 v4l2_pixelformat.cpp:346 Unsupported V4L2 pixel format Nc12
+[4:11:59.649748270] [29641]  INFO Camera camera.cpp:1216 configuring streams: (0) 1920x1080-RGB888/sRGB
+[4:11:59.649863604] [29654]  INFO RPI pisp.cpp:1502 Sensor: /base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a - Selected sensor format: 2028x1080-SBGGR12_1X12/RAW - Selected CFE format: 2028x1080-PC1B/RAW
+PASS   : IndustrialVisionUiTests::productionPageShowsLiveCameraFrameWhenAvailable()
+PASS   : IndustrialVisionUiTests::cleanupTestCase()
+Totals: 13 passed, 0 failed, 0 skipped, 0 blacklisted, 4235ms
+********* Finished testing of IndustrialVisionUiTests *********
+<end of output>
+Test time =   4.34 sec
+----------------------------------------------------------
+Test Passed.
+"industrialvision_ui_tests" end time: Nov 10 01:07 MST
+"industrialvision_ui_tests" time elapsed: 00:00:04
+----------------------------------------------------------
+
+3/3 Testing: industrialvision_camera_tests
+3/3 Test: industrialvision_camera_tests
+Command: "/home/demo/Desktop/OpenVisionInspector/build/industrialvision_camera_tests"
+Directory: /home/demo/Desktop/OpenVisionInspector/build
+"industrialvision_camera_tests" start time: Nov 10 01:07 MST
+Output:
+----------------------------------------------------------
+virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
+virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
+********* Start testing of CameraManagerTests *********
+Config: Using QtTest library 6.8.2, Qt 6.8.2 (arm64-little_endian-lp64 shared (dynamic) release build; by GCC 14.2.0), debian 13
+PASS   : CameraManagerTests::initTestCase()
+PASS   : CameraManagerTests::disabledBackendReturnsAnError()
+PASS   : CameraManagerTests::rgb888FrameConvertsToBgrWithCorrectChannelOrder()
+[4:12:00.641918568] [29661]  INFO Camera camera_manager.cpp:340 libcamera v0.7.2+rpt20261009
+[4:12:00.655350738] [29665]  INFO RPI pisp.cpp:725 libpisp version v1.7.0 07-08-2026 (09:22:13)
+[4:12:00.670242653] [29665]  INFO IPAProxy ipa_proxy.cpp:184 Using tuning file /usr/share/libcamera/ipa/rpi/pisp/imx477.json
+[4:12:00.677415212] [29665]  INFO Camera camera_manager.cpp:223 Adding camera '/base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a' for pipeline handler rpi/pisp
+[4:12:00.677440990] [29665]  INFO RPI pisp.cpp:1186 Registered camera /base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a to CFE device /dev/media2 and ISP device /dev/media0 using PiSP variant BCM2712_D0
+PASS   : CameraManagerTests::enumeratesDetectedCamera()
+[4:12:00.678015621] [29661]  INFO Camera camera_manager.cpp:340 libcamera v0.7.2+rpt20261009
+[4:12:00.687654410] [29668]  INFO RPI pisp.cpp:725 libpisp version v1.7.0 07-08-2026 (09:22:13)
+[4:12:00.689140970] [29668]  INFO IPAProxy ipa_proxy.cpp:184 Using tuning file /usr/share/libcamera/ipa/rpi/pisp/imx477.json
+[4:12:00.696874252] [29668]  INFO Camera camera_manager.cpp:223 Adding camera '/base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a' for pipeline handler rpi/pisp
+[4:12:00.696960215] [29668]  INFO RPI pisp.cpp:1186 Registered camera /base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a to CFE device /dev/media2 and ISP device /dev/media0 using PiSP variant BCM2712_D0
+[4:12:00.697418717] [29668]  WARN V4L2 v4l2_pixelformat.cpp:346 Unsupported V4L2 pixel format Nc30
+[4:12:00.697453772] [29668]  WARN V4L2 v4l2_pixelformat.cpp:346 Unsupported V4L2 pixel format Nc12
+[4:12:00.697670903] [29661]  INFO Camera camera.cpp:1216 configuring streams: (0) 640x480-RGB888/sRGB
+[4:12:00.697786384] [29668]  INFO RPI pisp.cpp:1502 Sensor: /base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a - Selected sensor format: 1332x990-SBGGR12_1X12/RAW - Selected CFE format: 1332x990-PC1B/RAW
+PASS   : CameraManagerTests::capturesRgbFrameWhenCameraIsAvailable()
+PASS   : CameraManagerTests::cleanupTestCase()
+Totals: 6 passed, 0 failed, 0 skipped, 0 blacklisted, 369ms
+********* Finished testing of CameraManagerTests *********
+<end of output>
+Test time =   0.43 sec
+----------------------------------------------------------
+Test Passed.
+"industrialvision_camera_tests" end time: Nov 10 01:07 MST
+"industrialvision_camera_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Nov 10 01:07 MST
+
+camera =   0.43 sec*proc
+
+hardware-optional =   0.43 sec*proc
+

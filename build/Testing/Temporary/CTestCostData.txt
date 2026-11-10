@@ -1,0 +1,4 @@
+industrialvision_tests 46 0.00127234
+industrialvision_ui_tests 34 0.12779
+industrialvision_camera_tests 36 0.0119936
+---

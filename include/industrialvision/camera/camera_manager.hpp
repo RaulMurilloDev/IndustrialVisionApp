@@ -1,0 +1,44 @@
+#pragma once
+
+#include <QImage>
+#include <QObject>
+#include <QString>
+
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "industrialvision/camera/camera_settings.hpp"
+
+namespace industrialvision::camera {
+
+class CameraManager final : public QObject {
+    Q_OBJECT
+
+public:
+    explicit CameraManager(QObject* parent = nullptr);
+    ~CameraManager() override;
+
+    std::vector<std::string> enumerate(QString* error_message = nullptr) const;
+    bool selectCamera(const std::string& camera_id);
+    const std::string& selectedCamera() const;
+    bool configure(const CameraSettings& settings);
+    const CameraSettings& settings() const;
+
+    bool start(QString* error_message = nullptr);
+    bool start(const CameraSettings& settings, QString* error_message = nullptr);
+    void stop();
+    bool isRunning() const;
+
+Q_SIGNALS:
+    void frameReady(const QImage& image, quint64 sequence, qint64 timestamp_ns);
+    void captureError(const QString& message);
+
+private:
+    class Impl;
+    std::unique_ptr<Impl> impl_;
+    CameraSettings settings_;
+    std::string selected_camera_;
+};
+
+}  // namespace industrialvision::camera
