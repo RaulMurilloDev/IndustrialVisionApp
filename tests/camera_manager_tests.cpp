@@ -24,6 +24,30 @@ private slots:
         QVERIFY(!capture.isRunning());
     }
 
+    void selectsV4l2DevicesWithoutLibcamera() {
+        industrialvision::camera::CameraManager capture;
+        const std::string device_id = "v4l2:/dev/industrialvision-test-device";
+        QVERIFY(capture.selectCamera(device_id));
+        QCOMPARE(capture.selectedCamera(), device_id);
+        QVERIFY(!capture.settings().use_libcamera);
+
+        QString error;
+        QVERIFY(!capture.start(&error));
+        QVERIFY(error.contains("USB video device"));
+        QVERIFY(!capture.isRunning());
+    }
+
+    void missingLibcameraSelectionFailsWithoutCrashing() {
+        industrialvision::camera::CameraManager capture;
+        industrialvision::camera::CameraSettings settings;
+        settings.camera_id = "industrialvision-test-missing-camera";
+        QString error;
+
+        QVERIFY(!capture.start(settings, &error));
+        QVERIFY(error.contains("was not found") || error.contains("No libcamera devices"));
+        QVERIFY(!capture.isRunning());
+    }
+
     void rgb888FrameConvertsToBgrWithCorrectChannelOrder() {
         QImage rgb(2, 1, QImage::Format_RGB888);
         rgb.setPixelColor(0, 0, QColor(255, 0, 0));
@@ -49,8 +73,8 @@ private slots:
             QSKIP(qPrintable(QString("libcamera enumeration unavailable: %1").arg(error)));
         }
         QVERIFY(!camera_ids.empty());
-        QVERIFY(std::any_of(camera_ids.begin(), camera_ids.end(), [](const std::string& id) {
-            return id.find("imx477") != std::string::npos;
+        QVERIFY(std::any_of(camera_ids.begin(), camera_ids.end(), [](const auto& device) {
+            return !device.id.empty() && !device.display_name.empty();
         }));
     }
 

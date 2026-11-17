@@ -497,6 +497,8 @@ CMakeFiles/industrialvision_ui_tests.dir/src/main_window.cpp.o: \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qrubberband.h \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qframe.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qabstractitemmodel.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtGui/QColor \
+ /usr/include/aarch64-linux-gnu/qt6/QtGui/qcolor.h \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QDialog \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qdialog.h \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QDialogButtonBox \
@@ -535,8 +537,12 @@ CMakeFiles/industrialvision_ui_tests.dir/src/main_window.cpp.o: \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qboxlayout.h \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qlayout.h \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qgridlayout.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtGui/QFontMetrics \
+ /usr/include/aarch64-linux-gnu/qt6/QtGui/qfontmetrics.h \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QFrame \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qframe.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QGroupBox \
+ /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qgroupbox.h \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QHeaderView \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qheaderview.h \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qabstractitemview.h \
@@ -574,6 +580,8 @@ CMakeFiles/industrialvision_ui_tests.dir/src/main_window.cpp.o: \
  /usr/include/aarch64-linux-gnu/qt6/QtGui/qpainter.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/QDateTime \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qdatetime.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QDial \
+ /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qdial.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/QUuid \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/quuid.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/QRandomGenerator \
@@ -589,6 +597,10 @@ CMakeFiles/industrialvision_ui_tests.dir/src/main_window.cpp.o: \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QScrollArea \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qscrollarea.h \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QSpinBox \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QStringList \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qstringlist.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QSysInfo \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qsysinfo.h \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QAbstractItemView \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qabstractitemview.h \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QStackedWidget \
@@ -632,4 +644,27 @@ CMakeFiles/industrialvision_ui_tests.dir/src/main_window.cpp.o: \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/QByteArray \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qbytearray.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/QCryptographicHash \
- /home/demo/Desktop/OpenVisionInspector/include/industrialvision/camera/opencv_frame_converter.hpp
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/camera/opencv_frame_converter.hpp \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/ui/teaching_page.hpp \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QFutureWatcher \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qfuturewatcher.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qfuture.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qfutureinterface.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qmutex.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qtsan_impl.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qresultstore.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qfuture_impl.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qthreadpool.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qthread.h \
+ /usr/include/c++/14/future /usr/include/c++/14/condition_variable \
+ /usr/include/c++/14/bits/atomic_futex.h \
+ /usr/include/c++/14/bits/std_thread.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qrunnable.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qexception.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qpromise.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QRect \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/object_recognizer.hpp \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/object_reference.hpp \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/template_recognizer.hpp \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/reference_store.hpp \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/state_recognizer.hpp

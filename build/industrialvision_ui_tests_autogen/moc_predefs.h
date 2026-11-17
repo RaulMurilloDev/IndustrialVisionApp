@@ -268,6 +268,7 @@
 #define __ORDER_PDP_ENDIAN__ 3412
 #define __DEC128_MIN_EXP__ (-6142)
 #define __INT_FAST32_TYPE__ long int
+#define QT_CONCURRENT_LIB 1
 #define __UINT_LEAST16_TYPE__ short unsigned int
 #define __UINT64_MAX__ 0xffffffffffffffffUL
 #define __FLT_IS_IEC_60559__ 1

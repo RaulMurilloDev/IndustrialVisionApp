@@ -122,6 +122,8 @@ industrialvision_tests: libindustrialvision_camera.a
 industrialvision_tests: /usr/lib/aarch64-linux-gnu/libsqlite3.so
 industrialvision_tests: /usr/lib/aarch64-linux-gnu/libQt6Widgets.so.6.8.2
 industrialvision_tests: /usr/lib/aarch64-linux-gnu/libQt6Network.so.6.8.2
+industrialvision_tests: /usr/lib/aarch64-linux-gnu/libopencv_videoio.so.4.10.0
+industrialvision_tests: /usr/lib/aarch64-linux-gnu/libopencv_imgcodecs.so.4.10.0
 industrialvision_tests: /usr/lib/aarch64-linux-gnu/libopencv_imgproc.so.4.10.0
 industrialvision_tests: /usr/lib/aarch64-linux-gnu/libopencv_core.so.4.10.0
 industrialvision_tests: /usr/lib/aarch64-linux-gnu/libQt6Gui.so.6.8.2

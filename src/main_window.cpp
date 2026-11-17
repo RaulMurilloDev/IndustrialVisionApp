@@ -3,6 +3,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QColor>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -10,7 +11,9 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
+#include <QFontMetrics>
 #include <QFrame>
+#include <QGroupBox>
 #include <QHeaderView>
 #include <QDoubleSpinBox>
 #include <QCryptographicHash>
@@ -25,6 +28,7 @@
 #include <QPushButton>
 #include <QPainter>
 #include <QDateTime>
+#include <QDial>
 #include <QUuid>
 #include <QRandomGenerator>
 #include <QRegularExpression>
@@ -32,6 +36,8 @@
 #include <QSignalBlocker>
 #include <QScrollArea>
 #include <QSpinBox>
+#include <QStringList>
+#include <QSysInfo>
 #include <QAbstractItemView>
 #include <QStackedWidget>
 #include <QTabWidget>
@@ -56,6 +62,7 @@
 
 #include "industrialvision/camera/opencv_frame_converter.hpp"
 #include "industrialvision/inspection/inspection_rule.hpp"
+#include "industrialvision/ui/teaching_page.hpp"
 #include "industrialvision/vision/vision_pipeline.hpp"
 
 #include <opencv2/imgproc.hpp>
@@ -97,9 +104,36 @@ public:
 
     void setImage(const QImage& image) {
         image_ = image;
+        if (view_rect_.isEmpty() || view_rect_.size() == previous_image_size_) {
+            view_rect_ = image_.rect();
+        } else {
+            view_rect_ = view_rect_.intersected(image_.rect());
+            if (view_rect_.isEmpty()) {
+                view_rect_ = image_.rect();
+            }
+        }
+        previous_image_size_ = image_.size();
         if (!image_.isNull()) {
             setText(QString());
         }
+        updatePixmap();
+    }
+
+    void fitImage() {
+        view_rect_ = image_.rect();
+        previous_image_size_ = image_.size();
+        updatePixmap();
+    }
+
+    void zoomTo(const QRect& bounds) {
+        if (image_.isNull() || bounds.isEmpty()) {
+            return;
+        }
+        const int padding_x = std::max(8, bounds.width() / 3);
+        const int padding_y = std::max(8, bounds.height() / 3);
+        view_rect_ = bounds.adjusted(-padding_x, -padding_y, padding_x, padding_y)
+                         .intersected(image_.rect());
+        previous_image_size_ = image_.size();
         updatePixmap();
     }
 
@@ -119,19 +153,20 @@ protected:
             return;
         }
         const QRect content = contentsRect();
-        const double scale = std::min(static_cast<double>(content.width()) / image_.width(),
-                                      static_cast<double>(content.height()) / image_.height());
-        const QSize display_size(static_cast<int>(std::lround(image_.width() * scale)),
-                                 static_cast<int>(std::lround(image_.height() * scale)));
+        const QRect source_rect = view_rect_.intersected(image_.rect());
+        const double scale = std::min(static_cast<double>(content.width()) / source_rect.width(),
+                                      static_cast<double>(content.height()) / source_rect.height());
+        const QSize display_size(static_cast<int>(std::lround(source_rect.width() * scale)),
+                                 static_cast<int>(std::lround(source_rect.height() * scale)));
         const QRect displayed(QPoint(content.x() + (content.width() - display_size.width()) / 2,
                                      content.y() + (content.height() - display_size.height()) / 2),
                               display_size);
         if (displayed.contains(event->pos())) {
             const QPoint position(
-                std::clamp(static_cast<int>((event->pos().x() - displayed.x()) / scale),
-                           0, image_.width() - 1),
-                std::clamp(static_cast<int>((event->pos().y() - displayed.y()) / scale),
-                           0, image_.height() - 1));
+                std::clamp(source_rect.x() + static_cast<int>((event->pos().x() - displayed.x()) / scale),
+                           source_rect.x(), source_rect.x() + source_rect.width() - 1),
+                std::clamp(source_rect.y() + static_cast<int>((event->pos().y() - displayed.y()) / scale),
+                           source_rect.y(), source_rect.y() + source_rect.height() - 1));
             click_handler_(position);
             event->accept();
             return;
@@ -142,12 +177,15 @@ protected:
 private:
     void updatePixmap() {
         if (!image_.isNull() && contentsRect().width() > 0 && contentsRect().height() > 0) {
-            setPixmap(QPixmap::fromImage(image_).scaled(
+            const QRect source_rect = view_rect_.intersected(image_.rect());
+            setPixmap(QPixmap::fromImage(image_.copy(source_rect)).scaled(
                 contentsRect().size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
         }
     }
 
     QImage image_;
+    QRect view_rect_;
+    QSize previous_image_size_;
     std::function<void(const QPoint&)> click_handler_;
 };
 
@@ -217,7 +255,8 @@ QImage bgrToImage(const cv::Mat& bgr) {
                   QImage::Format_RGB888).copy();
 }
 
-void drawRoiOverlay(cv::Mat& image, const vision::ROI& roi) {
+void drawRoiOverlay(cv::Mat& image, const vision::ROI& roi,
+                    const std::string& label = "ROI") {
     if (image.empty() || roi.width <= 0 || roi.height <= 0) {
         return;
     }
@@ -226,12 +265,16 @@ void drawRoiOverlay(cv::Mat& image, const vision::ROI& roi) {
     if (clipped.empty()) {
         return;
     }
+    cv::Mat roi_view = image(clipped);
+    cv::Mat tint(roi_view.size(), roi_view.type(), cv::Scalar(0, 220, 255));
+    cv::addWeighted(tint, 0.22, roi_view, 0.78, 0.0, roi_view);
     cv::rectangle(image, clipped, cv::Scalar(0, 220, 255), 2);
-    cv::putText(image, "ROI", cv::Point(clipped.x, std::max(14, clipped.y - 5)),
+    cv::putText(image, label, cv::Point(clipped.x, std::max(14, clipped.y - 5)),
                 cv::FONT_HERSHEY_SIMPLEX, 0.55, cv::Scalar(0, 220, 255), 2);
 }
 
-void drawRoiOverlay(QImage& image, const vision::ROI& roi) {
+void drawRoiOverlay(QImage& image, const vision::ROI& roi,
+                    const QString& label = QStringLiteral("ROI")) {
     if (image.isNull() || roi.width <= 0 || roi.height <= 0) {
         return;
     }
@@ -242,7 +285,21 @@ void drawRoiOverlay(QImage& image, const vision::ROI& roi) {
     }
     QPainter painter(&image);
     painter.setPen(QPen(QColor(0, 220, 255), 3));
+    painter.setBrush(QColor(0, 220, 255, 56));
     painter.drawRect(clipped.adjusted(1, 1, -1, -1));
+    const QFontMetrics metrics(painter.font());
+    const int maximum_text_width = std::max(1, image.width() - 12);
+    const QString visible_label = metrics.elidedText(
+        label, Qt::ElideRight, std::max(1, maximum_text_width - 12));
+    const int text_width = std::min(maximum_text_width,
+                                    metrics.horizontalAdvance(visible_label) + 12);
+    const int text_x = std::clamp(clipped.x(), 0, image.width() - text_width);
+    const QRect text_bounds(text_x, std::max(0, clipped.y() - metrics.height() - 6),
+                            text_width, metrics.height() + 6);
+    painter.fillRect(text_bounds, QColor(0, 100, 120, 220));
+    painter.setPen(Qt::white);
+    painter.drawText(text_bounds.adjusted(6, 0, -6, 0),
+                     Qt::AlignVCenter | Qt::AlignLeft, visible_label);
 }
 
 QImage addInspectionOverlay(const QImage& source, const QString& serial,
@@ -302,6 +359,98 @@ QSpinBox* makeSpinBox(int minimum, int maximum, int value, QWidget* parent) {
     return spin;
 }
 
+QWidget* makeDialControl(const QString& label_text, QWidget* value_control,
+                         QWidget* parent) {
+    auto* container = new QWidget(parent);
+    auto* layout = new QHBoxLayout(container);
+    layout->setContentsMargins(4, 2, 4, 2);
+    layout->setSpacing(8);
+
+    auto* label = new QLabel(label_text, container);
+    label->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    label->setWordWrap(true);
+    label->setMinimumWidth(115);
+    label->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+
+    auto* slider = new QSlider(Qt::Horizontal, container);
+    slider->setMinimumHeight(18);
+    slider->setPageStep(1);
+    slider->setToolTip("Drag to adjust the value.");
+
+    auto* dial = new QDial(container);
+    QString dial_name = label_text.simplified();
+    dial_name.replace(QRegularExpression("[^A-Za-z0-9]+"), "_");
+    dial->setObjectName("visionDial_" + dial_name);
+    dial->setNotchesVisible(true);
+    dial->setWrapping(false);
+    dial->setFixedSize(48, 48);
+    dial->setVisible(false);
+    dial->hide();
+
+    if (auto* spin = qobject_cast<QSpinBox*>(value_control)) {
+        slider->setRange(spin->minimum(), spin->maximum());
+        slider->setValue(spin->value());
+        dial->setRange(spin->minimum(), spin->maximum());
+        dial->setValue(spin->value());
+        QObject::connect(slider, &QSlider::valueChanged, spin, &QSpinBox::setValue);
+        QObject::connect(spin, qOverload<int>(&QSpinBox::valueChanged),
+                         slider, &QSlider::setValue);
+        QObject::connect(dial, &QDial::valueChanged, spin, &QSpinBox::setValue);
+        QObject::connect(spin, qOverload<int>(&QSpinBox::valueChanged),
+                         dial, &QDial::setValue);
+        slider->setToolTip(QString("Minimum: %1 • Maximum: %2")
+                               .arg(spin->minimum()).arg(spin->maximum()));
+    } else if (auto* spin = qobject_cast<QDoubleSpinBox*>(value_control)) {
+        constexpr int slider_steps = 1000;
+        const double minimum = spin->minimum();
+        const double span = spin->maximum() - minimum;
+        const double logarithmic_span = std::log1p(span);
+        slider->setRange(0, slider_steps);
+        dial->setRange(0, slider_steps);
+        const auto valueToSlider = [minimum, logarithmic_span, slider_steps](double value) {
+            if (logarithmic_span <= 0.0) {
+                return 0;
+            }
+            const double fraction = std::log1p(std::max(0.0, value - minimum)) /
+                                    logarithmic_span;
+            return std::clamp(static_cast<int>(std::lround(fraction * slider_steps)),
+                              0, slider_steps);
+        };
+        const auto sliderToValue = [minimum, logarithmic_span, slider_steps](int value) {
+            return minimum + std::expm1(
+                logarithmic_span * static_cast<double>(value) / slider_steps);
+        };
+        slider->setValue(valueToSlider(spin->value()));
+        dial->setValue(valueToSlider(spin->value()));
+        QObject::connect(slider, &QSlider::valueChanged, spin,
+                         [spin, sliderToValue](int value) { spin->setValue(sliderToValue(value)); });
+        QObject::connect(spin, qOverload<double>(&QDoubleSpinBox::valueChanged),
+                         slider, [slider, valueToSlider](double value) {
+                             slider->setValue(valueToSlider(value));
+                         });
+        QObject::connect(dial, &QDial::valueChanged, spin,
+                         [spin, sliderToValue](int value) { spin->setValue(sliderToValue(value)); });
+        QObject::connect(spin, qOverload<double>(&QDoubleSpinBox::valueChanged),
+                         dial, [dial, valueToSlider](double value) {
+                             dial->setValue(valueToSlider(value));
+                         });
+        slider->setToolTip(QString("Minimum: %1 • Maximum: %2")
+                               .arg(minimum, 0, 'g', 4)
+                               .arg(spin->maximum(), 0, 'g', 4));
+    }
+
+    value_control->setParent(container);
+    value_control->setMinimumWidth(90);
+    value_control->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
+    layout->addWidget(label, 1);
+    layout->addWidget(slider, 3);
+    layout->addWidget(value_control, 0);
+    layout->addWidget(dial, 0, Qt::AlignCenter);
+    return container;
+}
+
+QString measurementUnit(const std::string& metric);
+
 bool showRuleDialog(QWidget* parent, const QString& title,
                     inspection::InspectionRule& rule,
                     const inspection::RecipeVersion& recipe,
@@ -348,6 +497,32 @@ bool showRuleDialog(QWidget* parent, const QString& title,
                            .arg(name, QString::fromStdString(region.name)),
                        prefix + "inside|" + region.name + "|minimum_coverage_percent");
         }
+        for (const auto& landmark : profile.landmarks) {
+            add_metric(QString("Object “%1” — landmark “%2” found count")
+                           .arg(name, QString::fromStdString(landmark.name)),
+                       prefix + "landmark|" + landmark.name + "|found_count");
+        }
+        const auto scale_unit = recipe.parameters.find("vision.scale.unit");
+        for (std::size_t a = 0; a < profile.landmarks.size(); ++a) {
+            for (std::size_t b = a + 1; b < profile.landmarks.size(); ++b) {
+                const auto& first = profile.landmarks[a].name;
+                const auto& second = profile.landmarks[b].name;
+                const std::string distance_prefix =
+                    prefix + "distance|" + first + "|" + second + "|";
+                add_metric(QString("Object “%1” — mean distance “%2” to “%3” (px, uncalibrated)")
+                               .arg(name, QString::fromStdString(first),
+                                    QString::fromStdString(second)),
+                           distance_prefix + "px");
+                if (scale_unit != recipe.parameters.end() &&
+                    !scale_unit->second.empty()) {
+                    add_metric(QString("Object “%1” — mean distance “%2” to “%3” (calibrated %4)")
+                                   .arg(name, QString::fromStdString(first),
+                                        QString::fromStdString(second),
+                                        QString::fromStdString(scale_unit->second)),
+                               distance_prefix + scale_unit->second);
+                }
+            }
+        }
     }
     for (std::size_t a = 0; a < recipe.object_profiles.size(); ++a) {
         for (std::size_t b = a + 1; b < recipe.object_profiles.size(); ++b) {
@@ -363,6 +538,20 @@ bool showRuleDialog(QWidget* parent, const QString& title,
         metric->addItem(current_metric, current_metric);
         current_metric_index = metric->count() - 1;
     }
+    if (current_metric_index < 0 && current_metric.isEmpty()) {
+        const auto scale_unit = recipe.parameters.find("vision.scale.unit");
+        if (scale_unit != recipe.parameters.end()) {
+            for (int i = 0; i < metric->count(); ++i) {
+                const QString data = metric->itemData(i).toString();
+                if (data.startsWith("object|") &&
+                    data.contains("|distance|") &&
+                    data.endsWith("|" + QString::fromStdString(scale_unit->second))) {
+                    current_metric_index = i;
+                    break;
+                }
+            }
+        }
+    }
     metric->setCurrentIndex(current_metric_index >= 0 ? current_metric_index : 0);
 
     auto* comparator = new QComboBox(&dialog);
@@ -374,7 +563,17 @@ bool showRuleDialog(QWidget* parent, const QString& title,
     value->setRange(0.0, 1000000000.0);
     value->setDecimals(3);
     value->setValue(rule.value);
-    value->setToolTip("Compare this measurement with the selected operator. Counts are whole detections; coverage is a percentage from 0 to 100.");
+    value->setToolTip("Compare this measurement with the selected operator. Distances use pixels or the recipe's calibrated unit; coverage is a percentage from 0 to 100.");
+    auto* value_label = new QLabel(&dialog);
+    const auto update_value_label = [metric, value_label] {
+        const std::string unit = measurementUnit(metric->currentData().toString().toStdString()).toStdString();
+        value_label->setText(unit.empty()
+                                 ? "Target (measurement units)"
+                                 : QString("Target (%1)").arg(QString::fromStdString(unit)));
+    };
+    update_value_label();
+    QObject::connect(metric, qOverload<int>(&QComboBox::currentIndexChanged),
+                     &dialog, [update_value_label](int) { update_value_label(); });
     auto* tolerance = new QDoubleSpinBox(&dialog);
     tolerance->setObjectName("ruleTolerance");
     tolerance->setRange(0.0, 1000000000.0);
@@ -383,14 +582,31 @@ bool showRuleDialog(QWidget* parent, const QString& title,
     auto* required = new QCheckBox("Inspection fails if this measurement is missing", &dialog);
     required->setObjectName("ruleRequired");
     required->setChecked(rule.required);
+    auto* matched_outcome = new QComboBox(&dialog);
+    matched_outcome->setObjectName("ruleMatchedOutcome");
+    matched_outcome->addItem("PASS if condition matches", true);
+    matched_outcome->addItem("REJECT if condition matches", false);
+    matched_outcome->setCurrentIndex(matched_outcome->findData(rule.expect_match));
+    auto* defect_message = new QLineEdit(QString::fromStdString(rule.defect_message), &dialog);
+    defect_message->setObjectName("ruleDefectMessage");
+    defect_message->setMaxLength(240);
     form->addRow("Measurement", metric);
     form->addRow("Compare using", comparator);
-    form->addRow("Target (count, px, or %)", value);
+    form->addRow(value_label, value);
     form->addRow("Tolerance (same unit as target)", tolerance);
     form->addRow(required);
+    form->addRow("Outcome when matched", matched_outcome);
+    form->addRow("Defect message", defect_message);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
     form->addRow(buttons);
-    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, [&dialog, defect_message] {
+        if (defect_message->text().trimmed().isEmpty()) {
+            QMessageBox::warning(&dialog, "Defect message required",
+                                 "Enter a message to record when this check fails.");
+            return;
+        }
+        dialog.accept();
+    });
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     if (dialog.exec() != QDialog::Accepted) {
         return false;
@@ -404,6 +620,8 @@ bool showRuleDialog(QWidget* parent, const QString& title,
     rule.value = value->value();
     rule.tolerance = tolerance->value();
     rule.required = required->isChecked();
+    rule.expect_match = matched_outcome->currentData().toBool();
+    rule.defect_message = defect_message->text().trimmed().toStdString();
     return true;
 }
 
@@ -441,6 +659,26 @@ QString measurementDescription(const std::string& metric) {
         if (name_end != std::string::npos) {
             const QString name = QString::fromStdString(metric.substr(7, name_end - 7));
             const std::string field = metric.substr(name_end + 1);
+            if (field.rfind("landmark|", 0) == 0) {
+                const auto landmark_end = field.find('|', 9);
+                if (landmark_end != std::string::npos) {
+                    return QString("Object “%1” — landmark “%2” found count")
+                        .arg(name, QString::fromStdString(field.substr(9, landmark_end - 9)));
+                }
+            }
+            if (field.rfind("distance|", 0) == 0) {
+                const auto first_end = field.find('|', 9);
+                const auto second_end = field.find('|', first_end == std::string::npos
+                                                            ? first_end : first_end + 1);
+                if (first_end != std::string::npos && second_end != std::string::npos) {
+                    return QString("Object “%1” — mean distance “%2” to “%3” (%4)")
+                        .arg(name,
+                             QString::fromStdString(field.substr(9, first_end - 9)),
+                             QString::fromStdString(field.substr(first_end + 1,
+                                                                  second_end - first_end - 1)),
+                             QString::fromStdString(field.substr(second_end + 1)));
+                }
+            }
             if (field.rfind("inside|", 0) == 0) {
                 const auto region_end = field.find('|', 7);
                 if (region_end != std::string::npos) {
@@ -469,6 +707,17 @@ QString measurementDescription(const std::string& metric) {
     return QString::fromStdString(metric);
 }
 
+QString measurementUnit(const std::string& metric) {
+    if (metric.rfind("object|", 0) != 0 ||
+        metric.find("|distance|") == std::string::npos) {
+        return {};
+    }
+    const auto separator = metric.rfind('|');
+    return separator == std::string::npos
+               ? QString()
+               : QString::fromStdString(metric.substr(separator + 1));
+}
+
 QTableWidgetItem* centeredItem(const QString& text) {
     auto* item = new QTableWidgetItem(text);
     item->setTextAlignment(Qt::AlignCenter);
@@ -480,7 +729,7 @@ int findTrackedBlob(const std::vector<vision::Blob>& blobs, const vision::Blob& 
     const cv::Point2d previous_center(previous.x + previous.width / 2.0,
                                       previous.y + previous.height / 2.0);
     const double max_distance = std::max(
-        24.0, std::max(previous.width, previous.height) * 1.5);
+        36.0, std::max(previous.width, previous.height) * 2.5);
     int best_index = -1;
     double best_score = -1.0;
     for (std::size_t i = 0; i < blobs.size(); ++i) {
@@ -494,7 +743,7 @@ int findTrackedBlob(const std::vector<vision::Blob>& blobs, const vision::Blob& 
         const double size_ratio = previous.area > 0.0
                                       ? blob.area / previous.area
                                       : 1.0;
-        if (size_ratio < 0.35 || size_ratio > 2.85 ||
+        if (size_ratio < 0.2 || size_ratio > 5.0 ||
             (overlap < 0.05 && distance > max_distance)) {
             continue;
         }
@@ -507,6 +756,41 @@ int findTrackedBlob(const std::vector<vision::Blob>& blobs, const vision::Blob& 
         }
     }
     return best_index;
+}
+
+std::vector<vision::Blob> smoothBlobDetections(
+    const std::vector<vision::Blob>& current,
+    const std::vector<vision::Blob>& previous) {
+    std::vector<vision::Blob> smoothed = current;
+    std::vector<bool> used(previous.size(), false);
+    constexpr double new_frame_weight = 0.3;
+    for (auto& blob : smoothed) {
+        std::vector<vision::Blob> candidates;
+        std::vector<std::size_t> candidate_indices;
+        for (std::size_t i = 0; i < previous.size(); ++i) {
+            if (!used[i]) {
+                candidates.push_back(previous[i]);
+                candidate_indices.push_back(i);
+            }
+        }
+        const int match = findTrackedBlob(candidates, blob);
+        if (match < 0) {
+            continue;
+        }
+        const std::size_t previous_index = candidate_indices[static_cast<std::size_t>(match)];
+        used[previous_index] = true;
+        const auto& old = previous[previous_index];
+        const auto blend = [new_frame_weight](int old_value, int new_value) {
+            return static_cast<int>(std::lround(old_value * (1.0 - new_frame_weight) +
+                                                new_value * new_frame_weight));
+        };
+        blob.x = blend(old.x, blob.x);
+        blob.y = blend(old.y, blob.y);
+        blob.width = std::max(1, blend(old.width, blob.width));
+        blob.height = std::max(1, blend(old.height, blob.height));
+        blob.area = old.area * (1.0 - new_frame_weight) + blob.area * new_frame_weight;
+    }
+    return smoothed;
 }
 
 }  // namespace
@@ -614,6 +898,17 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     production_navigation_button_->setMinimumHeight(28);
     camera_status_row->addWidget(production_navigation_button_);
     readiness_layout->addLayout(camera_status_row);
+    auto* camera_device_row = new QHBoxLayout();
+    camera_device_selector_ = new QComboBox(readiness_card);
+    camera_device_selector_->setObjectName("cameraDeviceSelector");
+    camera_device_selector_->setMinimumWidth(280);
+    camera_device_selector_->setEnabled(false);
+    auto* refresh_camera_devices_button = new QPushButton("Refresh devices", readiness_card);
+    refresh_camera_devices_button->setObjectName("refreshCameraDevicesButton");
+    camera_device_row->addWidget(new QLabel("Video input", readiness_card));
+    camera_device_row->addWidget(camera_device_selector_, 1);
+    camera_device_row->addWidget(refresh_camera_devices_button);
+    readiness_layout->addLayout(camera_device_row);
     auto* scan_controls = new QHBoxLayout();
     barcode_input_ = new QLineEdit(readiness_card);
     barcode_input_->setObjectName("barcodeInput");
@@ -650,6 +945,12 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     connect(inspect_button, &QPushButton::clicked, this, &MainWindow::runProductionInspection);
     connect(barcode_input_, &QLineEdit::returnPressed, this, &MainWindow::runProductionInspection);
     connect(resume_button, &QPushButton::clicked, this, &MainWindow::resumeLivePreview);
+    connect(production_recipe_selector_, qOverload<int>(&QComboBox::currentIndexChanged),
+            this, &MainWindow::updateProductionPreview);
+    connect(camera_device_selector_, qOverload<int>(&QComboBox::currentIndexChanged),
+            this, &MainWindow::selectCameraDevice);
+    connect(refresh_camera_devices_button, &QPushButton::clicked,
+            this, &MainWindow::refreshCameraDevices);
     connect(production_navigation_button_, &QPushButton::clicked, this, [this] {
         production_navigation_expanded_ = !production_navigation_expanded_;
         sidebar_->setVisible(production_navigation_expanded_);
@@ -722,6 +1023,7 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     vision_algorithm_selector_ = new QComboBox(vision_tab);
     vision_algorithm_selector_->setObjectName("visionAlgorithm");
     vision_algorithm_selector_->addItem("HSV color segmentation", "hsv_color_segmentation");
+    vision_algorithm_selector_->addItem("Sampled background removal", "background_color_segmentation");
     vision_algorithm_selector_->addItem("Binary threshold", "binary_threshold");
     vision_algorithm_selector_->addItem("Canny edge detection", "canny_edge_detection");
     vision_algorithm_selector_->addItem("Morphology open", "morphology_open");
@@ -760,6 +1062,60 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     vision_preview_->setImageClickHandler(
         [this](const QPoint& position) { selectVisionObjectAt(position); });
     vision_layout->addWidget(vision_preview_, 3);
+    auto* quick_vision_actions = new QHBoxLayout();
+    suggest_vision_button_ = new QPushButton("Suggest Settings…", vision_tab);
+    suggest_vision_button_->setObjectName("suggestVisionSettingsButton");
+    suggest_vision_button_->setToolTip(
+        "Click one target and one background patch; receive an editable segmentation suggestion.");
+    auto* capture_frame_button = new QPushButton("Capture Current Frame", vision_tab);
+    capture_frame_button->setObjectName("captureVisionFrameButton");
+    capture_frame_button->setToolTip(
+        "Freeze the current live image so a moving object can be selected and analyzed.");
+    auto* sample_background_button = new QPushButton("Sample Background…", vision_tab);
+    sample_background_button->setObjectName("sampleBackgroundButton");
+    sample_background_button->setToolTip(
+        "Click a clear background area; the app samples a small neighborhood and separates foreground colors.");
+    quick_vision_actions->addWidget(suggest_vision_button_);
+    quick_vision_actions->addWidget(capture_frame_button);
+    quick_vision_actions->addWidget(sample_background_button);
+    quick_vision_actions->addStretch();
+    vision_layout->addLayout(quick_vision_actions);
+    vision_assist_status_ = new QLabel(
+        "Smart assist is ready. Click Suggest Settings, then select a target and a separate background patch.",
+        vision_tab);
+    vision_assist_status_->setObjectName("visionAssistStatus");
+    vision_assist_status_->setWordWrap(true);
+    vision_assist_status_->setProperty("active", false);
+    vision_layout->addWidget(vision_assist_status_);
+    connect(suggest_vision_button_, &QPushButton::clicked,
+            this, &MainWindow::beginVisionSuggestion);
+    connect(capture_frame_button, &QPushButton::clicked, this, [this] {
+        if (latest_camera_image_.isNull()) {
+            vision_result_->setText("No live frame is available to capture yet.");
+            return;
+        }
+        selected_vision_image_ = latest_camera_image_.copy();
+        preview_click_mode_ = PreviewClickMode::SelectObject;
+        displayed_blobs_.clear();
+        has_selected_vision_blob_ = false;
+        selected_blob_missed_frames_ = 0;
+        vision_zoom_to_selection_ = false;
+        vision_preview_->setImage(selected_vision_image_);
+        vision_result_->setText(
+            "Live frame captured. Select a contour or adjust segmentation; choose Use Live Camera to resume.");
+        runVisionTest();
+    });
+    connect(sample_background_button, &QPushButton::clicked, this, [this] {
+        const QImage source = !selected_vision_image_.isNull()
+                                  ? selected_vision_image_ : latest_camera_image_;
+        if (source.isNull()) {
+            vision_result_->setText("Load an image or wait for a live frame before sampling the background.");
+            return;
+        }
+        preview_click_mode_ = PreviewClickMode::SampleBackground;
+        vision_result_->setText(
+            "Background sampling: click a clear background area in the preview.");
+    });
 
     auto* vision_details_scroll = new QScrollArea(vision_tab);
     vision_details_scroll->setObjectName("visionDetailsScroll");
@@ -772,7 +1128,10 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     vision_details_scroll->setWidget(vision_details);
     vision_layout->addWidget(vision_details_scroll, 2);
 
-    auto* vision_controls = new QGridLayout();
+    auto* color_group = new QGroupBox("Color range", vision_tab);
+    auto* color_layout = new QGridLayout(color_group);
+    color_layout->setVerticalSpacing(6);
+    color_layout->setHorizontalSpacing(10);
     hue_min_ = makeSpinBox(0, 179, 0, vision_tab);
     hue_min_->setObjectName("visionHueMin");
     hue_max_ = makeSpinBox(0, 179, 10, vision_tab);
@@ -781,11 +1140,42 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     saturation_max_ = makeSpinBox(0, 255, 255, vision_tab);
     value_min_ = makeSpinBox(0, 255, 100, vision_tab);
     value_max_ = makeSpinBox(0, 255, 255, vision_tab);
+    const std::array<std::pair<QString, QWidget*>, 6> color_controls{{
+        {"Hue min", hue_min_}, {"Hue max", hue_max_},
+        {"Saturation min", saturation_min_}, {"Saturation max", saturation_max_},
+        {"Value min", value_min_}, {"Value max", value_max_},
+    }};
+    for (std::size_t i = 0; i < color_controls.size(); ++i) {
+        color_layout->addWidget(
+            makeDialControl(color_controls[i].first, color_controls[i].second, vision_tab),
+            static_cast<int>(i / 2), static_cast<int>(i % 2));
+    }
+    vision_details_layout->addWidget(color_group);
+
+    auto* edge_group = new QGroupBox("Edge detection", vision_tab);
+    auto* edge_layout = new QGridLayout(edge_group);
+    edge_layout->setVerticalSpacing(6);
+    edge_layout->setHorizontalSpacing(10);
     threshold_ = makeSpinBox(0, 255, 128, vision_tab);
     canny_low_ = makeSpinBox(0, 1024, 60, vision_tab);
     canny_high_ = makeSpinBox(1, 2048, 160, vision_tab);
     morphology_kernel_ = makeSpinBox(1, 31, 3, vision_tab);
     morphology_kernel_->setSingleStep(2);
+    const std::array<std::pair<QString, QWidget*>, 4> edge_controls{{
+        {"Gray threshold", threshold_}, {"Canny low", canny_low_},
+        {"Canny high", canny_high_}, {"Morphology kernel", morphology_kernel_},
+    }};
+    for (std::size_t i = 0; i < edge_controls.size(); ++i) {
+        edge_layout->addWidget(
+            makeDialControl(edge_controls[i].first, edge_controls[i].second, vision_tab),
+            static_cast<int>(i / 2), static_cast<int>(i % 2));
+    }
+    vision_details_layout->addWidget(edge_group);
+
+    auto* analysis_group = new QGroupBox("Detection limits", vision_tab);
+    auto* analysis_layout = new QGridLayout(analysis_group);
+    analysis_layout->setVerticalSpacing(6);
+    analysis_layout->setHorizontalSpacing(10);
     contour_area_ = new QDoubleSpinBox(vision_tab);
     contour_area_->setObjectName("visionContourArea");
     contour_area_->setRange(0.0, 100000000.0);
@@ -794,28 +1184,38 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     max_objects_ = makeSpinBox(0, 100000, 0, vision_tab);
     max_objects_->setObjectName("visionMaxObjects");
     max_objects_->setSpecialValueText("Unlimited");
-    const std::array<std::pair<QString, QWidget*>, 12> controls{{
-        {"Hue min", hue_min_}, {"Hue max", hue_max_},
-        {"Saturation min", saturation_min_}, {"Saturation max", saturation_max_},
-        {"Value min", value_min_}, {"Value max", value_max_},
-        {"Gray threshold", threshold_}, {"Canny low", canny_low_},
-        {"Canny high", canny_high_}, {"Morphology kernel", morphology_kernel_},
-        {"Minimum blob area (px²)", contour_area_}, {"Maximum objects (0 = unlimited)", max_objects_}
+    const std::array<std::pair<QString, QWidget*>, 2> analysis_controls{{
+        {"Minimum blob area (px²)", contour_area_},
+        {"Maximum objects (0 = unlimited)", max_objects_},
     }};
-    for (std::size_t i = 0; i < controls.size(); ++i) {
-        const int row = static_cast<int>(i / 4);
-        const int column = static_cast<int>(i % 4) * 2;
-        vision_controls->addWidget(new QLabel(controls[i].first, vision_tab), row, column);
-        vision_controls->addWidget(controls[i].second, row, column + 1);
+    for (std::size_t i = 0; i < analysis_controls.size(); ++i) {
+        analysis_layout->addWidget(
+            makeDialControl(analysis_controls[i].first, analysis_controls[i].second, vision_tab),
+            0, static_cast<int>(i));
     }
-    vision_details_layout->addLayout(vision_controls);
+    vision_details_layout->addWidget(analysis_group);
+    vision_invert_ = new QCheckBox("Invert foreground mask", vision_tab);
+    vision_invert_->setObjectName("visionInvertMask");
+    auto* segmentation_adjustments = new QHBoxLayout();
+    background_tolerance_spin_ = makeSpinBox(1, 128, 24, vision_tab);
+    background_tolerance_spin_->setObjectName("visionBackgroundTolerance");
+    background_tolerance_spin_->setToolTip(
+        "Maximum per-channel Lab color difference from the sampled background. "
+        "Increase it for uneven backgrounds; decrease it if background areas are detected as objects.");
+    QWidget* background_tolerance_control = makeDialControl(
+        "Background tolerance (Lab)", background_tolerance_spin_, vision_tab);
+    segmentation_adjustments->addWidget(vision_invert_);
+    segmentation_adjustments->addWidget(background_tolerance_control);
+    segmentation_adjustments->addStretch();
+    vision_details_layout->addLayout(segmentation_adjustments);
     auto* roi_controls = new QHBoxLayout();
     roi_enabled_ = new QCheckBox("Limit to ROI", vision_tab);
     roi_enabled_->setObjectName("visionRoiEnabled");
     roi_visible_ = new QCheckBox("Show ROI overlay", vision_tab);
     roi_visible_->setObjectName("visionRoiVisible");
     roi_visible_->setChecked(true);
-    roi_visible_->setToolTip("Draw the current ROI on the Engineer Lab preview and on saved inspection images.");
+    roi_visible_->setToolTip(
+        "Draw the selected recipe ROI on the Production preview, Engineer Lab preview, and saved inspection images.");
     roi_x_ = makeSpinBox(0, 100000, 0, vision_tab);
     roi_x_->setObjectName("visionRoiX");
     roi_y_ = makeSpinBox(0, 100000, 0, vision_tab);
@@ -836,6 +1236,27 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     roi_controls->addWidget(roi_height_);
     roi_controls->addStretch();
     vision_details_layout->addLayout(roi_controls);
+    auto* box_style_controls = new QHBoxLayout();
+    box_color_selector_ = new QComboBox(vision_tab);
+    box_color_selector_->setObjectName("visionBoxColor");
+    const std::array<std::pair<QString, QString>, 6> box_colors{{
+        {"Green", "#3cdc78"}, {"Blue", "#2080ff"}, {"Red", "#f04444"},
+        {"Yellow", "#ffd020"}, {"Purple", "#a060e8"}, {"White", "#ffffff"}
+    }};
+    for (const auto& [name, color] : box_colors) {
+        box_color_selector_->addItem(name, color);
+    }
+    box_fill_opacity_ = makeSpinBox(0, 100, 0, vision_tab);
+    box_fill_opacity_->setObjectName("visionBoxFillOpacity");
+    box_fill_opacity_->setSuffix("%");
+    box_fill_opacity_->setToolTip(
+        "0% draws an outline only; 100% fills the detected box with a solid color.");
+    box_style_controls->addWidget(new QLabel("Detection box color", vision_tab));
+    box_style_controls->addWidget(box_color_selector_);
+    box_style_controls->addWidget(new QLabel("Fill opacity", vision_tab));
+    box_style_controls->addWidget(box_fill_opacity_);
+    box_style_controls->addStretch();
+    vision_details_layout->addLayout(box_style_controls);
     auto* roi_help = new QLabel(
         "Limit to ROI changes which pixels are analyzed. Show ROI overlay only controls the outline; the outline does not change detection.",
         vision_tab);
@@ -869,16 +1290,37 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     presence_rule_button->setObjectName("addPresenceRuleButton");
     auto* count_rule_button = new QPushButton("Add Count Rule…", vision_tab);
     count_rule_button->setObjectName("addCountRuleButton");
+    auto* calibrate_scale_button = new QPushButton("Calibrate Physical Scale…", vision_tab);
+    calibrate_scale_button->setObjectName("calibratePhysicalScaleButton");
+    auto* mark_landmark_button = new QPushButton("Mark Landmark on Selected Object…", vision_tab);
+    mark_landmark_button->setObjectName("markObjectLandmarkButton");
     auto* save_settings_button = new QPushButton("Save Vision Settings to Recipe", vision_tab);
     save_settings_button->setObjectName("saveVisionSettingsButton");
+    auto* zoom_selected_button = new QPushButton("Zoom to Selected", vision_tab);
+    zoom_selected_button->setObjectName("zoomSelectedObjectButton");
+    auto* fit_image_button = new QPushButton("Fit Image", vision_tab);
+    fit_image_button->setObjectName("fitVisionImageButton");
+    object_tracking_lock_ = new QCheckBox("Hold focus through brief misses", vision_tab);
+    object_tracking_lock_->setObjectName("holdSelectedObjectCheckBox");
+    object_tracking_lock_->setChecked(true);
+    object_tracking_lock_->setToolTip(
+        "Keep the selected object's focus for up to eight analysis frames if detection briefly drops.");
+    auto* zoom_controls = new QHBoxLayout();
+    zoom_controls->addWidget(zoom_selected_button);
+    zoom_controls->addWidget(fit_image_button);
+    zoom_controls->addWidget(object_tracking_lock_);
+    zoom_controls->addStretch();
     object_actions->addWidget(use_roi_button);
     object_actions->addWidget(save_object_button);
     object_actions->addWidget(save_region_button);
     object_actions->addWidget(presence_rule_button);
     object_actions->addWidget(count_rule_button);
+    object_actions->addWidget(calibrate_scale_button);
+    object_actions->addWidget(mark_landmark_button);
     object_actions->addWidget(save_settings_button);
     object_actions->addStretch();
     vision_details_layout->addLayout(object_actions);
+    vision_details_layout->addLayout(zoom_controls);
     auto* definitions_layout = new QHBoxLayout();
     object_profiles_table_ = new QTableWidget(vision_tab);
     object_profiles_table_->setObjectName("namedObjectProfilesTable");
@@ -907,12 +1349,18 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     auto* definitions_actions = new QHBoxLayout();
     auto* edit_object_button = new QPushButton("Edit Selected Type…", vision_tab);
     edit_object_button->setObjectName("editNamedObjectButton");
+    auto* remove_object_button = new QPushButton("Delete Selected Type", vision_tab);
+    remove_object_button->setObjectName("removeNamedObjectButton");
+    auto* remove_region_button = new QPushButton("Delete Selected Region", vision_tab);
+    remove_region_button->setObjectName("removeNamedRegionButton");
     auto* definitions_help = new QLabel(
-        "Saved object types and regions are retained. Edit an object type, or save a region with the same name to update its bounds.",
+        "Select a saved row to edit or delete it. Saving a region with the same name updates its bounds.",
         vision_tab);
     definitions_help->setObjectName("subtleMessage");
     definitions_help->setWordWrap(true);
     definitions_actions->addWidget(edit_object_button);
+    definitions_actions->addWidget(remove_object_button);
+    definitions_actions->addWidget(remove_region_button);
     definitions_actions->addWidget(definitions_help, 1);
     vision_details_layout->addLayout(definitions_actions);
     vision_result_ = new QLabel("No analysis run yet.", vision_tab);
@@ -922,6 +1370,11 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     connect(load_image_button, &QPushButton::clicked, this, &MainWindow::loadVisionImage);
     connect(use_live_camera_button, &QPushButton::clicked, this, [this] {
         selected_vision_image_ = QImage();
+        preview_click_mode_ = PreviewClickMode::SelectObject;
+        displayed_blobs_.clear();
+        has_selected_vision_blob_ = false;
+        selected_blob_missed_frames_ = 0;
+        vision_zoom_to_selection_ = false;
         if (latest_camera_image_.isNull()) {
             vision_result_->setText("Waiting for a live camera frame.");
             vision_preview_->setText("Waiting for camera frame");
@@ -932,50 +1385,78 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     });
     connect(run_vision_button, &QPushButton::clicked, this, &MainWindow::runVisionTest);
     connect(objects_table_, &QTableWidget::itemSelectionChanged, this, &MainWindow::selectVisionObject);
+    connect(zoom_selected_button, &QPushButton::clicked,
+            this, &MainWindow::zoomToSelectedObject);
+    connect(fit_image_button, &QPushButton::clicked, this, [this] {
+        vision_zoom_to_selection_ = false;
+        vision_preview_->fitImage();
+    });
     connect(use_roi_button, &QPushButton::clicked, this, &MainWindow::useSelectedObjectAsRoi);
     connect(save_object_button, &QPushButton::clicked, this, &MainWindow::saveSelectedObjectProfile);
     connect(save_region_button, &QPushButton::clicked, this, &MainWindow::saveCurrentNamedRegion);
     connect(edit_object_button, &QPushButton::clicked, this, &MainWindow::editSelectedObjectProfile);
+    connect(remove_object_button, &QPushButton::clicked,
+            this, &MainWindow::removeSelectedObjectProfile);
+    connect(remove_region_button, &QPushButton::clicked,
+            this, &MainWindow::removeSelectedNamedRegion);
     connect(presence_rule_button, &QPushButton::clicked, this, [this] {
         addMeasurementRule("object_count", ">=", 1.0);
     });
     connect(count_rule_button, &QPushButton::clicked, this, [this] {
+        QString metric = "object_count";
+        QString prompt = "How many segmented objects must be present?";
+        int suggested_count = has_vision_result_
+                                  ? static_cast<int>(latest_vision_result_.blobs.size()) : 1;
+        const int profile_row = object_profiles_table_ ? object_profiles_table_->currentRow() : -1;
+        if (profile_row >= 0 && object_profiles_table_->item(profile_row, 0)) {
+            const QString profile_name = object_profiles_table_->item(profile_row, 0)->text();
+            metric = QString("object|%1|count").arg(profile_name);
+            prompt = QString("How many “%1” objects must be present?").arg(profile_name);
+            const auto count = latest_vision_result_.measurements.find(metric.toStdString());
+            if (count != latest_vision_result_.measurements.end()) {
+                suggested_count = static_cast<int>(count->second);
+            } else {
+                suggested_count = 1;
+            }
+        }
         bool ok = false;
         const int count = QInputDialog::getInt(this, "Expected Object Count",
-                                               "How many segmented objects must be present?",
-                                               has_vision_result_ ? static_cast<int>(latest_vision_result_.blobs.size()) : 1,
+                                               prompt, suggested_count,
                                                0, 100000, 1, &ok);
         if (ok) {
-            addMeasurementRule("object_count", "==", count);
+            addMeasurementRule(metric, "==", count);
         }
     });
+    connect(calibrate_scale_button, &QPushButton::clicked,
+            this, &MainWindow::startScaleCalibration);
+    connect(mark_landmark_button, &QPushButton::clicked,
+            this, &MainWindow::startLandmarkCapture);
     connect(save_settings_button, &QPushButton::clicked, this, &MainWindow::saveVisionSettings);
     engineer_tabs->addTab(vision_tab, "Vision Lab");
+
+    teaching_page_ = new TeachingPage([this] { return latest_camera_image_; }, engineer_tabs);
+    engineer_tabs->addTab(teaching_page_, "Object Teaching");
 
     auto* rules_tab = new QWidget(engineer_tabs);
     auto* rules_layout = new QVBoxLayout(rules_tab);
     auto* rule_select_row = new QHBoxLayout();
     engineer_recipe_selector_ = new QComboBox(rules_tab);
     engineer_recipe_selector_->setObjectName("engineerRecipeSelector");
-    logical_operator_selector_ = new QComboBox(rules_tab);
-    logical_operator_selector_->setObjectName("ruleLogicalOperator");
-    logical_operator_selector_->addItem("All rules must pass (AND)", static_cast<int>(inspection::LogicalOperator::And));
-    logical_operator_selector_->addItem("Any rule may pass (OR)", static_cast<int>(inspection::LogicalOperator::Or));
-    logical_operator_selector_->addItem("Single rule must fail (NOT)", static_cast<int>(inspection::LogicalOperator::Not));
     rule_select_row->addWidget(new QLabel("Recipe version", rules_tab));
     rule_select_row->addWidget(engineer_recipe_selector_, 1);
-    rule_select_row->addWidget(logical_operator_selector_);
     rules_layout->addLayout(rule_select_row);
     auto* rule_explanation = new QLabel(
-        "For a location rule, choose the measurement and set a count or percentage target. “100% of bounding-box area inside region” counts an object only when its entire rectangle is inside the region; compare the count (for example >= 2) to require at least two such objects. “Minimum object-pixel coverage” is the lowest percentage of segmented pixels inside the region across all detected objects of that type (0 if none are detected); for example >= 80 requires every detected object to have at least 80% of its pixels in the region. Combine a presence/count rule with coverage when the object must exist and meet the percentage. Coverage uses segmented object pixels; full containment uses the bounding box. Overlap counts intersecting bounding-box pairs, not physical contact. Target and tolerance use the measurement's units; for >= / <= tolerance widens the boundary, and == accepts target ± tolerance. AND requires every condition; OR requires any; NOT supports one condition. Each saved edit creates an immutable recipe version.",
+        "Each inspection check is evaluated independently in order, and all checks run even after a failure. Choose whether a matched condition means the item passes or is rejected; a failed check records its defect message. The item passes only when every required check passes. For a location rule, “100% of bounding-box area inside region” counts an object only when its entire rectangle is inside; “minimum object-pixel coverage” measures segmented pixels inside the region. Target and tolerance use the measurement's units. Each saved edit creates an immutable recipe version.",
         rules_tab);
     rule_explanation->setObjectName("subtleMessage");
     rule_explanation->setWordWrap(true);
     rules_layout->addWidget(rule_explanation);
     rules_table_ = new QTableWidget(rules_tab);
     rules_table_->setObjectName("inspectionRulesTable");
-    rules_table_->setColumnCount(6);
-    rules_table_->setHorizontalHeaderLabels({"Inspection condition", "Operator", "Target", "Tolerance", "Required", "Last evaluation"});
+    rules_table_->setColumnCount(8);
+    rules_table_->setHorizontalHeaderLabels(
+        {"Inspection condition", "Operator", "Target", "Tolerance", "Required",
+         "Matched condition", "Defect message", "Last evaluation"});
     rules_table_->horizontalHeader()->setStretchLastSection(true);
     rules_table_->setSelectionBehavior(QAbstractItemView::SelectRows);
     rules_table_->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -989,28 +1470,19 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     edit_rule_button->setObjectName("editRuleButton");
     auto* remove_rule_button = new QPushButton("Remove Selected", rules_tab);
     remove_rule_button->setObjectName("removeRuleButton");
-    auto* save_logic_button = new QPushButton("Save Rule Logic", rules_tab);
-    save_logic_button->setObjectName("saveRuleLogicButton");
+    auto* test_rule_button = new QPushButton("Test Selected Rule", rules_tab);
+    test_rule_button->setObjectName("testSelectedRuleButton");
     rule_actions->addWidget(add_rule_button);
     rule_actions->addWidget(edit_rule_button);
     rule_actions->addWidget(remove_rule_button);
-    rule_actions->addWidget(save_logic_button);
+    rule_actions->addWidget(test_rule_button);
     rule_actions->addStretch();
     rules_layout->addLayout(rule_actions);
     connect(add_rule_button, &QPushButton::clicked, this, &MainWindow::addRule);
     connect(edit_rule_button, &QPushButton::clicked, this, &MainWindow::editRule);
     connect(remove_rule_button, &QPushButton::clicked, this, &MainWindow::removeRule);
-    connect(save_logic_button, &QPushButton::clicked, this, [this] {
-        const int index = engineer_recipe_selector_->currentData().toInt();
-        if (index < 0 || static_cast<std::size_t>(index) >= recipe_rows_.size()) {
-            QMessageBox::information(this, "Select a recipe", "Select a recipe before changing rule logic.");
-            return;
-        }
-        auto recipe = recipe_rows_[static_cast<std::size_t>(index)];
-        recipe.rule_operator = static_cast<inspection::LogicalOperator>(
-            logical_operator_selector_->currentData().toInt());
-        saveEngineerRecipe(std::move(recipe));
-    });
+    connect(test_rule_button, &QPushButton::clicked,
+            this, &MainWindow::runSelectedRuleTest);
     connect(engineer_recipe_selector_, qOverload<int>(&QComboBox::currentIndexChanged),
             this, &MainWindow::refreshEngineerRecipes);
 
@@ -1033,7 +1505,14 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
             this, &MainWindow::scheduleVisionUpdate);
     connect(roi_enabled_, &QCheckBox::toggled, this, &MainWindow::scheduleVisionUpdate);
     connect(roi_visible_, &QCheckBox::toggled, this, &MainWindow::scheduleVisionUpdate);
+    connect(vision_invert_, &QCheckBox::toggled, this, &MainWindow::scheduleVisionUpdate);
+    connect(background_tolerance_spin_, qOverload<int>(&QSpinBox::valueChanged),
+            this, &MainWindow::scheduleVisionUpdate);
     connect(vision_algorithm_selector_, qOverload<int>(&QComboBox::currentIndexChanged),
+            this, &MainWindow::scheduleVisionUpdate);
+    connect(box_color_selector_, qOverload<int>(&QComboBox::currentIndexChanged),
+            this, &MainWindow::scheduleVisionUpdate);
+    connect(box_fill_opacity_, qOverload<int>(&QSpinBox::valueChanged),
             this, &MainWindow::scheduleVisionUpdate);
     connect(vision_display_mode_, qOverload<int>(&QComboBox::currentIndexChanged),
             this, &MainWindow::scheduleVisionUpdate);
@@ -1069,11 +1548,65 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     history_table_->verticalHeader()->setVisible(false);
     history_layout->addWidget(history_table_, 1);
     pages_->addWidget(history_page);
-    pages_->addWidget(makeMessagePage(
-        "Diagnostics",
-        QString("Application: IndustrialVision\\nQt runtime: %1\\nCamera backend: native libcamera\\nVision runtime: OpenCV HSV, threshold, Canny, morphology, contours, ROI masking")
-            .arg(qVersion()),
-        pages_));
+    auto* diagnostics_page = new QWidget(pages_);
+    auto* diagnostics_layout = new QVBoxLayout(diagnostics_page);
+    diagnostics_layout->setContentsMargins(0, 0, 0, 0);
+    diagnostics_layout->setSpacing(14);
+    diagnostics_layout->addWidget(makeSectionTitle("System Diagnostics", diagnostics_page));
+    auto* diagnostics_help = new QLabel(
+        "Live camera, image, recipe storage, and vision status. Refresh camera discovery after connecting or changing a camera.",
+        diagnostics_page);
+    diagnostics_help->setObjectName("subtleMessage");
+    diagnostics_help->setWordWrap(true);
+    diagnostics_layout->addWidget(diagnostics_help);
+    auto* diagnostics_card = makeCard(diagnostics_page);
+    auto* diagnostics_card_layout = new QVBoxLayout(diagnostics_card);
+    diagnostics_card_layout->setContentsMargins(20, 18, 20, 18);
+    diagnostics_camera_ = new QLabel(diagnostics_card);
+    diagnostics_camera_->setObjectName("diagnosticsCameraStatus");
+    diagnostics_frame_ = new QLabel(diagnostics_card);
+    diagnostics_frame_->setObjectName("diagnosticsFrameStatus");
+    diagnostics_storage_ = new QLabel(diagnostics_card);
+    diagnostics_storage_->setObjectName("diagnosticsStorageStatus");
+    diagnostics_vision_ = new QLabel(diagnostics_card);
+    diagnostics_vision_->setObjectName("diagnosticsVisionStatus");
+    diagnostics_runtime_ = new QLabel(diagnostics_card);
+    diagnostics_runtime_->setObjectName("diagnosticsRuntimeStatus");
+    for (QLabel* label : {diagnostics_camera_, diagnostics_frame_, diagnostics_storage_,
+                          diagnostics_vision_, diagnostics_runtime_}) {
+        label->setWordWrap(true);
+        label->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        diagnostics_card_layout->addWidget(label);
+    }
+    diagnostics_layout->addWidget(diagnostics_card);
+    auto* diagnostics_actions = new QHBoxLayout();
+    auto* refresh_diagnostics_button = new QPushButton("Refresh Diagnostics", diagnostics_page);
+    refresh_diagnostics_button->setObjectName("refreshDiagnosticsButton");
+    auto* refresh_diagnostic_cameras_button =
+        new QPushButton("Refresh Camera Devices", diagnostics_page);
+    refresh_diagnostic_cameras_button->setObjectName("diagnosticsRefreshCamerasButton");
+    auto* open_vision_lab_button = new QPushButton("Open Vision Lab", diagnostics_page);
+    open_vision_lab_button->setObjectName("diagnosticsOpenVisionButton");
+    diagnostics_actions->addWidget(refresh_diagnostics_button);
+    diagnostics_actions->addWidget(refresh_diagnostic_cameras_button);
+    diagnostics_actions->addWidget(open_vision_lab_button);
+    diagnostics_actions->addStretch();
+    diagnostics_layout->addLayout(diagnostics_actions);
+    diagnostics_layout->addStretch();
+    pages_->addWidget(diagnostics_page);
+    connect(refresh_diagnostics_button, &QPushButton::clicked,
+            this, &MainWindow::updateDiagnostics);
+    connect(refresh_diagnostic_cameras_button, &QPushButton::clicked, this, [this] {
+        refreshCameraDevices();
+        updateDiagnostics();
+    });
+    connect(open_vision_lab_button, &QPushButton::clicked, this, [this] {
+        navigateTo(2);
+        if (auto* tabs = findChild<QTabWidget*>("engineerTabs")) {
+            tabs->setCurrentIndex(0);
+        }
+        runVisionTest();
+    });
     auto* administration_page = new QWidget(pages_);
     auto* administration_layout = new QVBoxLayout(administration_page);
     administration_layout->setContentsMargins(0, 0, 0, 0);
@@ -1118,10 +1651,12 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
 
     camera_capture_ = new camera::CameraManager(this);
     connect(camera_capture_, &camera::CameraManager::frameReady,
-            this, [this](const QImage& image, quint64, qint64) {
+            this, [this](const QImage& image, quint64 sequence, qint64 timestamp_ns) {
                 latest_camera_image_ = image;
+                last_camera_sequence_ = sequence;
+                last_camera_timestamp_ns_ = timestamp_ns;
                 if (camera_preview_ && !production_frame_frozen_) {
-                    camera_preview_->setFrame(image);
+                    updateProductionPreview();
                     camera_status_->setText(
                         QString("LIVE  •  ENGINEERING TEST MODE  •  NOT PRODUCTION-QUALIFIED  •  %1")
                             .arg(QString::fromStdString(camera_capture_->selectedCamera())));
@@ -1138,20 +1673,26 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     connect(camera_capture_, &camera::CameraManager::captureError,
             this, [this](const QString& message) {
                 camera_capture_->stop();
-                camera_status_->setText("CAMERA ERROR  •  " + message);
+                camera_status_->setText("CAMERA UNAVAILABLE  •  " + message +
+                                        "  •  Retrying automatically");
                 camera_status_->setProperty("ready", false);
                 camera_status_->style()->unpolish(camera_status_);
                 camera_status_->style()->polish(camera_status_);
+                if (pages_ && pages_->currentIndex() == 4) {
+                    updateDiagnostics();
+                }
             });
     if (start_camera) {
-        camera::CameraSettings camera_settings;
-        QString camera_error;
-        if (!camera_capture_->start(camera_settings, &camera_error)) {
-            camera_status_->setText("CAMERA UNAVAILABLE  •  " + camera_error);
-            camera_status_->setProperty("ready", false);
-            camera_status_->style()->unpolish(camera_status_);
-            camera_status_->style()->polish(camera_status_);
-        }
+        camera_status_->setText("CAMERA UNAVAILABLE  •  Searching for CAM-0 or USB microscope…");
+        camera_retry_timer_ = new QTimer(this);
+        camera_retry_timer_->setInterval(3000);
+        connect(camera_retry_timer_, &QTimer::timeout, this, [this] {
+            if (camera_capture_ && !camera_capture_->isRunning()) {
+                refreshCameraDevices();
+            }
+        });
+        camera_retry_timer_->start();
+        QTimer::singleShot(250, this, &MainWindow::refreshCameraDevices);
     } else {
         camera_status_->setText("CAMERA DISABLED  •  UI test mode");
     }
@@ -1190,6 +1731,8 @@ void MainWindow::navigateTo(int page_index) {
     }
     if (page_index == 3) {
         refreshHistory();
+    } else if (page_index == 4) {
+        updateDiagnostics();
     }
 
     const QStringList names = {
@@ -1222,6 +1765,9 @@ void MainWindow::initializeRecipeStorage(const QString& database_path) {
             : QFileInfo(path).absolutePath();
     if (!storage_directory.isEmpty()) {
         inspection_image_directory_ = QDir(storage_directory).filePath("inspection-images");
+        if (teaching_page_) {
+            teaching_page_->setStorageRoot(QDir(storage_directory).filePath("object-references"));
+        }
     }
 
     database_ = std::make_unique<database::DatabaseManager>(path.toStdString());
@@ -1338,6 +1884,7 @@ void MainWindow::refreshProductionRecipes() {
         }
         production_recipe_selector_->setCurrentIndex(index);
     }
+    updateProductionPreview();
 }
 
 void MainWindow::refreshHistory() {
@@ -1375,21 +1922,12 @@ void MainWindow::refreshEngineerRecipes() {
     rules_table_->setRowCount(0);
     if (recipe_index < 0 || static_cast<std::size_t>(recipe_index) >= recipe_rows_.size()) {
         refreshObjectDefinitions();
-        if (logical_operator_selector_) {
-            logical_operator_selector_->setEnabled(false);
-        }
         return;
     }
     const auto& recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
     applyPipelineConfig(pipelineConfigForRecipe(recipe));
     roi_visible_->setChecked(recipeParameter(recipe, "vision.roi.visible", 1) != 0);
     refreshObjectDefinitions();
-    if (logical_operator_selector_) {
-        const QSignalBlocker blocker(logical_operator_selector_);
-        const int operator_index = logical_operator_selector_->findData(static_cast<int>(recipe.rule_operator));
-        logical_operator_selector_->setCurrentIndex(operator_index >= 0 ? operator_index : 0);
-        logical_operator_selector_->setEnabled(true);
-    }
     for (std::size_t i = 0; i < recipe.rules.size(); ++i) {
         const auto& rule = recipe.rules[i];
         const int row = static_cast<int>(i);
@@ -1399,7 +1937,10 @@ void MainWindow::refreshEngineerRecipes() {
         rules_table_->setItem(row, 2, centeredItem(QString::number(rule.value, 'g', 8)));
         rules_table_->setItem(row, 3, centeredItem(QString::number(rule.tolerance, 'g', 8)));
         rules_table_->setItem(row, 4, centeredItem(rule.required ? "Yes" : "No"));
-        rules_table_->setItem(row, 5, centeredItem("Not tested"));
+        rules_table_->setItem(row, 5, centeredItem(
+            rule.expect_match ? "PASS if matched" : "REJECT if matched"));
+        rules_table_->setItem(row, 6, new QTableWidgetItem(QString::fromStdString(rule.defect_message)));
+        rules_table_->setItem(row, 7, centeredItem("Not tested"));
     }
     scheduleVisionUpdate();
 }
@@ -1408,6 +1949,12 @@ void MainWindow::refreshObjectDefinitions() {
     if (!object_profiles_table_ || !named_regions_table_) {
         return;
     }
+    const auto selected_name = [](QTableWidget* table) -> QString {
+        const int row = table->currentRow();
+        return row >= 0 && table->item(row, 0) ? table->item(row, 0)->text() : QString();
+    };
+    const QString selected_profile = selected_name(object_profiles_table_);
+    const QString selected_region = selected_name(named_regions_table_);
     object_profiles_table_->setRowCount(0);
     named_regions_table_->setRowCount(0);
     const int recipe_index = engineer_recipe_selector_ ? engineer_recipe_selector_->currentData().toInt() : -1;
@@ -1452,10 +1999,23 @@ void MainWindow::refreshObjectDefinitions() {
                                                    .arg(profile.min_confidence, 0, 'g', 3)));
         const std::string identity = recipe.recipe_id + "@" + recipe.version;
         const auto count = latest_vision_result_.measurements.find("object|" + profile.name + "|count");
-        object_profiles_table_->setItem(
-            row, 4, centeredItem(!has_vision_result_ || latest_vision_recipe_identity_ != identity ||
-                                         count == latest_vision_result_.measurements.end()
-                                     ? "—" : QString::number(static_cast<int>(count->second))));
+        QString detection_summary = "—";
+        if (has_vision_result_ && latest_vision_recipe_identity_ == identity &&
+            count != latest_vision_result_.measurements.end()) {
+            detection_summary = QString("%1 objects").arg(static_cast<int>(count->second));
+            int matched_landmarks = 0;
+            for (const auto& landmark : profile.landmarks) {
+                const auto found = latest_vision_result_.measurements.find(
+                    "object|" + profile.name + "|landmark|" + landmark.name + "|found_count");
+                if (found != latest_vision_result_.measurements.end()) {
+                    matched_landmarks += static_cast<int>(found->second);
+                }
+            }
+            if (!profile.landmarks.empty()) {
+                detection_summary += QString(" • %1 point matches").arg(matched_landmarks);
+            }
+        }
+        object_profiles_table_->setItem(row, 4, centeredItem(detection_summary));
     }
     for (std::size_t i = 0; i < recipe.named_regions.size(); ++i) {
         const auto& region = recipe.named_regions[i];
@@ -1471,6 +2031,115 @@ void MainWindow::refreshObjectDefinitions() {
                                      ? QString("%1 × %2").arg(region.reference_width).arg(region.reference_height)
                                      : "current image"));
     }
+    const auto restore_selection = [](QTableWidget* table, const QString& name) {
+        if (name.isEmpty()) {
+            return;
+        }
+        for (int row = 0; row < table->rowCount(); ++row) {
+            if (table->item(row, 0) && table->item(row, 0)->text() == name) {
+                table->selectRow(row);
+                return;
+            }
+        }
+    };
+    restore_selection(object_profiles_table_, selected_profile);
+    restore_selection(named_regions_table_, selected_region);
+}
+
+void MainWindow::removeSelectedObjectProfile() {
+    const int row = object_profiles_table_ ? object_profiles_table_->currentRow() : -1;
+    const int recipe_index = engineer_recipe_selector_ ? engineer_recipe_selector_->currentData().toInt() : -1;
+    if (row < 0 || !object_profiles_table_->item(row, 0)) {
+        QMessageBox::information(this, "Select an object type", "Select a saved object type row first.");
+        return;
+    }
+    if (recipe_index < 0 || static_cast<std::size_t>(recipe_index) >= recipe_rows_.size()) {
+        QMessageBox::information(this, "Select a recipe", "Select a recipe version before deleting an object type.");
+        return;
+    }
+    const QString name = object_profiles_table_->item(row, 0)->text();
+    if (QMessageBox::question(
+            this, "Delete Object Type",
+            QString("Delete '%1' and the recipe rules that use this object type?")
+                .arg(name)) != QMessageBox::Yes) {
+        return;
+    }
+
+    auto recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
+    const auto target = std::find_if(
+        recipe.object_profiles.begin(), recipe.object_profiles.end(),
+        [&name](const vision::ObjectProfile& profile) {
+            return QString::fromStdString(profile.name) == name;
+        });
+    if (target == recipe.object_profiles.end()) {
+        QMessageBox::critical(this, "Object type not found",
+                              "The selected object type is no longer in the recipe.");
+        return;
+    }
+    const std::string deleted_name = name.toStdString();
+    const std::string object_prefix = "object|" + deleted_name + "|";
+    const std::string overlap_marker = "|" + deleted_name + "|";
+    const auto references_object = [&object_prefix, &overlap_marker](
+                                       const inspection::InspectionRule& rule) {
+        if (rule.metric.rfind(object_prefix, 0) == 0) {
+            return true;
+        }
+        return rule.metric.rfind("overlap|", 0) == 0 &&
+               rule.metric.find(overlap_marker) != std::string::npos;
+    };
+    recipe.object_profiles.erase(target);
+    recipe.rules.erase(
+        std::remove_if(recipe.rules.begin(), recipe.rules.end(), references_object),
+        recipe.rules.end());
+    if (recipe.rule_operator == inspection::LogicalOperator::Not && recipe.rules.size() != 1) {
+        recipe.rule_operator = inspection::LogicalOperator::And;
+    }
+    saveEngineerRecipe(std::move(recipe));
+}
+
+void MainWindow::removeSelectedNamedRegion() {
+    const int row = named_regions_table_ ? named_regions_table_->currentRow() : -1;
+    const int recipe_index = engineer_recipe_selector_ ? engineer_recipe_selector_->currentData().toInt() : -1;
+    if (row < 0 || !named_regions_table_->item(row, 0)) {
+        QMessageBox::information(this, "Select a region", "Select a saved region row first.");
+        return;
+    }
+    if (recipe_index < 0 || static_cast<std::size_t>(recipe_index) >= recipe_rows_.size()) {
+        QMessageBox::information(this, "Select a recipe", "Select a recipe version before deleting a region.");
+        return;
+    }
+    const QString name = named_regions_table_->item(row, 0)->text();
+    if (QMessageBox::question(
+            this, "Delete Named Region",
+            QString("Delete '%1' and the recipe rules that use this region?")
+                .arg(name)) != QMessageBox::Yes) {
+        return;
+    }
+
+    auto recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
+    const auto target = std::find_if(
+        recipe.named_regions.begin(), recipe.named_regions.end(),
+        [&name](const vision::NamedRegion& region) {
+            return QString::fromStdString(region.name) == name;
+        });
+    if (target == recipe.named_regions.end()) {
+        QMessageBox::critical(this, "Region not found",
+                              "The selected region is no longer in the recipe.");
+        return;
+    }
+    recipe.named_regions.erase(target);
+    const std::string region_marker = "|inside|" + name.toStdString() + "|";
+    recipe.rules.erase(
+        std::remove_if(recipe.rules.begin(), recipe.rules.end(),
+                       [&region_marker](const inspection::InspectionRule& rule) {
+                           return rule.metric.rfind("object|", 0) == 0 &&
+                                  rule.metric.find(region_marker) != std::string::npos;
+                       }),
+        recipe.rules.end());
+    if (recipe.rule_operator == inspection::LogicalOperator::Not && recipe.rules.size() != 1) {
+        recipe.rule_operator = inspection::LogicalOperator::And;
+    }
+    saveEngineerRecipe(std::move(recipe));
 }
 
 vision::PipelineConfig MainWindow::currentPipelineConfig() const {
@@ -1488,11 +2157,32 @@ vision::PipelineConfig MainWindow::currentPipelineConfig() const {
     config.morphology_kernel = morphology_kernel_->value();
     config.min_contour_area = contour_area_->value();
     config.max_objects = max_objects_->value();
+    config.invert = vision_invert_->isChecked();
+    config.background_sampled = background_sampled_;
+    config.background_lab_l = background_lab_l_;
+    config.background_lab_a = background_lab_a_;
+    config.background_lab_b = background_lab_b_;
+    config.background_tolerance = background_tolerance_spin_->value();
+    const QColor box_color(box_color_selector_->currentData().toString());
+    if (box_color.isValid()) {
+        config.box_color_red = box_color.red();
+        config.box_color_green = box_color.green();
+        config.box_color_blue = box_color.blue();
+    }
+    config.box_fill_opacity = box_fill_opacity_->value();
     const int recipe_index = engineer_recipe_selector_ ? engineer_recipe_selector_->currentData().toInt() : -1;
     if (recipe_index >= 0 && static_cast<std::size_t>(recipe_index) < recipe_rows_.size()) {
         const auto& recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
         config.object_profiles = recipe.object_profiles;
         config.named_regions = recipe.named_regions;
+        config.units_per_pixel = recipeDoubleParameter(
+            recipe, "vision.scale.units_per_pixel", 0.0);
+        const auto unit = recipe.parameters.find("vision.scale.unit");
+        if (unit != recipe.parameters.end()) {
+            config.measurement_unit = unit->second;
+        }
+        config.calibration_reference_width = recipeParameter(
+            recipe, "vision.scale.reference_width", 0);
     }
     if (roi_enabled_->isChecked()) {
         config.rois.push_back({roi_x_->value(), roi_y_->value(),
@@ -1521,6 +2211,31 @@ vision::PipelineConfig MainWindow::pipelineConfigForRecipe(
     config.min_contour_area = recipeDoubleParameter(recipe, "vision.min_contour_area",
                                                     config.min_contour_area);
     config.max_objects = recipeParameter(recipe, "vision.max_objects", config.max_objects);
+    config.invert = recipeParameter(recipe, "vision.invert", 0) != 0;
+    config.background_sampled = recipeParameter(recipe, "vision.background.sampled", 0) != 0;
+    config.background_lab_l = recipeDoubleParameter(recipe, "vision.background.lab_l", 0.0);
+    config.background_lab_a = recipeDoubleParameter(recipe, "vision.background.lab_a", 0.0);
+    config.background_lab_b = recipeDoubleParameter(recipe, "vision.background.lab_b", 0.0);
+    config.background_tolerance = recipeParameter(
+        recipe, "vision.background.tolerance", config.background_tolerance);
+    const auto box_color = recipe.parameters.find("vision.box.color");
+    if (box_color != recipe.parameters.end()) {
+        const QColor parsed_color(QString::fromStdString(box_color->second));
+        if (parsed_color.isValid()) {
+            config.box_color_red = parsed_color.red();
+            config.box_color_green = parsed_color.green();
+            config.box_color_blue = parsed_color.blue();
+        }
+    }
+    config.box_fill_opacity = recipeParameter(
+        recipe, "vision.box.fill_opacity", config.box_fill_opacity);
+    config.units_per_pixel = recipeDoubleParameter(recipe, "vision.scale.units_per_pixel", 0.0);
+    const auto unit = recipe.parameters.find("vision.scale.unit");
+    if (unit != recipe.parameters.end()) {
+        config.measurement_unit = unit->second;
+    }
+    config.calibration_reference_width = recipeParameter(
+        recipe, "vision.scale.reference_width", 0);
     config.object_profiles = recipe.object_profiles;
     config.named_regions = recipe.named_regions;
     const bool roi_enabled = recipeParameter(recipe, "vision.roi.enabled", 0) != 0;
@@ -1551,6 +2266,15 @@ void MainWindow::storePipelineConfig(inspection::RecipeVersion& recipe) const {
     recipe.parameters["vision.morphology_kernel"] = std::to_string(config.morphology_kernel);
     recipe.parameters["vision.min_contour_area"] = std::to_string(config.min_contour_area);
     recipe.parameters["vision.max_objects"] = std::to_string(config.max_objects);
+    recipe.parameters["vision.invert"] = config.invert ? "1" : "0";
+    recipe.parameters["vision.background.sampled"] = config.background_sampled ? "1" : "0";
+    recipe.parameters["vision.background.lab_l"] = std::to_string(config.background_lab_l);
+    recipe.parameters["vision.background.lab_a"] = std::to_string(config.background_lab_a);
+    recipe.parameters["vision.background.lab_b"] = std::to_string(config.background_lab_b);
+    recipe.parameters["vision.background.tolerance"] = std::to_string(config.background_tolerance);
+    const QColor box_color(config.box_color_red, config.box_color_green, config.box_color_blue);
+    recipe.parameters["vision.box.color"] = box_color.name().toStdString();
+    recipe.parameters["vision.box.fill_opacity"] = std::to_string(config.box_fill_opacity);
     recipe.parameters["vision.roi.enabled"] = config.rois.empty() ? "0" : "1";
     recipe.parameters["vision.roi.visible"] = roi_visible_->isChecked() ? "1" : "0";
     if (!config.rois.empty()) {
@@ -1582,6 +2306,20 @@ void MainWindow::applyPipelineConfig(const vision::PipelineConfig& config) {
                                      : config.morphology_kernel);
     contour_area_->setValue(config.min_contour_area);
     max_objects_->setValue(std::max(0, config.max_objects));
+    vision_invert_->setChecked(config.invert);
+    background_sampled_ = config.background_sampled;
+    background_lab_l_ = config.background_lab_l;
+    background_lab_a_ = config.background_lab_a;
+    background_lab_b_ = config.background_lab_b;
+    background_tolerance_spin_->setValue(
+        std::clamp(config.background_tolerance, 1, 128));
+    const QString box_color_name = QColor(config.box_color_red, config.box_color_green,
+                                          config.box_color_blue).name();
+    const int box_color_index = box_color_selector_->findData(box_color_name);
+    if (box_color_index >= 0) {
+        box_color_selector_->setCurrentIndex(box_color_index);
+    }
+    box_fill_opacity_->setValue(std::clamp(config.box_fill_opacity, 0, 100));
     const bool has_roi = !config.rois.empty();
     roi_enabled_->setChecked(has_roi);
     if (has_roi) {
@@ -1605,12 +2343,18 @@ void MainWindow::saveVisionSettings() {
 void MainWindow::selectVisionObject() {
     const int row = objects_table_ ? objects_table_->currentRow() : -1;
     if (!has_vision_result_ || row < 0 ||
-        static_cast<std::size_t>(row) >= latest_vision_result_.blobs.size()) {
+        static_cast<std::size_t>(row) >= displayed_blobs_.size()) {
+        has_selected_vision_blob_ = false;
+        selected_blob_missed_frames_ = 0;
+        if (has_vision_result_ && vision_preview_) {
+            vision_preview_->setImage(bgrToImage(latest_vision_display_));
+        }
         return;
     }
-    const auto& blob = latest_vision_result_.blobs[static_cast<std::size_t>(row)];
+    const auto& blob = displayed_blobs_[static_cast<std::size_t>(row)];
     selected_vision_blob_ = blob;
     has_selected_vision_blob_ = true;
+    selected_blob_missed_frames_ = 0;
     cv::Mat overlay = latest_vision_display_.empty()
                           ? latest_vision_result_.overlay.clone()
                           : latest_vision_display_.clone();
@@ -1619,19 +2363,224 @@ void MainWindow::selectVisionObject() {
     vision_preview_->setImage(bgrToImage(overlay));
 }
 
+void MainWindow::zoomToSelectedObject() {
+    if (!has_selected_vision_blob_ || !vision_preview_) {
+        if (vision_result_) {
+            vision_result_->setText("Select a detected object before zooming.");
+        }
+        return;
+    }
+    const auto& blob = selected_vision_blob_;
+    vision_zoom_to_selection_ = true;
+    vision_preview_->zoomTo(QRect(blob.x, blob.y, blob.width, blob.height));
+}
+
+void MainWindow::updateProductionPreview() {
+    if (!camera_preview_ || latest_camera_image_.isNull() || production_frame_frozen_) {
+        return;
+    }
+    QImage preview = latest_camera_image_;
+    const int recipe_index = production_recipe_selector_
+                                 ? production_recipe_selector_->currentData().toInt()
+                                 : -1;
+    if (recipe_index >= 0 && static_cast<std::size_t>(recipe_index) < recipe_rows_.size()) {
+        const auto& recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
+        const auto config = pipelineConfigForRecipe(recipe);
+        const bool roi_visible = recipeParameter(recipe, "vision.roi.visible", 1) != 0;
+        if (roi_visible && !config.rois.empty()) {
+            drawRoiOverlay(preview, config.rois.front(),
+                           QString::fromStdString(recipe.product_name));
+        }
+    }
+    camera_preview_->setFrame(preview);
+}
+
+void MainWindow::updateDiagnostics() {
+    if (!diagnostics_camera_) {
+        return;
+    }
+    if (camera_capture_ && camera_capture_->isRunning()) {
+        diagnostics_camera_->setText(
+            QString("Camera: RUNNING  •  %1")
+                .arg(QString::fromStdString(camera_capture_->selectedCamera())));
+    } else {
+        const QString selected = camera_device_selector_ && camera_device_selector_->currentIndex() >= 0
+                                     ? camera_device_selector_->currentText()
+                                     : QStringLiteral("none selected");
+        diagnostics_camera_->setText(QString("Camera: NOT RUNNING  •  %1").arg(selected));
+    }
+    diagnostics_frame_->setText(
+        latest_camera_image_.isNull()
+            ? QStringLiteral("Latest frame: none received")
+            : QString("Latest frame: %1 × %2 px  •  sequence %3  •  %4")
+                  .arg(latest_camera_image_.width())
+                  .arg(latest_camera_image_.height())
+                  .arg(last_camera_sequence_)
+                  .arg(last_camera_timestamp_ns_ > 0
+                           ? QDateTime::fromMSecsSinceEpoch(last_camera_timestamp_ns_ / 1000000)
+                                 .toString(Qt::ISODateWithMs)
+                           : QStringLiteral("timestamp unavailable")));
+    diagnostics_storage_->setText(
+        database_ && database_->isOpen()
+            ? QStringLiteral("Recipe/history database: OPEN")
+            : QString("Recipe/history database: UNAVAILABLE  •  %1")
+                  .arg(recipe_notice_ ? recipe_notice_->text() : QStringLiteral("not initialized")));
+    diagnostics_vision_->setText(
+        has_vision_result_ && vision_result_
+            ? QString("Latest vision analysis: %1").arg(vision_result_->text())
+            : QStringLiteral("Latest vision analysis: not run"));
+    diagnostics_runtime_->setText(
+        QString("Runtime: Qt %1  •  OpenCV %2  •  %3")
+            .arg(qVersion(), QString::fromStdString(cv::getVersionString()),
+                 QSysInfo::currentCpuArchitecture()));
+}
+
 void MainWindow::selectVisionObjectAt(const QPoint& image_position) {
+    if (preview_click_mode_ == PreviewClickMode::SampleSuggestionTarget ||
+        preview_click_mode_ == PreviewClickMode::SampleSuggestionBackground) {
+        suggestVisionSettingsAt(image_position);
+        return;
+    }
+    if (preview_click_mode_ == PreviewClickMode::SampleBackground) {
+        sampleBackgroundAt(image_position);
+        return;
+    }
+    if (preview_click_mode_ == PreviewClickMode::CalibrateFirstPoint) {
+        calibration_first_point_ = image_position;
+        preview_click_mode_ = PreviewClickMode::CalibrateSecondPoint;
+        vision_result_->setText("Scale calibration: click the second end of the known reference length.");
+        return;
+    }
+    if (preview_click_mode_ == PreviewClickMode::CalibrateSecondPoint) {
+        const QImage source = !selected_vision_image_.isNull()
+                                  ? selected_vision_image_ : latest_camera_image_;
+        const double pixel_distance = std::hypot(
+            image_position.x() - calibration_first_point_.x(),
+            image_position.y() - calibration_first_point_.y());
+        preview_click_mode_ = PreviewClickMode::SelectObject;
+        if (source.isNull() || pixel_distance < 1.0) {
+            QMessageBox::warning(this, "Invalid calibration",
+                                 "Choose two distinct points in the current image.");
+            return;
+        }
+        const int recipe_index = engineer_recipe_selector_->currentData().toInt();
+        if (recipe_index < 0 || static_cast<std::size_t>(recipe_index) >= recipe_rows_.size()) {
+            QMessageBox::warning(this, "Select a recipe",
+                                 "Select a recipe version before calibrating the physical scale.");
+            return;
+        }
+        auto recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
+        recipe.parameters["vision.scale.units_per_pixel"] =
+            std::to_string(pending_calibration_length_ / pixel_distance);
+        recipe.parameters["vision.scale.unit"] = pending_calibration_unit_.toStdString();
+        recipe.parameters["vision.scale.reference_width"] = std::to_string(source.width());
+        saveEngineerRecipe(std::move(recipe));
+        return;
+    }
+    if (preview_click_mode_ == PreviewClickMode::CaptureLandmark) {
+        const cv::Rect object_bounds(pending_landmark_object_.x, pending_landmark_object_.y,
+                                     pending_landmark_object_.width, pending_landmark_object_.height);
+        if (!object_bounds.contains(cv::Point(image_position.x(), image_position.y()))) {
+            vision_result_->setText("Landmark capture: click inside the selected object's bounding box.");
+            return;
+        }
+        const QImage source = !selected_vision_image_.isNull()
+                                  ? selected_vision_image_ : latest_camera_image_;
+        if (source.isNull()) {
+            preview_click_mode_ = PreviewClickMode::SelectObject;
+            QMessageBox::warning(this, "Image unavailable",
+                                 "Load an image or wait for a camera frame before marking a landmark.");
+            return;
+        }
+        const int recipe_index = engineer_recipe_selector_->currentData().toInt();
+        if (recipe_index < 0 || static_cast<std::size_t>(recipe_index) >= recipe_rows_.size()) {
+            preview_click_mode_ = PreviewClickMode::SelectObject;
+            return;
+        }
+        auto recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
+        const auto profile = std::find_if(
+            recipe.object_profiles.begin(), recipe.object_profiles.end(),
+            [this](const vision::ObjectProfile& value) {
+                return value.name == pending_landmark_profile_;
+            });
+        if (profile == recipe.object_profiles.end()) {
+            preview_click_mode_ = PreviewClickMode::SelectObject;
+            QMessageBox::warning(this, "Object type unavailable",
+                                 "The selected named object no longer exists in this recipe.");
+            return;
+        }
+        const QImage rgb = source.convertToFormat(QImage::Format_RGB888);
+        const cv::Mat bgr = camera::OpenCvFrameConverter::toBgr(rgb);
+        cv::Mat gray;
+        cv::cvtColor(bgr, gray, cv::COLOR_BGR2GRAY);
+        constexpr int patch_radius = 10;
+        const int left = std::max(object_bounds.x, image_position.x() - patch_radius);
+        const int top = std::max(object_bounds.y, image_position.y() - patch_radius);
+        const int right = std::min(object_bounds.x + object_bounds.width,
+                                   image_position.x() + patch_radius + 1);
+        const int bottom = std::min(object_bounds.y + object_bounds.height,
+                                    image_position.y() + patch_radius + 1);
+        const cv::Rect patch_bounds(left, top, right - left, bottom - top);
+        if (patch_bounds.width < 3 || patch_bounds.height < 3) {
+            preview_click_mode_ = PreviewClickMode::SelectObject;
+            QMessageBox::warning(this, "Landmark patch too small",
+                                 "Mark a point farther from the detected object's edge.");
+            return;
+        }
+        const cv::Mat patch = gray(patch_bounds).clone();
+        vision::LandmarkTemplate landmark;
+        landmark.name = pending_landmark_name_;
+        landmark.relative_x = static_cast<double>(image_position.x() - object_bounds.x) /
+                              object_bounds.width;
+        landmark.relative_y = static_cast<double>(image_position.y() - object_bounds.y) /
+                              object_bounds.height;
+        landmark.reference_object_width = object_bounds.width;
+        landmark.reference_object_height = object_bounds.height;
+        landmark.patch_width = patch.cols;
+        landmark.patch_height = patch.rows;
+        landmark.grayscale_patch.assign(patch.datastart, patch.dataend);
+        const auto existing = std::find_if(
+            profile->landmarks.begin(), profile->landmarks.end(),
+            [&landmark](const vision::LandmarkTemplate& current) {
+                return current.name == landmark.name;
+            });
+        if (existing != profile->landmarks.end()) {
+            *existing = std::move(landmark);
+        } else {
+            profile->landmarks.push_back(std::move(landmark));
+        }
+        preview_click_mode_ = PreviewClickMode::SelectObject;
+        saveEngineerRecipe(std::move(recipe));
+        return;
+    }
     if (!has_vision_result_ || !objects_table_) {
         return;
     }
     int selected_row = -1;
     double smallest_area = std::numeric_limits<double>::max();
-    for (std::size_t i = 0; i < latest_vision_result_.blobs.size(); ++i) {
-        const auto& blob = latest_vision_result_.blobs[i];
-        if (cv::Rect(blob.x, blob.y, blob.width, blob.height)
-                .contains(cv::Point(image_position.x(), image_position.y())) &&
-            blob.area < smallest_area) {
+    bool selected_contour_hit = false;
+    for (std::size_t i = 0; i < displayed_blobs_.size(); ++i) {
+        const auto& blob = displayed_blobs_[i];
+        if (!cv::Rect(blob.x, blob.y, blob.width, blob.height)
+                 .contains(cv::Point(image_position.x(), image_position.y()))) {
+            continue;
+        }
+        bool contour_hit = false;
+        if (!latest_vision_result_.mask.empty() &&
+            image_position.x() >= 0 && image_position.y() >= 0 &&
+            latest_vision_result_.mask.cols > image_position.x() &&
+            latest_vision_result_.mask.rows > image_position.y()) {
+            const cv::Rect hit_area(image_position.x() - 3, image_position.y() - 3, 7, 7);
+            const cv::Rect clipped_hit_area =
+                hit_area & cv::Rect(0, 0, latest_vision_result_.mask.cols,
+                                    latest_vision_result_.mask.rows);
+            contour_hit = cv::countNonZero(latest_vision_result_.mask(clipped_hit_area)) > 0;
+        }
+        if ((contour_hit && !selected_contour_hit) ||
+            (contour_hit == selected_contour_hit && blob.area < smallest_area)) {
             smallest_area = blob.area;
             selected_row = static_cast<int>(i);
+            selected_contour_hit = contour_hit;
         }
     }
     if (selected_row < 0) {
@@ -1641,14 +2590,426 @@ void MainWindow::selectVisionObjectAt(const QPoint& image_position) {
     selectVisionObject();
 }
 
+void MainWindow::sampleBackgroundAt(const QPoint& image_position) {
+    const QImage source = !selected_vision_image_.isNull()
+                              ? selected_vision_image_ : latest_camera_image_;
+    preview_click_mode_ = PreviewClickMode::SelectObject;
+    if (source.isNull() || image_position.x() < 0 || image_position.y() < 0 ||
+        image_position.x() >= source.width() || image_position.y() >= source.height()) {
+        vision_result_->setText("Background sampling failed: the selected image point is unavailable.");
+        return;
+    }
+
+    const cv::Mat bgr = camera::OpenCvFrameConverter::toBgr(
+        source.convertToFormat(QImage::Format_RGB888));
+    constexpr int sample_radius = 12;
+    const int left = std::max(0, image_position.x() - sample_radius);
+    const int top = std::max(0, image_position.y() - sample_radius);
+    const int right = std::min(bgr.cols, image_position.x() + sample_radius + 1);
+    const int bottom = std::min(bgr.rows, image_position.y() + sample_radius + 1);
+    cv::Mat lab;
+    cv::cvtColor(bgr(cv::Rect(left, top, right - left, bottom - top)), lab,
+                 cv::COLOR_BGR2Lab);
+    cv::Scalar mean;
+    cv::Scalar deviation;
+    cv::meanStdDev(lab, mean, deviation);
+    background_lab_l_ = mean[0];
+    background_lab_a_ = mean[1];
+    background_lab_b_ = mean[2];
+    background_tolerance_spin_->setValue(std::clamp(
+        static_cast<int>(std::ceil(8.0 + 2.5 * std::max({deviation[0], deviation[1], deviation[2]}))),
+        12, 64));
+    background_sampled_ = true;
+    const int algorithm_index = vision_algorithm_selector_->findData(
+        QStringLiteral("background_color_segmentation"));
+    if (algorithm_index >= 0) {
+        vision_algorithm_selector_->setCurrentIndex(algorithm_index);
+    }
+    vision_result_->setText(
+        QString("Background sampled from a %1 × %1 px neighborhood. Foreground colors are now segmented automatically.")
+            .arg(sample_radius * 2 + 1));
+    runVisionTest();
+}
+
+void MainWindow::beginVisionSuggestion() {
+    if (preview_click_mode_ == PreviewClickMode::SampleSuggestionTarget ||
+        preview_click_mode_ == PreviewClickMode::SampleSuggestionBackground) {
+        preview_click_mode_ = PreviewClickMode::SelectObject;
+        suggest_vision_button_->setText("Suggest Settings…");
+        vision_assist_status_->setProperty("active", false);
+        vision_assist_status_->setText(
+            "Suggestion cancelled. Click Suggest Settings to start again.");
+        vision_assist_status_->style()->unpolish(vision_assist_status_);
+        vision_assist_status_->style()->polish(vision_assist_status_);
+        return;
+    }
+    if (selected_vision_image_.isNull()) {
+        if (latest_camera_image_.isNull()) {
+            vision_result_->setText(
+                "No image is available. Load a test image or wait for a camera frame first.");
+            vision_assist_status_->setText(
+                "No image available. Load a test image or wait for a camera frame, then try Suggest Settings again.");
+            return;
+        }
+        selected_vision_image_ = latest_camera_image_.copy();
+        vision_preview_->setImage(selected_vision_image_);
+    }
+    if (vision_update_timer_) {
+        vision_update_timer_->stop();
+    }
+    preview_click_mode_ = PreviewClickMode::SampleSuggestionTarget;
+    suggest_vision_button_->setText("Cancel Suggestion");
+    vision_assist_status_->setProperty("active", true);
+    vision_assist_status_->setText(
+        "Step 1 of 2 — click inside the object to detect. The preview is frozen during sampling.");
+    vision_assist_status_->style()->unpolish(vision_assist_status_);
+    vision_assist_status_->style()->polish(vision_assist_status_);
+    vision_result_->setText(vision_assist_status_->text());
+}
+
+void MainWindow::suggestVisionSettingsAt(const QPoint& image_position) {
+    const QImage source = !selected_vision_image_.isNull()
+                              ? selected_vision_image_ : latest_camera_image_;
+    if (source.isNull() || image_position.x() < 0 || image_position.y() < 0 ||
+        image_position.x() >= source.width() || image_position.y() >= source.height()) {
+        preview_click_mode_ = PreviewClickMode::SelectObject;
+        vision_assist_status_->setText(
+            "Suggestion stopped: the selected image point is unavailable. Try again.");
+        suggest_vision_button_->setText("Suggest Settings…");
+        vision_result_->setText(vision_assist_status_->text());
+        return;
+    }
+    if (preview_click_mode_ == PreviewClickMode::SampleSuggestionTarget) {
+        suggestion_target_position_ = image_position;
+        preview_click_mode_ = PreviewClickMode::SampleSuggestionBackground;
+        vision_assist_status_->setText(
+            "Step 2 of 2 — target selected. Now click a clear background patch, away from the target.");
+        vision_result_->setText(vision_assist_status_->text());
+        return;
+    }
+
+    preview_click_mode_ = PreviewClickMode::SelectObject;
+    const cv::Mat bgr = camera::OpenCvFrameConverter::toBgr(
+        source.convertToFormat(QImage::Format_RGB888));
+    constexpr int sample_radius = 5;
+    const auto patchForPoint = [bgr](const QPoint& point) {
+        const int left = std::max(0, point.x() - sample_radius);
+        const int top = std::max(0, point.y() - sample_radius);
+        const int right = std::min(bgr.cols, point.x() + sample_radius + 1);
+        const int bottom = std::min(bgr.rows, point.y() + sample_radius + 1);
+        return cv::Rect(left, top, right - left, bottom - top);
+    };
+    const cv::Rect target_patch = patchForPoint(suggestion_target_position_);
+    const cv::Rect background_patch = patchForPoint(image_position);
+    if (target_patch.empty() || background_patch.empty() ||
+        (target_patch & background_patch).area() > 0) {
+        vision_assist_status_->setText(
+            "Those samples overlap. Click Suggest Settings to start again, then choose separate target and background areas.");
+        suggest_vision_button_->setText("Suggest Settings…");
+        vision_result_->setText(vision_assist_status_->text());
+        return;
+    }
+
+    cv::Mat target_lab;
+    cv::Mat background_lab;
+    cv::cvtColor(bgr(target_patch), target_lab, cv::COLOR_BGR2Lab);
+    cv::cvtColor(bgr(background_patch), background_lab, cv::COLOR_BGR2Lab);
+    cv::Scalar background_mean;
+    cv::Scalar background_deviation;
+    cv::meanStdDev(background_lab, background_mean, background_deviation);
+
+    cv::Mat target_hsv;
+    cv::cvtColor(bgr(target_patch), target_hsv, cv::COLOR_BGR2HSV);
+    cv::Scalar target_hsv_mean;
+    cv::Scalar target_hsv_deviation;
+    cv::meanStdDev(target_hsv, target_hsv_mean, target_hsv_deviation);
+    double hue_sin = 0.0;
+    double hue_cos = 0.0;
+    int hue_pixels = 0;
+    for (int y = 0; y < target_hsv.rows; ++y) {
+        const cv::Vec3b* row = target_hsv.ptr<cv::Vec3b>(y);
+        for (int x = 0; x < target_hsv.cols; ++x) {
+            if (row[x][1] < 24) {
+                continue;
+            }
+            const double angle = row[x][0] * CV_PI / 90.0;
+            hue_sin += std::sin(angle);
+            hue_cos += std::cos(angle);
+            ++hue_pixels;
+        }
+    }
+    const bool target_is_colorful = hue_pixels >= target_hsv.total() / 3 &&
+                                    target_hsv_mean[1] >= 40.0;
+    double hue_center = 0.0;
+    double hue_deviation = 0.0;
+    if (hue_pixels > 0) {
+        hue_center = std::atan2(hue_sin, hue_cos) * 90.0 / CV_PI;
+        if (hue_center < 0.0) {
+            hue_center += 180.0;
+        }
+        for (int y = 0; y < target_hsv.rows; ++y) {
+            const cv::Vec3b* row = target_hsv.ptr<cv::Vec3b>(y);
+            for (int x = 0; x < target_hsv.cols; ++x) {
+                if (row[x][1] < 24) {
+                    continue;
+                }
+                const double difference = std::abs(row[x][0] - hue_center);
+                const double wrapped_difference = std::min(difference, 180.0 - difference);
+                hue_deviation += wrapped_difference * wrapped_difference;
+            }
+        }
+        hue_deviation = std::sqrt(hue_deviation / hue_pixels);
+    }
+
+    const auto makeHsvCandidate = [this, target_hsv_mean, target_hsv_deviation,
+                                   hue_center, hue_deviation] {
+        vision::PipelineConfig config = currentPipelineConfig();
+        config.algorithm = "hsv_color_segmentation";
+        const int hue_radius = std::clamp(
+            static_cast<int>(std::ceil(std::max(7.0, hue_deviation * 2.5))), 7, 45);
+        const auto wrap_hue = [](int hue) { return (hue + 180) % 180; };
+        config.hue_min = wrap_hue(static_cast<int>(std::floor(hue_center)) - hue_radius);
+        config.hue_max = wrap_hue(static_cast<int>(std::ceil(hue_center)) + hue_radius);
+        const int saturation_radius = std::clamp(
+            static_cast<int>(std::ceil(std::max(30.0, target_hsv_deviation[1] * 2.5))), 30, 120);
+        const int value_radius = std::clamp(
+            static_cast<int>(std::ceil(std::max(30.0, target_hsv_deviation[2] * 2.5))), 30, 120);
+        config.saturation_min = std::clamp(
+            static_cast<int>(std::floor(target_hsv_mean[1])) - saturation_radius, 0, 255);
+        config.saturation_max = std::clamp(
+            static_cast<int>(std::ceil(target_hsv_mean[1])) + saturation_radius, 0, 255);
+        config.value_min = std::clamp(
+            static_cast<int>(std::floor(target_hsv_mean[2])) - value_radius, 0, 255);
+        config.value_max = std::clamp(
+            static_cast<int>(std::ceil(target_hsv_mean[2])) + value_radius, 0, 255);
+        config.invert = false;
+        config.morphology_kernel = 3;
+        return config;
+    };
+    const auto makeBackgroundCandidate = [this, background_mean, background_deviation] {
+        vision::PipelineConfig config = currentPipelineConfig();
+        config.algorithm = "background_color_segmentation";
+        config.background_sampled = true;
+        config.background_lab_l = background_mean[0];
+        config.background_lab_a = background_mean[1];
+        config.background_lab_b = background_mean[2];
+        config.background_tolerance = std::clamp(
+            static_cast<int>(std::ceil(8.0 + 2.5 * std::max({
+                background_deviation[0], background_deviation[1],
+                background_deviation[2]}))),
+            12, 64);
+        config.invert = false;
+        config.morphology_kernel = 3;
+        return config;
+    };
+
+    cv::Mat gray;
+    cv::cvtColor(bgr, gray, cv::COLOR_BGR2GRAY);
+    const double target_gray = cv::mean(gray(target_patch))[0];
+    const double background_gray = cv::mean(gray(background_patch))[0];
+    std::vector<vision::PipelineConfig> candidates{makeBackgroundCandidate()};
+    if (target_is_colorful) {
+        candidates.push_back(makeHsvCandidate());
+    }
+    if (std::abs(target_gray - background_gray) >= 16.0) {
+        vision::PipelineConfig grayscale_candidate = currentPipelineConfig();
+        grayscale_candidate.algorithm = "binary_threshold";
+        grayscale_candidate.threshold = std::clamp(
+            static_cast<int>(std::lround((target_gray + background_gray) / 2.0)), 0, 255);
+        grayscale_candidate.invert = target_gray < background_gray;
+        grayscale_candidate.morphology_kernel = 3;
+        candidates.push_back(std::move(grayscale_candidate));
+    }
+
+    struct ScoredCandidate {
+        vision::PipelineConfig config;
+        double score = -1.0;
+        double target_coverage = 0.0;
+        double background_coverage = 1.0;
+        double target_component_area = 0.0;
+    };
+    const auto coverage = [](const cv::Mat& mask, const cv::Rect& patch) {
+        const cv::Rect clipped = patch & cv::Rect(0, 0, mask.cols, mask.rows);
+        return clipped.empty()
+                   ? 0.0
+                   : static_cast<double>(cv::countNonZero(mask(clipped))) / clipped.area();
+    };
+    ScoredCandidate best;
+    const vision::VisionPipeline pipeline;
+    for (auto candidate : candidates) {
+        candidate.min_contour_area = 0.0;
+        candidate.max_objects = 0;
+        candidate.object_profiles.clear();
+        candidate.named_regions.clear();
+        const auto result = pipeline.process(bgr, candidate);
+        if (result.diagnostic != "ok") {
+            continue;
+        }
+        const double target_coverage = coverage(result.mask, target_patch);
+        const double background_coverage = coverage(result.mask, background_patch);
+        const double score = 0.65 * target_coverage + 0.35 * (1.0 - background_coverage);
+        if (score <= best.score) {
+            continue;
+        }
+        double component_area = 0.0;
+        cv::Mat labels;
+        cv::Mat stats;
+        cv::Mat centroids;
+        cv::connectedComponentsWithStats(result.mask, labels, stats, centroids, 8, CV_32S);
+        const int target_label = labels.at<int>(suggestion_target_position_.y(),
+                                                suggestion_target_position_.x());
+        if (target_label > 0) {
+            component_area = stats.at<int>(target_label, cv::CC_STAT_AREA);
+        }
+        best = {std::move(candidate), score, target_coverage,
+                background_coverage, component_area};
+    }
+    if (best.score < 0.0) {
+        vision_assist_status_->setText(
+            "No useful suggestion for those samples. Try a target/background pair with clearer color or brightness contrast.");
+        suggest_vision_button_->setText("Suggest Settings…");
+        vision_result_->setText(vision_assist_status_->text());
+        return;
+    }
+
+    best.config.min_contour_area = best.target_component_area > 0.0
+                                      ? std::clamp(best.target_component_area * 0.08,
+                                                   10.0, 250.0)
+                                      : 10.0;
+    background_sampled_ = true;
+    background_lab_l_ = background_mean[0];
+    background_lab_a_ = background_mean[1];
+    background_lab_b_ = background_mean[2];
+    background_tolerance_spin_->setValue(
+        makeBackgroundCandidate().background_tolerance);
+    applyPipelineConfig(best.config);
+    vision_display_mode_->setCurrentIndex(vision_display_mode_->findData("overlay"));
+    if (vision_update_timer_) {
+        vision_update_timer_->stop();
+    }
+    runVisionTest();
+    const QString quality = best.score >= 0.82 ? QStringLiteral("strong")
+                            : best.score >= 0.65 ? QStringLiteral("usable")
+                                                 : QStringLiteral("weak");
+    const QString suggestion =
+        QString("Suggested %1 segmentation (%2 separation; target %3%, background %4%). "
+                "Review or tweak the controls, then save them to the recipe if they look right.")
+            .arg(vision_algorithm_selector_->currentText(), quality)
+            .arg(best.target_coverage * 100.0, 0, 'f', 0)
+            .arg(best.background_coverage * 100.0, 0, 'f', 0);
+    vision_assist_status_->setProperty("active", false);
+    vision_assist_status_->setText(suggestion);
+    vision_assist_status_->style()->unpolish(vision_assist_status_);
+    vision_assist_status_->style()->polish(vision_assist_status_);
+    suggest_vision_button_->setText("Suggest Settings…");
+    vision_result_->setText(suggestion);
+}
+
+void MainWindow::startScaleCalibration() {
+    const QImage source = !selected_vision_image_.isNull()
+                              ? selected_vision_image_ : latest_camera_image_;
+    const int recipe_index = engineer_recipe_selector_ ? engineer_recipe_selector_->currentData().toInt() : -1;
+    if (source.isNull() || recipe_index < 0 ||
+        static_cast<std::size_t>(recipe_index) >= recipe_rows_.size()) {
+        QMessageBox::information(this, "Prepare scale calibration",
+                                 "Select a recipe and load an image or wait for a live camera frame.");
+        return;
+    }
+    bool length_ok = false;
+    const double known_length = QInputDialog::getDouble(
+        this, "Calibrate Physical Scale", "Known distance between the two points:",
+        10.0, 0.001, 1000000.0, 3, &length_ok);
+    if (!length_ok) {
+        return;
+    }
+    bool unit_ok = false;
+    const QString unit = QInputDialog::getText(
+        this, "Measurement Unit", "Unit (for example mm, cm, or in):",
+        QLineEdit::Normal, "mm", &unit_ok).trimmed();
+    if (!unit_ok || unit.isEmpty() || unit.contains('|') ||
+        unit.compare("px", Qt::CaseInsensitive) == 0) {
+        if (unit_ok) {
+            QMessageBox::warning(this, "Invalid measurement unit",
+                                 "Enter a non-empty physical unit other than 'px' and without the '|' character.");
+        }
+        return;
+    }
+    pending_calibration_length_ = known_length;
+    pending_calibration_unit_ = unit;
+    preview_click_mode_ = PreviewClickMode::CalibrateFirstPoint;
+    vision_result_->setText("Scale calibration: click the first end of the known reference length.");
+}
+
+void MainWindow::startLandmarkCapture() {
+    const int object_row = objects_table_ ? objects_table_->currentRow() : -1;
+    const int recipe_index = engineer_recipe_selector_ ? engineer_recipe_selector_->currentData().toInt() : -1;
+    if (!has_vision_result_ || object_row < 0 ||
+        static_cast<std::size_t>(object_row) >= displayed_blobs_.size() ||
+        recipe_index < 0 || static_cast<std::size_t>(recipe_index) >= recipe_rows_.size()) {
+        QMessageBox::information(this, "Select an object",
+                                 "Analyze an image, select a detected object, and select a recipe first.");
+        return;
+    }
+    const auto& recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
+    if (recipe.object_profiles.empty()) {
+        QMessageBox::information(this, "Create a named object type",
+                                 "Save the selected detection as a named object type before marking landmarks.");
+        return;
+    }
+    QStringList profile_names;
+    for (const auto& profile : recipe.object_profiles) {
+        profile_names.push_back(QString::fromStdString(profile.name));
+    }
+    bool profile_ok = false;
+    const QString profile_name = QInputDialog::getItem(
+        this, "Choose Named Object", "Save this point on object type:",
+        profile_names, 0, false, &profile_ok);
+    if (!profile_ok) {
+        return;
+    }
+    const auto& object = latest_vision_result_.blobs[static_cast<std::size_t>(object_row)];
+    const bool profile_matches = std::any_of(
+        latest_vision_result_.named_detections.begin(),
+        latest_vision_result_.named_detections.end(),
+        [&profile_name, &object](const vision::NamedDetection& detection) {
+            return detection.profile_name == profile_name.toStdString() &&
+                   detection.blob.x == object.x && detection.blob.y == object.y &&
+                   detection.blob.width == object.width && detection.blob.height == object.height;
+        });
+    if (!profile_matches) {
+        QMessageBox::information(this, "Object type does not match",
+                                 "The selected contour is not currently detected by this named object type.");
+        return;
+    }
+    bool name_ok = false;
+    const QString landmark_name = QInputDialog::getText(
+        this, "Name Landmark", "Point name (for example center, hole, or tip):",
+        QLineEdit::Normal, {}, &name_ok).trimmed();
+    if (!name_ok) {
+        return;
+    }
+    if (landmark_name.isEmpty() || landmark_name.contains('|')) {
+        QMessageBox::warning(this, "Invalid landmark name",
+                             "Enter a non-empty name without the '|' character.");
+        return;
+    }
+    pending_landmark_profile_ = profile_name.toStdString();
+    pending_landmark_name_ = landmark_name.toStdString();
+    pending_landmark_object_ = object;
+    preview_click_mode_ = PreviewClickMode::CaptureLandmark;
+    vision_result_->setText(
+        QString("Landmark capture: click point “%1” inside the selected object.")
+            .arg(landmark_name));
+}
+
 void MainWindow::useSelectedObjectAsRoi() {
     const int row = objects_table_ ? objects_table_->currentRow() : -1;
     if (!has_vision_result_ || row < 0 ||
-        static_cast<std::size_t>(row) >= latest_vision_result_.blobs.size()) {
+        static_cast<std::size_t>(row) >= displayed_blobs_.size()) {
         QMessageBox::information(this, "Select an object", "Analyze an image and select a detected object first.");
         return;
     }
-    const auto& object = latest_vision_result_.blobs[static_cast<std::size_t>(row)];
+    const auto& object = displayed_blobs_[static_cast<std::size_t>(row)];
     roi_enabled_->setChecked(true);
     roi_x_->setValue(object.x);
     roi_y_->setValue(object.y);
@@ -1662,7 +3023,7 @@ void MainWindow::saveSelectedObjectProfile() {
     const int row = objects_table_ ? objects_table_->currentRow() : -1;
     const int recipe_index = engineer_recipe_selector_ ? engineer_recipe_selector_->currentData().toInt() : -1;
     if (!has_vision_result_ || row < 0 ||
-        static_cast<std::size_t>(row) >= latest_vision_result_.blobs.size()) {
+        static_cast<std::size_t>(row) >= displayed_blobs_.size()) {
         QMessageBox::information(this, "Select a detection",
                                  "Analyze an image and select a contour before creating a named object type.");
         return;
@@ -1682,7 +3043,7 @@ void MainWindow::saveSelectedObjectProfile() {
     profile.value_min = value_min_->value();
     profile.value_max = value_max_->value();
     showObjectProfileEditor(std::move(profile), false,
-                            latest_vision_result_.blobs[static_cast<std::size_t>(row)], true);
+                            displayed_blobs_[static_cast<std::size_t>(row)], true);
 }
 
 void MainWindow::editSelectedObjectProfile() {
@@ -1943,6 +3304,7 @@ void MainWindow::showObjectProfileEditor(vision::ObjectProfile profile, bool edi
     } else if (existing == recipe.object_profiles.end()) {
         recipe.object_profiles.push_back(std::move(profile));
     } else {
+        profile.landmarks = existing->landmarks;
         *existing = std::move(profile);
     }
     saveEngineerRecipe(std::move(recipe));
@@ -2037,23 +3399,13 @@ void MainWindow::addMeasurementRule(const QString& metric, const QString& compar
     rule.value = value;
     rule.required = true;
     recipe.rules.push_back(std::move(rule));
-    if (logical_operator_selector_) {
-        recipe.rule_operator = static_cast<inspection::LogicalOperator>(
-            logical_operator_selector_->currentData().toInt());
-        if (recipe.rule_operator == inspection::LogicalOperator::Not) {
-            recipe.rule_operator = inspection::LogicalOperator::And;
-        }
-    }
+    recipe.rule_operator = inspection::LogicalOperator::And;
     saveEngineerRecipe(std::move(recipe));
 }
 
 void MainWindow::saveEngineerRecipe(inspection::RecipeVersion recipe) {
     if (!recipe_repository_ || !database_) {
         QMessageBox::critical(this, "Recipe storage unavailable", recipe_notice_->text());
-        return;
-    }
-    if (recipe.rule_operator == inspection::LogicalOperator::Not && recipe.rules.size() != 1) {
-        QMessageBox::warning(this, "Invalid rule logic", "NOT logic requires exactly one rule.");
         return;
     }
     storePipelineConfig(recipe);
@@ -2112,14 +3464,7 @@ void MainWindow::addRule() {
         return;
     }
     recipe.rules.push_back(std::move(rule));
-    if (logical_operator_selector_) {
-        recipe.rule_operator = static_cast<inspection::LogicalOperator>(
-            logical_operator_selector_->currentData().toInt());
-        if (recipe.rule_operator == inspection::LogicalOperator::Not &&
-            recipe.rules.size() > 1) {
-            recipe.rule_operator = inspection::LogicalOperator::And;
-        }
-    }
+    recipe.rule_operator = inspection::LogicalOperator::And;
     saveEngineerRecipe(std::move(recipe));
 }
 
@@ -2134,12 +3479,10 @@ void MainWindow::editRule() {
     }
     auto recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
     auto& rule = recipe.rules[static_cast<std::size_t>(rule_index)];
-    if (!showRuleDialog(this, "Edit Inspection Rule", rule,
-                        recipe_rows_[static_cast<std::size_t>(recipe_index)])) {
+    if (!showRuleDialog(this, "Edit Inspection Rule", rule, recipe)) {
         return;
     }
-    recipe.rule_operator = static_cast<inspection::LogicalOperator>(
-        logical_operator_selector_->currentData().toInt());
+    recipe.rule_operator = inspection::LogicalOperator::And;
     saveEngineerRecipe(std::move(recipe));
 }
 
@@ -2154,12 +3497,7 @@ void MainWindow::removeRule() {
     }
     auto recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
     recipe.rules.erase(recipe.rules.begin() + rule_index);
-    recipe.rule_operator = static_cast<inspection::LogicalOperator>(
-        logical_operator_selector_->currentData().toInt());
-    if (recipe.rule_operator == inspection::LogicalOperator::Not &&
-        recipe.rules.size() != 1) {
-        recipe.rule_operator = inspection::LogicalOperator::And;
-    }
+    recipe.rule_operator = inspection::LogicalOperator::And;
     saveEngineerRecipe(std::move(recipe));
 }
 
@@ -2181,6 +3519,11 @@ void MainWindow::loadVisionImage() {
         return;
     }
     selected_vision_image_ = image;
+    preview_click_mode_ = PreviewClickMode::SelectObject;
+    displayed_blobs_.clear();
+    has_selected_vision_blob_ = false;
+    selected_blob_missed_frames_ = 0;
+    vision_zoom_to_selection_ = false;
     if (!camera_capture_ || !camera_capture_->isRunning()) {
         latest_camera_image_ = image;
     }
@@ -2221,6 +3564,29 @@ void MainWindow::updateVisionSettingsSummary() {
                      ? recipe_rows_[static_cast<std::size_t>(
                            engineer_recipe_selector_->currentData().toInt())].object_profiles.size()
                      : 0)));
+    const int recipe_index = engineer_recipe_selector_ ? engineer_recipe_selector_->currentData().toInt() : -1;
+    if (recipe_index >= 0 && static_cast<std::size_t>(recipe_index) < recipe_rows_.size()) {
+        const auto config = pipelineConfigForRecipe(recipe_rows_[static_cast<std::size_t>(recipe_index)]);
+        if (config.units_per_pixel > 0.0) {
+            vision_settings_summary_->setText(
+                vision_settings_summary_->text() +
+                QString(" • scale %1 %2/px at reference width %3 px")
+                    .arg(config.units_per_pixel, 0, 'g', 6)
+                    .arg(QString::fromStdString(config.measurement_unit))
+                    .arg(config.calibration_reference_width));
+        } else {
+            vision_settings_summary_->setText(
+                vision_settings_summary_->text() + " • physical scale not calibrated");
+        }
+    }
+    const QColor box_color(box_color_selector_->currentData().toString());
+    vision_settings_summary_->setText(
+        vision_settings_summary_->text() +
+        QString(" • boxes %1, fill %2% • background sample %3 • Lab tolerance %4")
+            .arg(box_color.name())
+            .arg(box_fill_opacity_->value())
+            .arg(background_sampled_ ? QStringLiteral("ready") : QStringLiteral("not set"))
+            .arg(background_tolerance_spin_->value()));
 }
 
 void MainWindow::scheduleVisionUpdate() {
@@ -2259,11 +3625,20 @@ void MainWindow::runVisionTest() {
         const int tracked_selection = has_selected_vision_blob_
                                           ? findTrackedBlob(result.blobs, selected_vision_blob_)
                                           : -1;
+        displayed_blobs_ = smoothBlobDetections(result.blobs, displayed_blobs_);
         latest_vision_result_ = result;
         has_vision_result_ = true;
-        has_selected_vision_blob_ = tracked_selection >= 0;
-        if (has_selected_vision_blob_) {
-            selected_vision_blob_ = result.blobs[static_cast<std::size_t>(tracked_selection)];
+        if (tracked_selection >= 0) {
+            has_selected_vision_blob_ = true;
+            selected_blob_missed_frames_ = 0;
+            selected_vision_blob_ = displayed_blobs_[static_cast<std::size_t>(tracked_selection)];
+        } else if (has_selected_vision_blob_) {
+            ++selected_blob_missed_frames_;
+            if (!object_tracking_lock_ || !object_tracking_lock_->isChecked() ||
+                selected_blob_missed_frames_ > 8) {
+                has_selected_vision_blob_ = false;
+                selected_blob_missed_frames_ = 0;
+            }
         }
         const int selected_recipe = engineer_recipe_selector_->currentData().toInt();
         latest_vision_recipe_identity_ =
@@ -2274,8 +3649,8 @@ void MainWindow::runVisionTest() {
         {
             const QSignalBlocker selection_blocker(objects_table_);
             objects_table_->setRowCount(0);
-            for (std::size_t i = 0; i < result.blobs.size(); ++i) {
-                const auto& blob = result.blobs[i];
+            for (std::size_t i = 0; i < displayed_blobs_.size(); ++i) {
+                const auto& blob = displayed_blobs_[i];
                 const int row = static_cast<int>(i);
                 objects_table_->insertRow(row);
                 objects_table_->setItem(row, 0, centeredItem(QString::number(row + 1)));
@@ -2286,7 +3661,7 @@ void MainWindow::runVisionTest() {
                 objects_table_->setItem(row, 5, centeredItem(QString::number(blob.corner_count)));
                 objects_table_->setItem(row, 6, centeredItem(QString::number(blob.circularity, 'f', 3)));
             }
-            if (tracked_selection >= 0) {
+            if (tracked_selection >= 0 && has_selected_vision_blob_) {
                 objects_table_->selectRow(tracked_selection);
             }
         }
@@ -2305,8 +3680,16 @@ void MainWindow::runVisionTest() {
             }
         }
         if (roi_visible_ && roi_visible_->isChecked()) {
+            QString roi_label = "ROI";
+            const int active_recipe = engineer_recipe_selector_->currentData().toInt();
+            if (active_recipe >= 0 &&
+                static_cast<std::size_t>(active_recipe) < recipe_rows_.size()) {
+                roi_label = QString::fromStdString(
+                    recipe_rows_[static_cast<std::size_t>(active_recipe)].product_name);
+            }
             drawRoiOverlay(display, {roi_x_->value(), roi_y_->value(),
-                                     roi_width_->value(), roi_height_->value(), true});
+                                     roi_width_->value(), roi_height_->value(), true},
+                           roi_label.toStdString());
         }
         latest_vision_display_ = display.clone();
         if (has_selected_vision_blob_) {
@@ -2315,6 +3698,10 @@ void MainWindow::runVisionTest() {
                           cv::Scalar(40, 100, 255), 4);
         }
         vision_preview_->setImage(bgrToImage(display));
+        if (vision_zoom_to_selection_ && has_selected_vision_blob_) {
+            const auto& blob = selected_vision_blob_;
+            vision_preview_->zoomTo(QRect(blob.x, blob.y, blob.width, blob.height));
+        }
 
         QString summary = QString("OpenCV %1  •  %2 × %3 px  •  %4 raw contours / %5 named matches  •  %6 ms")
                               .arg(QString::fromStdString(result.algorithm))
@@ -2326,11 +3713,9 @@ void MainWindow::runVisionTest() {
         const int recipe_index = engineer_recipe_selector_->currentData().toInt();
         if (recipe_index >= 0 && static_cast<std::size_t>(recipe_index) < recipe_rows_.size()) {
             const auto& recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
-            const auto logic = static_cast<inspection::LogicalOperator>(
-                logical_operator_selector_->currentData().toInt());
-            inspection::RuleSet rules{logic, recipe.rules};
+            inspection::RuleSet rules{recipe.rule_operator, recipe.rules};
             const auto evaluations = rules.evaluateEach(result.measurements);
-            const bool passed = rules.evaluate(result.measurements);
+            const bool passed = rules.evaluateEveryRule(result.measurements);
             summary += QString("  •  Recipe rules: %1")
                            .arg(passed ? QStringLiteral("PASS") : QStringLiteral("FAIL"));
             for (std::size_t i = 0; i < evaluations.size() &&
@@ -2339,16 +3724,22 @@ void MainWindow::runVisionTest() {
                 const auto measurement = result.measurements.find(rule.metric);
                 QString status = evaluations[i] ? "PASS" : "FAIL";
                 if (measurement != result.measurements.end()) {
-                    status += QString("  •  actual %1 %2 target (±%3)")
+                    const QString unit = measurementUnit(rule.metric);
+                    status += QString("  •  actual %1%2; target %3 %4 (±%5)")
                                   .arg(measurement->second, 0, 'f', 3)
+                                  .arg(unit.isEmpty() ? QString() : " " + unit)
                                   .arg(QString::fromStdString(rule.comparator))
-                                  .arg(rule.value, 0, 'f', 3);
+                                  .arg(rule.value, 0, 'f', 3)
+                                  .arg(rule.tolerance, 0, 'f', 3);
                 } else if (!rule.required) {
                     status = "SKIPPED  •  optional metric unavailable";
                 } else {
                     status += "  •  metric unavailable";
                 }
-                rules_table_->item(static_cast<int>(i), 5)->setText(status);
+                if (!evaluations[i]) {
+                    status += QString("  •  %1").arg(QString::fromStdString(rule.defect_message));
+                }
+                rules_table_->item(static_cast<int>(i), 7)->setText(status);
             }
         } else {
             summary += "  •  Select a recipe to evaluate its rules";
@@ -2357,6 +3748,52 @@ void MainWindow::runVisionTest() {
     } catch (const std::exception& error) {
         vision_result_->setText(QString("Vision test error: %1").arg(QString::fromUtf8(error.what())));
     }
+}
+
+void MainWindow::runSelectedRuleTest() {
+    const int recipe_index = engineer_recipe_selector_
+                                 ? engineer_recipe_selector_->currentData().toInt()
+                                 : -1;
+    const int rule_index = rules_table_ ? rules_table_->currentRow() : -1;
+    if (recipe_index < 0 || static_cast<std::size_t>(recipe_index) >= recipe_rows_.size() ||
+        rule_index < 0 ||
+        static_cast<std::size_t>(rule_index) >=
+            recipe_rows_[static_cast<std::size_t>(recipe_index)].rules.size()) {
+        QMessageBox::information(this, "Select a rule", "Select a rule row to test.");
+        return;
+    }
+    if (!has_vision_result_ ||
+        latest_vision_recipe_identity_ !=
+            recipe_rows_[static_cast<std::size_t>(recipe_index)].recipe_id + "@" +
+                recipe_rows_[static_cast<std::size_t>(recipe_index)].version) {
+        vision_result_->setText("Rule test unavailable  •  Run the vision test for this recipe first.");
+        return;
+    }
+
+    const auto& rule =
+        recipe_rows_[static_cast<std::size_t>(recipe_index)].rules[static_cast<std::size_t>(rule_index)];
+    const inspection::RuleSet single_rule{
+        inspection::LogicalOperator::And, {rule}};
+    const bool passed = single_rule.evaluateEveryRule(latest_vision_result_.measurements);
+    const auto measurement = latest_vision_result_.measurements.find(rule.metric);
+    QString status = passed ? "PASS" : "FAIL";
+    if (measurement == latest_vision_result_.measurements.end()) {
+        status += rule.required ? "  •  metric unavailable" : "  •  optional metric unavailable";
+    } else {
+        const QString unit = measurementUnit(rule.metric);
+        status += QString("  •  actual %1%2; target %3 %4 (±%5)")
+                      .arg(measurement->second, 0, 'f', 3)
+                      .arg(unit.isEmpty() ? QString() : " " + unit)
+                      .arg(QString::fromStdString(rule.comparator))
+                      .arg(rule.value, 0, 'f', 3)
+                      .arg(rule.tolerance, 0, 'f', 3);
+    }
+    if (!passed) {
+        status += QString("  •  %1").arg(QString::fromStdString(rule.defect_message));
+    }
+    rules_table_->item(rule_index, 7)->setText(status);
+    vision_result_->setText(QString("Selected rule %1: %2")
+                                .arg(QString::fromStdString(rule.id), status));
 }
 
 void MainWindow::runProductionInspection() {
@@ -2395,15 +3832,13 @@ void MainWindow::runProductionInspection() {
 
         const inspection::RuleSet rules{recipe.rule_operator, recipe.rules};
         const auto each_rule = rules.evaluateEach(result.measurements);
-        const bool passed = rules.evaluate(result.measurements);
+        const bool passed = rules.evaluateEveryRule(result.measurements);
         const std::size_t passed_rules = static_cast<std::size_t>(
             std::count(each_rule.begin(), each_rule.end(), true));
         const double score = each_rule.empty()
                                  ? 0.0
-                                 : recipe.rule_operator == inspection::LogicalOperator::Not
-                                       ? (passed ? 100.0 : 0.0)
-                                       : 100.0 * static_cast<double>(passed_rules) /
-                                             static_cast<double>(each_rule.size());
+                                 : 100.0 * static_cast<double>(passed_rules) /
+                                       static_cast<double>(each_rule.size());
         const QString test_status = passed ? "TEST PASS" : "TEST FAIL";
         const QString timestamp = QDateTime::currentDateTime().toString(Qt::ISODate);
         QImage annotated = addInspectionOverlay(
@@ -2412,7 +3847,9 @@ void MainWindow::runProductionInspection() {
                 " v" + QString::fromStdString(recipe.version),
             "ENGINEERING TEST  •  " + test_status);
         if (recipeParameter(recipe, "vision.roi.visible", 1) != 0 && !config.rois.empty()) {
-            drawRoiOverlay(annotated, config.rois.front());
+            drawRoiOverlay(annotated, config.rois.front(),
+                           QString("%1 • %2")
+                               .arg(QString::fromStdString(recipe.product_name), barcode));
         }
 
         if (inspection_image_directory_.isEmpty()) {
@@ -2462,6 +3899,25 @@ void MainWindow::runProductionInspection() {
                          .arg(measurement == result.measurements.end()
                                   ? QStringLiteral("missing")
                                   : QString::number(measurement->second, 'g', 8));
+            if (!each_rule[i]) {
+                notes += QString("; defect[%1]=%2")
+                             .arg(QString::fromStdString(rule.id),
+                                  QString::fromStdString(rule.defect_message));
+            }
+        }
+        QString failure_summary;
+        if (recipe.rules.empty()) {
+            failure_summary = "No inspection rules configured";
+        } else if (passed) {
+            failure_summary = "All inspection checks passed";
+        } else {
+            QStringList defects;
+            for (std::size_t i = 0; i < recipe.rules.size(); ++i) {
+                if (!each_rule[i]) {
+                    defects.push_back(QString::fromStdString(recipe.rules[i].defect_message));
+                }
+            }
+            failure_summary = defects.join(" • ");
         }
         if (!result_repository_->createResult(
                 inspection_id, recipe.recipe_id, recipe.product_id, recipe.product_name,
@@ -2477,10 +3933,11 @@ void MainWindow::runProductionInspection() {
         production_frame_frozen_ = true;
         camera_preview_->setFrame(inspected_camera_image_);
         production_result_->setText(
-            QString("%1  •  %2  •  %3 objects  •  %4 rules passed\nImage saved: %5")
+            QString("%1  •  %2  •  %3 objects  •  %4 rules passed\n%5\nImage saved: %6")
                 .arg(test_status, barcode)
                 .arg(result.blobs.size())
                 .arg(passed_rules)
+                .arg(failure_summary)
                 .arg(image_path));
         refreshHistory();
         barcode_input_->clear();
@@ -2492,11 +3949,94 @@ void MainWindow::runProductionInspection() {
 
 void MainWindow::resumeLivePreview() {
     production_frame_frozen_ = false;
-    if (!latest_camera_image_.isNull()) {
-        camera_preview_->setFrame(latest_camera_image_);
-    }
+    updateProductionPreview();
     production_result_->setText(
         "Engineering test mode only — no production acceptance decision is made.");
+}
+
+void MainWindow::refreshCameraDevices() {
+    if (!camera_capture_ || !camera_device_selector_) {
+        return;
+    }
+
+    QString enumeration_error;
+    const auto devices = camera_capture_->enumerate(&enumeration_error);
+    {
+        const QSignalBlocker blocker(camera_device_selector_);
+        camera_device_selector_->clear();
+        for (const auto& device : devices) {
+            camera_device_selector_->addItem(QString::fromStdString(device.display_name),
+                                             QString::fromStdString(device.id));
+        }
+        camera_device_selector_->setEnabled(!devices.empty());
+        if (devices.empty()) {
+            camera_status_->setText(
+                "CAMERA UNAVAILABLE  •  " +
+                (enumeration_error.isEmpty() ? QStringLiteral("No compatible devices detected")
+                                             : enumeration_error) +
+                "  •  Retry in 3 seconds; connect CAM-0 or a USB microscope");
+            camera_status_->setProperty("ready", false);
+            camera_status_->style()->unpolish(camera_status_);
+            camera_status_->style()->polish(camera_status_);
+            updateDiagnostics();
+            return;
+        }
+
+        int selected_index = camera_device_selector_->findData(
+            QString::fromStdString(camera_capture_->selectedCamera()));
+        if (selected_index < 0) {
+            selected_index = 0;
+            for (int i = 0; i < camera_device_selector_->count(); ++i) {
+                if (camera_device_selector_->itemData(i).toString().startsWith("v4l2:")) {
+                    selected_index = i;
+                    break;
+                }
+            }
+        }
+        camera_device_selector_->setCurrentIndex(selected_index);
+    }
+    selectCameraDevice(camera_device_selector_->currentIndex());
+    updateDiagnostics();
+}
+
+void MainWindow::selectCameraDevice(int index) {
+    if (!camera_capture_ || !camera_device_selector_ ||
+        index < 0 || index >= camera_device_selector_->count()) {
+        return;
+    }
+    const std::string device_id = camera_device_selector_->itemData(index).toString().toStdString();
+    if (device_id.empty() ||
+        (camera_capture_->isRunning() && camera_capture_->selectedCamera() == device_id)) {
+        return;
+    }
+
+    camera_capture_->stop();
+    latest_camera_image_ = QImage();
+    production_frame_frozen_ = false;
+    if (!camera_capture_->selectCamera(device_id)) {
+        camera_status_->setText("CAMERA ERROR  •  Unable to select the requested device");
+        camera_status_->setProperty("ready", false);
+        camera_status_->style()->unpolish(camera_status_);
+        camera_status_->style()->polish(camera_status_);
+        return;
+    }
+
+    camera::CameraSettings settings = camera_capture_->settings();
+    settings.camera_id = device_id;
+    settings.use_libcamera = device_id.rfind("v4l2:", 0) != 0;
+    QString camera_error;
+    if (!camera_capture_->start(settings, &camera_error)) {
+        camera_status_->setText("CAMERA UNAVAILABLE  •  " + camera_error +
+                                "  •  Retrying automatically");
+        camera_status_->setProperty("ready", false);
+        camera_status_->style()->unpolish(camera_status_);
+        camera_status_->style()->polish(camera_status_);
+        return;
+    }
+    camera_status_->setText("STARTING  •  " + QString::fromStdString(device_id));
+    camera_status_->setProperty("ready", false);
+    camera_status_->style()->unpolish(camera_status_);
+    camera_status_->style()->polish(camera_status_);
 }
 
 void MainWindow::refreshUsers() {

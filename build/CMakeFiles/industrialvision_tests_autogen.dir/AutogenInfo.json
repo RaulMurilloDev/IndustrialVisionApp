@@ -236,6 +236,15 @@
 		"/usr/lib/aarch64-linux-gnu/cmake/Qt6Network/Qt6NetworkTargets-none.cmake",
 		"/usr/lib/aarch64-linux-gnu/cmake/Qt6Network/Qt6NetworkAdditionalTargetInfo.cmake",
 		"/usr/lib/aarch64-linux-gnu/cmake/Qt6Network/Qt6NetworkVersionlessAliasTargets.cmake",
+		"/usr/lib/aarch64-linux-gnu/cmake/Qt6Concurrent/Qt6ConcurrentConfigVersion.cmake",
+		"/usr/lib/aarch64-linux-gnu/cmake/Qt6Concurrent/Qt6ConcurrentConfigVersionImpl.cmake",
+		"/usr/lib/aarch64-linux-gnu/cmake/Qt6Concurrent/Qt6ConcurrentConfig.cmake",
+		"/usr/share/cmake-3.31/Modules/CMakeFindDependencyMacro.cmake",
+		"/usr/lib/aarch64-linux-gnu/cmake/Qt6Concurrent/Qt6ConcurrentDependencies.cmake",
+		"/usr/lib/aarch64-linux-gnu/cmake/Qt6Concurrent/Qt6ConcurrentTargets.cmake",
+		"/usr/lib/aarch64-linux-gnu/cmake/Qt6Concurrent/Qt6ConcurrentTargets-none.cmake",
+		"/usr/lib/aarch64-linux-gnu/cmake/Qt6Concurrent/Qt6ConcurrentAdditionalTargetInfo.cmake",
+		"/usr/lib/aarch64-linux-gnu/cmake/Qt6Concurrent/Qt6ConcurrentVersionlessAliasTargets.cmake",
 		"/usr/lib/aarch64-linux-gnu/cmake/opencv4/OpenCVConfig-version.cmake",
 		"/usr/lib/aarch64-linux-gnu/cmake/opencv4/OpenCVConfig.cmake",
 		"/usr/share/cmake-3.31/Modules/FindPackageHandleStandardArgs.cmake",
@@ -360,7 +369,8 @@
 	"MOC_SKIP" : 
 	[
 		"/home/demo/Desktop/OpenVisionInspector/build/industrialvision_app_autogen/mocs_compilation.cpp",
-		"/home/demo/Desktop/OpenVisionInspector/build/industrialvision_camera_autogen/mocs_compilation.cpp"
+		"/home/demo/Desktop/OpenVisionInspector/build/industrialvision_camera_autogen/mocs_compilation.cpp",
+		"/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/mocs_compilation.cpp"
 	],
 	"MULTI_CONFIG" : false,
 	"PARALLEL" : 1,

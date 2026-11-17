@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <string>
 #include <unordered_map>
@@ -38,6 +39,8 @@ struct InspectionRule {
     double value = 0.0;
     double tolerance = 0.0;
     bool required = true;
+    bool expect_match = true;
+    std::string defect_message = "Inspection condition failed";
 };
 
 struct RuleSet {
@@ -65,30 +68,39 @@ struct RuleSet {
         return aggregate;
     }
 
+    bool evaluateEveryRule(const std::unordered_map<std::string, double>& measurements) const {
+        const std::vector<bool> evaluations = evaluateEach(measurements);
+        return !evaluations.empty() &&
+               std::all_of(evaluations.begin(), evaluations.end(), [](bool passed) { return passed; });
+    }
+
     std::vector<bool> evaluateEach(const std::unordered_map<std::string, double>& measurements) const {
         std::vector<bool> evaluations;
         evaluations.reserve(rules.size());
         for (const auto& rule : rules) {
             const auto found = measurements.find(rule.metric);
             if (found == measurements.end()) {
-                evaluations.push_back(!rule.required);
+                evaluations.push_back(!rule.required || !rule.expect_match);
                 continue;
             }
 
             const double actual = found->second;
+            bool matched = false;
+            bool valid_comparator = true;
             if (rule.comparator == ">=") {
-                evaluations.push_back(actual >= rule.value - rule.tolerance);
+                matched = actual >= rule.value - rule.tolerance;
             } else if (rule.comparator == "<=") {
-                evaluations.push_back(actual <= rule.value + rule.tolerance);
+                matched = actual <= rule.value + rule.tolerance;
             } else if (rule.comparator == "==") {
-                evaluations.push_back(std::abs(actual - rule.value) <= rule.tolerance);
+                matched = std::abs(actual - rule.value) <= rule.tolerance;
             } else if (rule.comparator == ">") {
-                evaluations.push_back(actual > rule.value + rule.tolerance);
+                matched = actual > rule.value + rule.tolerance;
             } else if (rule.comparator == "<") {
-                evaluations.push_back(actual < rule.value - rule.tolerance);
+                matched = actual < rule.value - rule.tolerance;
             } else {
-                evaluations.push_back(false);
+                valid_comparator = false;
             }
+            evaluations.push_back(valid_comparator && matched == rule.expect_match);
         }
         return evaluations;
     }

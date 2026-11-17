@@ -39,6 +39,8 @@ Status: Implemented and exercised on this Pi 5 / IMX477; Zero 2 W still unvalida
 - Applies requested frame rate through libcamera's frame-duration controls; unsupported camera controls produce explicit errors.
 - Copies each completed RGB frame before returning the camera request, then uses a bounded queued Qt delivery path so slow UI rendering does not accumulate unbounded preview frames.
 - Displays the live frame in the Production page and reports camera startup/runtime errors. Scanner-triggered inspection is an engineering test only and remains unqualified for production.
+- Camera discovery starts after the main window is shown; a missing/unavailable camera leaves the app usable and discovery retries every three seconds. V4L2 USB devices are preferred when no saved camera selection is found.
+- Libcamera manager cleanup releases camera references before shutting down the manager, including failed/missing camera startup paths.
 - Converts RGB888 frames to OpenCV BGR `cv::Mat` with stride-aware conversion. Tests check exact channel order and convert a frame from the real IMX477.
 - Qt preview resizing, detected camera enumeration, capture lifecycle, and a real 640x480 frame were verified on this host. The UI also displayed a live 1920x1080 capture during a test.
 
@@ -53,16 +55,23 @@ Status: Partial; requirements incomplete
 
 ### Milestone 4 — Vision Lab
 Status: Functional classical-CV engineering prototype; production accuracy not validated
-- OpenCV implements HSV color segmentation, binary threshold, Canny edge detection, morphology open/close, contour detection, ROI masking, and overlay/mask output.
+- OpenCV implements HSV and sampled-background color segmentation, binary threshold, Canny edge detection, morphology open/close, contour detection, ROI masking, and overlay/mask output.
+- Vision Lab's guided suggestion workflow samples a target and background patch, compares HSV, Lab background-difference, and grayscale-threshold candidates, then applies the best-scoring editable settings to the preview without saving them automatically. This is a sample-driven classical-CV heuristic, not general object recognition.
 - Named object profiles can use their own HSV range or the selected OpenCV tool mask, with per-profile minimum/maximum contour area, corner count, aspect ratio, circularity, and optional HSV color-match score limits. A tool-mask profile with a color-independent tool (such as Canny or grayscale thresholding) supports shape matching across different colors.
 - HSV color-match score measures how centrally a detected color falls within the configured ranges; it is a deterministic heuristic, not a learned/statistical probability. Tool-mask profiles do not apply HSV matching and report a neutral 100 score.
 - Engineer Lab now supports live, debounced feedback as vision parameters change. The current pipeline settings and ROI coordinates are displayed, and the preview redraws the ROI during adjustments. Saved named-object profiles can be edited in place, creating a new immutable recipe version.
+- The target/background suggestion workflow compares candidate segmentation strategies using the selected patches and reports the result in a prominent two-step status above the preview. It is editable and opt-in for saving; it is not a general learned object detector.
+- Numeric OpenCV settings expose bounded circular dials alongside exact numeric controls; contour area uses a logarithmic dial mapping.
 - Named rectangular regions are persisted per recipe version. Profile detections calculate count/area/shape/mean bounding-box center, bounding-box containment in each named region, and pairwise bounding-box overlap counts.
+- Recipe scale calibration supports a clicked known-length reference and unit. Engineers can save named grayscale template landmarks on a selected detection; the pipeline searches for each landmark in matching objects and reports found counts and pairwise distances in pixels and the calibrated unit.
+- Scale conversion is tied to the reference image width and assumes the same object plane/camera geometry. Landmark template matching is a classical-CV aid that is sensitive to illumination, rotation, occlusion, and substantial scale/appearance changes; planar perspective correction is not implemented.
 - Generic contour measurements include polygon corner count, aspect ratio, circularity, and mean bounding-box center; area and coordinates remain pixel-based.
 - Existing OpenCV tools and single-ROI workflow are preserved; named profiles/regions add to them.
-- Engineer Lab can analyze a selected still image or the latest live camera frame. Algorithms and thresholds are engineering/test tools, not validated production inspection methods.
+- Engineer Lab can analyze a selected still image or the latest live camera frame. It can pin a camera frame during object selection and exposes mask inversion and sampled-background tolerance for manual refinement. Algorithms and thresholds are engineering/test tools, not validated production inspection methods.
 - Minimum contour area and a maximum-object cap (0 = unlimited; largest contours retained first) are adjustable and persisted per recipe. Named profiles also obey the cap.
-- Detections are ordered largest-first. Clicking a contour in the preview selects its table row and highlights its box; live refreshes retain selection by box overlap / nearby center matching, and clear it if the target disappears.
+- Detections are ordered largest-first. Display bounds are smoothed while measurement and rule calculations continue to use raw detections. Selection follows a detection by box overlap / nearby center matching and can be held through eight missed analysis frames.
+- Vision Lab provides zoom-to-selected and fit-image controls; zoom follows the selected object, and preview clicks map back to source-image coordinates while zoomed.
+- The selected recipe's visible ROI is drawn on the live Production preview. Diagnostics shows camera state, latest frame dimensions/sequence/time, storage availability, latest vision status, and runtime versions, with camera refresh controls.
 - Vision Lab keeps its preview visible above a scrollable controls panel; the top-bar UI scale selector offers 100%, 90%, and 80% text/control spacing.
 
 ### Milestone 5 — Recipe Engine
@@ -72,7 +81,7 @@ Status: Partial; requirements incomplete
 - Rules can evaluate OpenCV measurement keys; equality tolerance and inequality-boundary semantics are shown in the UI.
 - JSON serialization preserves escaped strings, camera settings, logical rule operator, numeric tolerances, and string parameters.
 - Recipe versions and rules persist; metric names, comparators, numeric ranges, unique rule IDs, and single-rule NOT logic are validated.
-- Vision Lab algorithm, threshold, contour, and ROI parameters are stored with each recipe version and restored when that version is selected.
+- Vision Lab algorithm, threshold, contour, ROI, mask inversion, sampled-background, and detection-box appearance parameters are stored with each recipe version and restored when that version is selected.
 - Named object types and named regions are included in recipe JSON/version storage. Deleting a type or region used by a rule is blocked until dependent rules are updated or removed.
 - Rule builder presents named object/region measurements as readable conditions and reports actual values per rule. Pair collision checks mean bounding-box overlap only.
 - Selecting an exact recipe version for an engineering test is supported; recipe release/publishing and production qualification remain outstanding.
@@ -113,8 +122,15 @@ The desired handoff is one executable that can be copied between compatible Rasp
 ## Latest Validation
 
 - `cmake -S . -B build`
-- `cmake --build build --parallel 2`
-- `ctest --test-dir build --output-on-failure` — 3/3 tests passed, including the camera and expanded UI workflows.
+- `cmake --build build --parallel 2` — rebuilt the application and all test binaries successfully after the landmark/calibration changes.
+- Latest UI update rebuilt successfully with `cmake --build build -j2`; `git diff --check` passed.
+- Latest full `ctest --test-dir build --output-on-failure` run passed all 3 suites, including the new tracking/zoom, Production ROI, and Diagnostics UI tests.
+- Offscreen application startup smoke test remained active for five seconds while camera discovery found a USB UVC device.
+- `./build/industrialvision_tests` — passed, including synthetic landmark matching, calibrated measurement/rule evaluation, and recipe JSON round-trip.
+- `QT_QPA_PLATFORM=offscreen ./build/industrialvision_ui_tests calibratesScaleAndCapturesNamedLandmarks` — passed the calibration, two-point capture, and physical-distance rule workflow.
+- All 13 hardware-independent UI cases passed; the 3 camera tests that do not require libcamera hardware also passed.
+- `ctest --test-dir build --output-on-failure` — 3/3 tests passed after fixing libcamera cleanup and making camera enumeration tests hardware-agnostic.
+- Offscreen application launch smoke test — window/event loop stayed running for five seconds while camera discovery found a USB UVC device.
 - Offscreen Qt startup smoke test — event loop remained active until the intentional timeout.
 - Recipe JSON round-trip tests cover escaped text, camera options, rule operators, numeric values/tolerances, parameters, and malformed input rejection.
 - SQLite recipe tests cover parameterized values containing SQL punctuation, exact lookup, version listing, and rollback when a duplicate version is rejected.
@@ -123,9 +139,11 @@ The desired handoff is one executable that can be copied between compatible Rasp
 - UI tests exercise rule creation/edit/removal across immutable versions, local user administration/password hashing, image-based rule evaluation, and live-camera Vision Lab analysis.
 - Synthetic-image UI workflow verifies contour selection → persisted ROI → presence rule → serial-triggered engineering test → annotated result/history with the exact recipe version.
 - Core vision test verifies separate named HSV objects, contour corners, named-region containment, pairwise overlap, and a shape-filtered object detected from the existing binary-threshold mask.
+- Core vision test verifies saved landmark templates, template localization, calibrated inter-point distance measurements, rule evaluation, and JSON persistence. UI test calibrates a scale, marks two named points, adds a physical-distance rule, and confirms the recipe test passes.
 - Core vision test covers profile minimum/maximum area limits, HSV match-score gating, color-independent tool-mask matching, and JSON persistence of the added profile limits.
 - UI tests verify parameter changes refresh the preview without pressing Analyze, ROI coordinates update in the live settings display, and saved object profiles can be edited and persisted.
 - UI tests click a contour in the preview and verify its selected row follows the same object when a newly detected larger contour changes the list order. Core tests cover minimum area and maximum-object limiting.
+- UI tests verify smoothed object bounds, focus retention over a brief detection miss, zoomed preview click mapping, Production ROI rendering, and live Diagnostics values/actions.
 - Responsive-layout UI tests verify the 100% / 90% / 80% scale selector; recipe UI tests verify persistence of the maximum-object setting.
 - Recipe JSON/UI tests verify named object/region persistence and readable rules that reference their exact names.
 - Recipe archive UI test verifies active recipe selectors are cleared while the archived version remains in SQLite.
@@ -136,8 +154,8 @@ The desired handoff is one executable that can be copied between compatible Rasp
 
 ## Next Work
 
-Physical calibration is deferred by request: add both a known-length reference workflow and checkerboard/planar calibration without removing pixel-based operation or any existing OpenCV tools. Then validate shape/color profiles and spatial rules on representative labeled parts. Harden database relationships/migrations; implement sign-in and role enforcement before enabling administrative controls. Add recipe release and controlled acceptance only after inspection validation. GPIO remains disabled until its safety behavior is specified and reviewed; build/performance validation on Raspberry Pi Zero 2 W is also pending.
+Known-length physical scale calibration and manually marked/template-matched landmarks are implemented. Next, add checkerboard/planar perspective calibration and validate scale and landmark repeatability on representative labeled parts. Harden database relationships/migrations; implement sign-in and role enforcement before enabling administrative controls. Add recipe release and controlled acceptance only after inspection validation. GPIO remains disabled until its safety behavior is specified and reviewed; build/performance validation on Raspberry Pi Zero 2 W is also pending.
 
 ## Last Updated
 
-2026-11-09
+2026-11-10

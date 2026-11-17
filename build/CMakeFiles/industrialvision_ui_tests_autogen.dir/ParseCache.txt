@@ -378,6 +378,7 @@
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QApplication
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QCheckBox
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QComboBox
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QDial
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QDialog
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QDialogButtonBox
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QDoubleSpinBox
@@ -401,6 +402,7 @@
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qapplication.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qcheckbox.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qcombobox.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qdial.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qdialog.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qdialogbuttonbox.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qfiledialog.h

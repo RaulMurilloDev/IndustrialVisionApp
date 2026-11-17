@@ -166,50 +166,44 @@ CMakeFiles/industrialvision_tests.dir/tests/industrialvision_tests.cpp.o: \
  /usr/include/c++/14/bits/enable_special_members.h \
  /usr/include/c++/14/bits/node_handle.h \
  /usr/include/c++/14/bits/erase_if.h \
- /home/demo/Desktop/OpenVisionInspector/include/industrialvision/industrialvision.hpp \
- /home/demo/Desktop/OpenVisionInspector/include/industrialvision/core/configuration_manager.hpp \
- /usr/include/c++/14/optional \
- /home/demo/Desktop/OpenVisionInspector/include/industrialvision/core/event_manager.hpp \
- /usr/include/c++/14/functional /usr/include/c++/14/bits/std_function.h \
- /usr/include/c++/14/vector /usr/include/c++/14/bits/stl_uninitialized.h \
- /usr/include/c++/14/bits/stl_vector.h \
- /usr/include/c++/14/bits/stl_bvector.h \
- /usr/include/c++/14/bits/vector.tcc /usr/include/c++/14/array \
- /usr/include/c++/14/compare \
- /home/demo/Desktop/OpenVisionInspector/include/industrialvision/core/permission_manager.hpp \
- /usr/include/c++/14/map /usr/include/c++/14/bits/stl_tree.h \
- /usr/include/c++/14/bits/stl_map.h \
- /usr/include/c++/14/bits/stl_multimap.h /usr/include/c++/14/set \
- /usr/include/c++/14/bits/stl_set.h \
- /usr/include/c++/14/bits/stl_multiset.h \
- /home/demo/Desktop/OpenVisionInspector/include/industrialvision/camera/camera_manager.hpp \
- /usr/include/aarch64-linux-gnu/qt6/QtGui/QImage \
- /usr/include/aarch64-linux-gnu/qt6/QtGui/qimage.h \
- /usr/include/aarch64-linux-gnu/qt6/QtGui/qtguiglobal.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qglobal.h \
- /usr/include/c++/14/utility /usr/include/c++/14/bits/stl_relops.h \
- /usr/include/c++/14/cstdint \
- /usr/lib/gcc/aarch64-linux-gnu/14/include/stdint.h /usr/include/stdint.h \
- /usr/include/aarch64-linux-gnu/bits/stdint-uintn.h \
- /usr/include/aarch64-linux-gnu/bits/stdint-least.h \
- /usr/lib/gcc/aarch64-linux-gnu/14/include/stdbool.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qtversionchecks.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QJsonArray \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsonarray.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsonvalue.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qcborvalue.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qbytearray.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qrefcount.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qatomic.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qbasicatomic.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qatomic_cxx11.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qgenericatomic.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qcompilerdetection.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qprocessordetection.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qsystemdetection.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qtconfiginclude.h \
  /usr/include/c++/14/version \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qconfig.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qtcore-config.h \
+ /usr/include/c++/14/utility /usr/include/c++/14/bits/stl_relops.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qtconfigmacros.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qtdeprecationdefinitions.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qtversionchecks.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qtypes.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qassert.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qtcoreexports.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qcompilerdetection.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qprocessordetection.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qsystemdetection.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qtdeprecationmarkers.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qtclasshelpermacros.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qtpreprocessorsupport.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qassert.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qtnoop.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qtypes.h \
+ /usr/include/c++/14/cstdint \
+ /usr/lib/gcc/aarch64-linux-gnu/14/include/stdint.h /usr/include/stdint.h \
+ /usr/include/aarch64-linux-gnu/bits/stdint-uintn.h \
+ /usr/include/aarch64-linux-gnu/bits/stdint-least.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qyieldcpu.h \
+ /usr/include/c++/14/atomic /usr/include/c++/14/bits/atomic_base.h \
+ /usr/include/c++/14/bits/atomic_lockfree_defines.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qnamespace.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qglobal.h \
+ /usr/lib/gcc/aarch64-linux-gnu/14/include/stdbool.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qtpreprocessorsupport.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qtversion.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qtypeinfo.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qcontainerfwd.h \
@@ -218,19 +212,13 @@ CMakeFiles/industrialvision_tests.dir/tests/industrialvision_tests.cpp.o: \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qlogging.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qflags.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qcompare_impl.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qatomic.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qbasicatomic.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qatomic_cxx11.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qgenericatomic.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qyieldcpu.h \
- /usr/include/c++/14/atomic /usr/include/c++/14/bits/atomic_base.h \
- /usr/include/c++/14/bits/atomic_lockfree_defines.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qconstructormacros.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qdarwinhelpers.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qexceptionhandling.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qforeach.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qttypetraits.h \
- /usr/include/c++/14/variant /usr/include/c++/14/bits/parse_numbers.h \
+ /usr/include/c++/14/optional /usr/include/c++/14/variant \
+ /usr/include/c++/14/bits/parse_numbers.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qfunctionpointer.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qglobalstatic.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qmalloc.h \
@@ -265,22 +253,21 @@ CMakeFiles/industrialvision_tests.dir/tests/industrialvision_tests.cpp.o: \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qtresource.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qttranslation.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qversiontagging.h \
- /usr/include/aarch64-linux-gnu/qt6/QtGui/qtgui-config.h \
- /usr/include/aarch64-linux-gnu/qt6/QtGui/qtguiexports.h \
- /usr/include/aarch64-linux-gnu/qt6/QtGui/qcolor.h \
- /usr/include/aarch64-linux-gnu/qt6/QtGui/qrgb.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qnamespace.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qcompare.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qcomparehelpers.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/q20type_traits.h \
+ /usr/include/c++/14/functional /usr/include/c++/14/bits/std_function.h \
+ /usr/include/c++/14/vector /usr/include/c++/14/bits/stl_uninitialized.h \
+ /usr/include/c++/14/bits/stl_vector.h \
+ /usr/include/c++/14/bits/stl_bvector.h \
+ /usr/include/c++/14/bits/vector.tcc /usr/include/c++/14/array \
+ /usr/include/c++/14/compare \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qtmetamacros.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qstringlist.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qlist.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qarraydatapointer.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qarraydataops.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qarraydata.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qpair.h /usr/include/string.h \
  /usr/include/strings.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qarraydatapointer.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qarraydataops.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qcontainertools_impl.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qxptype_traits.h \
  /usr/include/c++/14/cstring /usr/include/c++/14/iterator \
@@ -303,16 +290,23 @@ CMakeFiles/industrialvision_tests.dir/tests/industrialvision_tests.cpp.o: \
  /usr/include/c++/14/pstl/glue_algorithm_defs.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/q20functional.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/q20memory.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qhashfunctions.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qstring.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qchar.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qstringview.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qbytearray.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qrefcount.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qbytearrayalgorithms.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qbytearrayview.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qstringfwd.h \
  /usr/include/c++/14/stdlib.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qcborcommon.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qobjectdefs.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qobjectdefs_impl.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qfunctionaltools_impl.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qmetatype.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qdatastream.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qscopedpointer.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qiodevicebase.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qfloat16.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qhashfunctions.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qstring.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qchar.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qstringview.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qstringliteral.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qstringalgorithms.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qlatin1stringview.h \
@@ -324,11 +318,21 @@ CMakeFiles/industrialvision_tests.dir/tests/industrialvision_tests.cpp.o: \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qstringconverter_base.h \
  /usr/include/c++/14/numeric /usr/include/c++/14/bits/stl_numeric.h \
  /usr/include/c++/14/pstl/glue_numeric_defs.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qiterator.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qbytearraylist.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qmath.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qalgorithms.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qstringmatcher.h \
- /usr/include/aarch64-linux-gnu/qt6/QtGui/qrgba64.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qiterable.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qmetacontainer.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qcontainerinfo.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qtaggedpointer.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qscopeguard.h \
+ /usr/include/c++/14/list /usr/include/c++/14/bits/stl_list.h \
+ /usr/include/c++/14/bits/list.tcc /usr/include/c++/14/map \
+ /usr/include/c++/14/bits/stl_tree.h /usr/include/c++/14/bits/stl_map.h \
+ /usr/include/c++/14/bits/stl_multimap.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qdebug.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qtextstream.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qcontiguouscache.h \
+ /usr/include/c++/14/climits \
  /usr/lib/gcc/aarch64-linux-gnu/14/include/limits.h \
  /usr/lib/gcc/aarch64-linux-gnu/14/include/syslimits.h \
  /usr/include/limits.h /usr/include/aarch64-linux-gnu/bits/posix1_lim.h \
@@ -337,42 +341,67 @@ CMakeFiles/industrialvision_tests.dir/tests/industrialvision_tests.cpp.o: \
  /usr/include/aarch64-linux-gnu/bits/posix2_lim.h \
  /usr/include/aarch64-linux-gnu/bits/xopen_lim.h \
  /usr/include/aarch64-linux-gnu/bits/uio_lim.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qsharedpointer.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qshareddata.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qsharedpointer_impl.h \
+ /usr/include/c++/14/chrono /usr/include/c++/14/bits/chrono.h \
+ /usr/include/c++/14/ratio /usr/include/c++/14/ctime \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qlist.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qiterator.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qbytearraylist.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qstringlist.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qstringmatcher.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qmap.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qshareddata_impl.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qset.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qhash.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qvarlengtharray.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qdatetime.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qcalendar.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qlocale.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qvariant.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/q23utility.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qobject.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qobject_impl.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qbindingstorage.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qregularexpression.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qurl.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/quuid.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qendian.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QJsonDocument \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsondocument.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QJsonObject \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsonobject.h \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/industrialvision.hpp \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/core/configuration_manager.hpp \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/core/event_manager.hpp \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/core/permission_manager.hpp \
+ /usr/include/c++/14/set /usr/include/c++/14/bits/stl_set.h \
+ /usr/include/c++/14/bits/stl_multiset.h \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/camera/camera_manager.hpp \
+ /usr/include/aarch64-linux-gnu/qt6/QtGui/QImage \
+ /usr/include/aarch64-linux-gnu/qt6/QtGui/qimage.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtGui/qtguiglobal.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtGui/qtgui-config.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtGui/qtguiexports.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtGui/qcolor.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtGui/qrgb.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtGui/qrgba64.h \
  /usr/include/aarch64-linux-gnu/qt6/QtGui/qpaintdevice.h \
  /usr/include/aarch64-linux-gnu/qt6/QtGui/qwindowdefs.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qobjectdefs.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qobjectdefs_impl.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qfunctionaltools_impl.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qrect.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qmargins.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/q23utility.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qsize.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qpoint.h \
  /usr/include/aarch64-linux-gnu/qt6/QtGui/qpixelformat.h \
  /usr/include/aarch64-linux-gnu/qt6/QtGui/qtransform.h \
  /usr/include/aarch64-linux-gnu/qt6/QtGui/qpolygon.h \
  /usr/include/aarch64-linux-gnu/qt6/QtGui/qregion.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qdatastream.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qscopedpointer.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qiodevicebase.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qspan.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/q20iterator.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qline.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/QObject \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qobject.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qmetatype.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qfloat16.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qmath.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qiterable.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qmetacontainer.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qcontainerinfo.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qtaggedpointer.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qscopeguard.h \
- /usr/include/c++/14/list /usr/include/c++/14/bits/stl_list.h \
- /usr/include/c++/14/bits/list.tcc \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qobject_impl.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qbindingstorage.h \
- /usr/include/c++/14/chrono /usr/include/c++/14/bits/chrono.h \
- /usr/include/c++/14/ratio /usr/include/c++/14/ctime \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/QString \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qstring.h \
  /home/demo/Desktop/OpenVisionInspector/include/industrialvision/camera/camera_settings.hpp \
@@ -387,7 +416,7 @@ CMakeFiles/industrialvision_tests.dir/tests/industrialvision_tests.cpp.o: \
  /usr/lib/gcc/aarch64-linux-gnu/14/include/arm_bf16.h \
  /usr/include/opencv4/opencv2/core/base.hpp \
  /usr/include/opencv4/opencv2/opencv_modules.hpp \
- /usr/include/c++/14/climits /usr/include/opencv4/opencv2/core/cvstd.hpp \
+ /usr/include/opencv4/opencv2/core/cvstd.hpp \
  /usr/include/opencv4/opencv2/core/cvstd_wrapper.hpp \
  /usr/include/opencv4/opencv2/core/neon_utils.hpp \
  /usr/include/opencv4/opencv2/core/vsx_utils.hpp \
@@ -422,35 +451,6 @@ CMakeFiles/industrialvision_tests.dir/tests/industrialvision_tests.cpp.o: \
  /home/demo/Desktop/OpenVisionInspector/include/industrialvision/inspection/recipe_manager.hpp \
  /usr/include/c++/14/charconv /usr/include/c++/14/unordered_set \
  /usr/include/c++/14/bits/unordered_set.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/QJsonArray \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsonarray.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsonvalue.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qcborvalue.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qcborcommon.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qdebug.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qtextstream.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qcontiguouscache.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qsharedpointer.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qshareddata.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qsharedpointer_impl.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qmap.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qshareddata_impl.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qset.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qhash.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qvarlengtharray.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qdatetime.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qcalendar.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qlocale.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qvariant.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qobject.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qregularexpression.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qurl.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/quuid.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qendian.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/QJsonDocument \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsondocument.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/QJsonObject \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsonobject.h \
  /home/demo/Desktop/OpenVisionInspector/include/industrialvision/database/database_manager.hpp \
  /usr/include/sqlite3.h \
  /home/demo/Desktop/OpenVisionInspector/include/industrialvision/database/repositories.hpp \

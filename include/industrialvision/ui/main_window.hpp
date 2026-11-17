@@ -32,6 +32,7 @@ namespace industrialvision::ui {
 
 class CameraPreview;
 class VisionPreview;
+class TeachingPage;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -60,6 +61,14 @@ private:
     void addMeasurementRule(const QString& metric, const QString& comparator, double value);
     void selectVisionObject();
     void selectVisionObjectAt(const QPoint& image_position);
+    void sampleBackgroundAt(const QPoint& image_position);
+    void beginVisionSuggestion();
+    void suggestVisionSettingsAt(const QPoint& image_position);
+    void startScaleCalibration();
+    void startLandmarkCapture();
+    void zoomToSelectedObject();
+    void updateProductionPreview();
+    void updateDiagnostics();
     void useSelectedObjectAsRoi();
     void saveSelectedObjectProfile();
     void editSelectedObjectProfile();
@@ -67,17 +76,22 @@ private:
                                  vision::Blob selected_blob, bool has_selected_blob);
     void saveCurrentNamedRegion();
     void refreshObjectDefinitions();
+    void removeSelectedObjectProfile();
+    void removeSelectedNamedRegion();
     void saveVisionSettings();
     void editRule();
     void removeRule();
     void addRule();
     void loadVisionImage();
     void runVisionTest();
+    void runSelectedRuleTest();
     void scheduleVisionUpdate();
     void updateVisionSettingsSummary();
     void applyUiScale(double scale);
     void runProductionInspection();
     void resumeLivePreview();
+    void refreshCameraDevices();
+    void selectCameraDevice(int index);
     void addUser();
     void changeUserRole();
     void removeUser();
@@ -100,15 +114,22 @@ private:
     QLabel* recipe_notice_ = nullptr;
     QLabel* vision_result_ = nullptr;
     VisionPreview* vision_preview_ = nullptr;
+    TeachingPage* teaching_page_ = nullptr;
+    QLabel* vision_assist_status_ = nullptr;
     QLabel* vision_settings_summary_ = nullptr;
     QLabel* production_result_ = nullptr;
+    QLabel* diagnostics_camera_ = nullptr;
+    QLabel* diagnostics_frame_ = nullptr;
+    QLabel* diagnostics_storage_ = nullptr;
+    QLabel* diagnostics_vision_ = nullptr;
+    QLabel* diagnostics_runtime_ = nullptr;
     CameraPreview* camera_preview_ = nullptr;
     QLabel* camera_status_ = nullptr;
+    QComboBox* camera_device_selector_ = nullptr;
     QPushButton* production_navigation_button_ = nullptr;
     bool production_navigation_expanded_ = false;
     QComboBox* engineer_recipe_selector_ = nullptr;
     QComboBox* production_recipe_selector_ = nullptr;
-    QComboBox* logical_operator_selector_ = nullptr;
     QComboBox* vision_algorithm_selector_ = nullptr;
     QComboBox* vision_display_mode_ = nullptr;
     QCheckBox* vision_live_feedback_ = nullptr;
@@ -129,9 +150,30 @@ private:
     QSpinBox* roi_width_ = nullptr;
     QSpinBox* roi_height_ = nullptr;
     QCheckBox* roi_visible_ = nullptr;
+    QCheckBox* vision_invert_ = nullptr;
+    QSpinBox* background_tolerance_spin_ = nullptr;
     QDoubleSpinBox* contour_area_ = nullptr;
     QSpinBox* max_objects_ = nullptr;
+    QCheckBox* object_tracking_lock_ = nullptr;
+    enum class PreviewClickMode {
+        SelectObject,
+        SampleBackground,
+        SampleSuggestionTarget,
+        SampleSuggestionBackground,
+        CalibrateFirstPoint,
+        CalibrateSecondPoint,
+        CaptureLandmark
+    };
+    PreviewClickMode preview_click_mode_ = PreviewClickMode::SelectObject;
+    QPoint calibration_first_point_;
+    QPoint suggestion_target_position_;
+    double pending_calibration_length_ = 0.0;
+    QString pending_calibration_unit_;
+    std::string pending_landmark_profile_;
+    std::string pending_landmark_name_;
+    vision::Blob pending_landmark_object_;
     QTimer* vision_update_timer_ = nullptr;
+    QTimer* camera_retry_timer_ = nullptr;
     QString base_style_sheet_;
     double ui_scale_ = 1.0;
     QLineEdit* barcode_input_ = nullptr;
@@ -140,11 +182,23 @@ private:
     QImage inspected_camera_image_;
     cv::Mat latest_vision_display_;
     vision::VisionPipelineResult latest_vision_result_;
+    std::vector<vision::Blob> displayed_blobs_;
     vision::Blob selected_vision_blob_;
+    int selected_blob_missed_frames_ = 0;
+    bool vision_zoom_to_selection_ = false;
     bool has_selected_vision_blob_ = false;
     bool has_vision_result_ = false;
+    bool background_sampled_ = false;
+    double background_lab_l_ = 0.0;
+    double background_lab_a_ = 0.0;
+    double background_lab_b_ = 0.0;
+    QComboBox* box_color_selector_ = nullptr;
+    QSpinBox* box_fill_opacity_ = nullptr;
+    QPushButton* suggest_vision_button_ = nullptr;
     std::string latest_vision_recipe_identity_;
     bool production_frame_frozen_ = false;
+    quint64 last_camera_sequence_ = 0;
+    qint64 last_camera_timestamp_ns_ = 0;
     camera::CameraManager* camera_capture_ = nullptr;
     std::unique_ptr<database::DatabaseManager> database_;
     std::unique_ptr<database::RecipeRepository> recipe_repository_;

@@ -3,6 +3,10 @@
 #include <iostream>
 #include <unordered_map>
 
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+
 #include "industrialvision/industrialvision.hpp"
 
 int main() {
@@ -94,6 +98,39 @@ int main() {
 
     {
         industrialvision::vision::PipelineConfig config;
+        config.algorithm = "background_color_segmentation";
+        config.min_contour_area = 20.0;
+        config.morphology_kernel = 1;
+        industrialvision::vision::VisionPipeline pipeline;
+        cv::Mat image(100, 120, CV_8UC3, cv::Scalar(100, 100, 100));
+        cv::rectangle(image, cv::Rect(15, 20, 25, 30),
+                      cv::Scalar(0, 0, 255), cv::FILLED);
+        cv::rectangle(image, cv::Rect(75, 35, 30, 25),
+                      cv::Scalar(255, 0, 0), cv::FILLED);
+        assert(pipeline.process(image, config).diagnostic == "background_sample_required");
+
+        cv::Mat background_lab;
+        cv::cvtColor(cv::Mat(1, 1, CV_8UC3, cv::Scalar(100, 100, 100)),
+                     background_lab, cv::COLOR_BGR2Lab);
+        const cv::Vec3b sample = background_lab.at<cv::Vec3b>(0, 0);
+        config.background_sampled = true;
+        config.background_lab_l = sample[0];
+        config.background_lab_a = sample[1];
+        config.background_lab_b = sample[2];
+        config.background_tolerance = 12;
+        config.box_color_red = 0;
+        config.box_color_green = 0;
+        config.box_color_blue = 255;
+        config.box_fill_opacity = 100;
+        const auto result = pipeline.process(image, config);
+        assert(result.diagnostic == "ok");
+        assert(result.blobs.size() == 2);
+        assert(result.measurements.at("object_count") == 2.0);
+        assert(result.overlay.at<cv::Vec3b>(25, 25) == cv::Vec3b(255, 0, 0));
+    }
+
+    {
+        industrialvision::vision::PipelineConfig config;
         config.algorithm = "hsv_color_segmentation";
         config.min_contour_area = 10.0;
         config.object_profiles = {
@@ -162,13 +199,58 @@ int main() {
         cv::Mat quality_image = cv::Mat::zeros(100, 120, CV_8UC3);
         cv::rectangle(quality_image, cv::Rect(10, 10, 40, 40),
                       cv::Scalar(0, 0, 255), cv::FILLED);
+        cv::circle(quality_image, cv::Point(22, 30), 4, cv::Scalar(0, 0, 0), cv::FILLED);
+        cv::rectangle(quality_image, cv::Rect(37, 26, 7, 9),
+                      cv::Scalar(255, 255, 255), cv::FILLED);
         auto& red_profile = quality_config.object_profiles.front();
         red_profile.max_contour_area = 2000.0;
         red_profile.min_confidence = 30.0;
+        cv::Mat quality_gray;
+        cv::cvtColor(quality_image, quality_gray, cv::COLOR_BGR2GRAY);
+        const auto make_landmark = [&quality_gray](const std::string& name, int x, int y) {
+            const cv::Mat patch = quality_gray(cv::Rect(x - 4, y - 4, 9, 9)).clone();
+            industrialvision::vision::LandmarkTemplate landmark;
+            landmark.name = name;
+            landmark.relative_x = static_cast<double>(x - 10) / 40.0;
+            landmark.relative_y = static_cast<double>(y - 10) / 40.0;
+            landmark.reference_object_width = 40;
+            landmark.reference_object_height = 40;
+            landmark.patch_width = patch.cols;
+            landmark.patch_height = patch.rows;
+            landmark.grayscale_patch.assign(patch.datastart, patch.dataend);
+            return landmark;
+        };
+        red_profile.landmarks = {
+            make_landmark("left", 22, 30),
+            make_landmark("right", 42, 30)
+        };
+        quality_config.units_per_pixel = 0.5;
+        quality_config.measurement_unit = "mm";
+        quality_config.calibration_reference_width = quality_image.cols;
         const auto quality_result = pipeline.process(quality_image, quality_config);
         assert(quality_result.diagnostic == "ok");
         assert(quality_result.measurements.at("object|RedPart|count") == 1.0);
         assert(quality_result.named_detections.front().blob.confidence >= 30.0f);
+        assert(quality_result.named_landmarks.size() == 2);
+        assert(quality_result.measurements.at("object|RedPart|landmark|left|found_count") == 1.0);
+        assert(std::abs(quality_result.measurements.at(
+                   "object|RedPart|distance|left|right|mm") - 10.0) < 0.1);
+        cv::Mat resized_quality_image;
+        cv::resize(quality_image, resized_quality_image, cv::Size(240, 200),
+                   0.0, 0.0, cv::INTER_NEAREST);
+        red_profile.max_contour_area = 10000.0;
+        const auto resized_quality_result = pipeline.process(
+            resized_quality_image, quality_config);
+        assert(resized_quality_result.diagnostic == "ok");
+        assert(resized_quality_result.named_landmarks.size() == 2);
+        assert(std::abs(resized_quality_result.measurements.at(
+                   "object|RedPart|distance|left|right|mm") - 10.0) < 0.2);
+        red_profile.max_contour_area = 2000.0;
+        industrialvision::inspection::RuleSet measured_distance_rule;
+        measured_distance_rule.rules = {{
+            "landmark_spacing", "object|RedPart|distance|left|right|mm", "==", 10.0, 0.2, true
+        }};
+        assert(measured_distance_rule.evaluate(quality_result.measurements));
 
         red_profile.min_confidence = 34.0;
         const auto low_score_result = pipeline.process(quality_image, quality_config);
@@ -210,6 +292,8 @@ int main() {
         pass_rule.value = 200.0;
         pass_rule.tolerance = 5.0;
         pass_rule.required = true;
+        pass_rule.expect_match = false;
+        pass_rule.defect_message = "Unexpected oversized component";
 
         industrialvision::inspection::RecipeVersion recipe = recipes.createRecipe("p2", "Product \"Two\"", "inspect_recipe_json", {pass_rule}, camera_settings);
         recipe.rule_operator = industrialvision::inspection::LogicalOperator::Or;
@@ -221,21 +305,32 @@ int main() {
         };
         recipe.object_profiles[0].max_contour_area = 1234.0;
         recipe.object_profiles[0].min_confidence = 37.5;
+        recipe.object_profiles[0].landmarks = {
+            {"left", 0.25, 0.5, 20, 20, 3, 3, {0, 10, 0, 10, 255, 10, 0, 10, 0}, 0.7},
+            {"right", 0.75, 0.5, 20, 20, 3, 3, {255, 0, 255, 0, 20, 0, 255, 0, 255}, 0.6}
+        };
         recipe.named_regions = {{"Pocket", {20, 30, 40, 50, true}, 120, 100}};
+        recipe.parameters.emplace("vision.scale.units_per_pixel", "0.5");
+        recipe.parameters.emplace("vision.scale.unit", "mm");
+        recipe.parameters.emplace("vision.scale.reference_width", "120");
         recipe.rules.push_back(
             {"r2", "object|Part A|inside|Pocket|count", "==", 1.0, 0.0, true});
         recipe.rules.push_back(
             {"r3", "overlap|Part A|Part B|count", "==", 0.0, 0.0, true});
+        recipe.rules.push_back(
+            {"r4", "object|Part A|distance|left|right|mm", ">=", 2.0, 0.1, true});
         const std::string json = recipe.exportJson();
         const auto imported = industrialvision::inspection::RecipeVersion::importJson(json);
         assert(imported.product_id == "p2");
         assert(imported.product_name == "Product \"Two\"");
         assert(imported.recipe_id == "inspect_recipe_json");
-        assert(imported.rules.size() == 3);
+        assert(imported.rules.size() == 4);
         assert(imported.rules.front().metric == "largest_area_px");
         assert(imported.rules.front().value == 200.0);
         assert(imported.rules.front().tolerance == 5.0);
-        assert(imported.rule_operator == industrialvision::inspection::LogicalOperator::Or);
+        assert(!imported.rules.front().expect_match);
+        assert(imported.rules.front().defect_message == "Unexpected oversized component");
+        assert(imported.rule_operator == industrialvision::inspection::LogicalOperator::And);
         assert(imported.parameters.at("threshold") == "128");
         assert(imported.parameters.at("label") == "connector \"A\"");
         assert(imported.camera_settings.camera_id == "imx477 \"HQ\"\nline");
@@ -246,6 +341,10 @@ int main() {
         assert(imported.object_profiles[0].name == "Part A");
         assert(imported.object_profiles[0].max_contour_area == 1234.0);
         assert(imported.object_profiles[0].min_confidence == 37.5);
+        assert(imported.object_profiles[0].landmarks.size() == 2);
+        assert(imported.object_profiles[0].landmarks[0].name == "left");
+        assert(imported.object_profiles[0].landmarks[0].grayscale_patch.size() == 9);
+        assert(imported.parameters.at("vision.scale.unit") == "mm");
         assert(imported.object_profiles[1].use_pipeline_mask);
         assert(imported.named_regions.size() == 1);
         assert(imported.named_regions.front().name == "Pocket");
@@ -281,6 +380,27 @@ int main() {
             rejected_empty_not = true;
         }
         assert(rejected_empty_not);
+
+        QJsonObject legacy_json = QJsonDocument::fromJson(
+            QByteArray::fromStdString(recipe.exportJson())).object();
+        QJsonArray legacy_rules = legacy_json.value("rules").toArray();
+        QJsonObject legacy_rule = legacy_rules.at(0).toObject();
+        legacy_rule.remove("expect_match");
+        legacy_rule.remove("defect_message");
+        legacy_rules[0] = legacy_rule;
+        legacy_json.insert("rules", legacy_rules);
+        const auto legacy_imported = industrialvision::inspection::RecipeVersion::importJson(
+            QJsonDocument(legacy_json).toJson(QJsonDocument::Compact).toStdString());
+        assert(legacy_imported.rules.front().expect_match);
+        assert(legacy_imported.rules.front().defect_message == "Inspection condition failed");
+        assert(legacy_imported.rule_operator == industrialvision::inspection::LogicalOperator::And);
+
+        legacy_json.insert("rule_operator", "NOT");
+        legacy_json.insert("rules", QJsonArray{legacy_rule});
+        const auto legacy_not_imported = industrialvision::inspection::RecipeVersion::importJson(
+            QJsonDocument(legacy_json).toJson(QJsonDocument::Compact).toStdString());
+        assert(!legacy_not_imported.rules.front().expect_match);
+        assert(legacy_not_imported.rule_operator == industrialvision::inspection::LogicalOperator::And);
     }
 
     {
@@ -297,6 +417,20 @@ int main() {
         rules.rules = {{"area", "largest_area_px", "==", 100.0, 5.0, true}};
         assert(rules.evaluate({{"largest_area_px", 96.0}}));
         assert(!rules.evaluate({{"largest_area_px", 90.0}}));
+
+        rules.rules = {
+            {"reject-extra", "extra_count", ">=", 1.0, 0.0, true, false,
+             "Unexpected object detected"},
+            {"require-part", "part_count", ">=", 1.0, 0.0, true, true,
+             "Required part was not found"}
+        };
+        const auto rule_results = rules.evaluateEach({{"extra_count", 0.0}, {"part_count", 1.0}});
+        assert(rule_results.size() == 2);
+        assert(rule_results[0]);
+        assert(rule_results[1]);
+        assert(rules.evaluateEveryRule({{"extra_count", 0.0}, {"part_count", 1.0}}));
+        assert(!rules.evaluateEveryRule({{"extra_count", 1.0}, {"part_count", 1.0}}));
+        assert(!rules.evaluateEveryRule({{"extra_count", 0.0}}));
     }
 
     {

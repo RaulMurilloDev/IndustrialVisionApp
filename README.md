@@ -6,20 +6,26 @@ IndustrialVision is an in-progress C++17/Qt Widgets application for a local, rec
 
 - Industrial-style Qt Widgets application; it opens maximized with the live camera view filling nearly the entire Production screen. Use **MENU** to access other pages.
 - Versioned recipe creation and JSON import/export, with recipes persisted in local SQLite.
-- Engineer Lab: add, edit, and remove rules (each change creates a new recipe version); choose AND/OR/NOT; test a loaded image or current camera frame. Saved object types and regions are retained and can be edited or updated, not deleted.
-- OpenCV HSV color segmentation, binary threshold, Canny edges, morphology open/close, contour extraction, rectangular ROI masking/visualization, and overlay/binary-mask display.
+- Engineer Lab: add, edit, and remove inspection rules, named object types, and named regions (each change creates a new recipe version); test the current image or camera frame.
+- Vision Lab smooths displayed detection bounds, holds a selected object's focus through brief misses, and offers zoom-to-selection with image-fit controls. Capture a live frame to pause a moving target while selecting it; resume with **Use Live Camera**. These display aids do not alter measured inspection values.
+- **Suggest Settings…** guides the operator through clicking a target and a separate background patch, compares classical segmentation candidates, and displays its two-step status above the preview. It updates editable settings and can be cancelled by pressing the same button again; suggestions are never saved automatically.
+- OpenCV numeric settings use bounded circular dials with visible numeric values and min/max limits. The contour-area dial is logarithmic so it remains adjustable across small and large thresholds.
+- OpenCV HSV and sampled-background segmentation, binary threshold, Canny edges, morphology open/close, contour extraction, rectangular ROI masking, and overlay/binary-mask display. Sample a clear background patch to automatically separate foreground objects of different colors. Detected boxes support recipe-saved palette colors and adjustable fill opacity.
+- Production draws the selected recipe's visible ROI with the product label, and includes the scanned serial on the inspected ROI image. Diagnostics reports camera/frame, database, vision, and runtime status and can refresh camera discovery.
+- The optional ROI overlay is a translucent filled box and can be hidden independently of ROI analysis.
 - Save named object types from a selected detection using the current HSV color range or any existing OpenCV tool's mask. Optional triangle, quadrilateral, or circle-like contour filters use polygon corners and circularity heuristics.
 - Save named rectangular regions from pixel-coordinate ROIs. Named objects can be checked for presence/count, shape descriptors, mean position, full bounding-box containment, minimum segmented-pixel coverage in a named region, and bounding-box overlap with another named object.
-- The rule editor exposes these named measurements with readable descriptions, comparator, target, tolerance, required/optional behavior, and per-rule test feedback. AND/OR and single-condition NOT remain available.
+- Calibrate a recipe's pixel scale by clicking the ends of a known length and entering its value/unit. When calibrated, new landmark-distance rules default to the physical unit and explicitly label pixel distances as uncalibrated; rule feedback includes the measured unit. Mark named grayscale-template landmarks on named objects, locate them in later detections, and evaluate point counts or inter-point distances in pixels or calibrated units.
+- Each rule independently defines whether a matched condition passes or rejects the item, with a configurable defect message. All rules are evaluated in recipe order without stopping at the first failure; engineers can test one selected rule or review all rule outcomes together. Older NOT recipes are imported as a single reject-if-matched rule; older AND/OR recipes are migrated to independent checks.
 - Test measurements: object count, contour area and corners, shape ratios/circularity, average bounding-box center, foreground/edge pixels, and image dimensions. Vision settings and object/region definitions are saved with recipe versions.
 - Delete recipes from the active library by archiving them; old recipe versions and inspection history are retained.
-- Engineering inspection workflow: accept scanner input, choose an exact recipe version, evaluate the current frame, display an on-image serial/time/test result overlay, save the annotated PNG under `AppDataLocation/inspection-images/`, and save the result and image path to Inspection History.
+- Engineering inspection workflow: accept scanner input, choose an exact recipe version, evaluate the current frame, display an on-image serial/time/test result overlay, save the annotated PNG under `AppDataLocation/inspection-images/`, and save each failed rule's message plus the image path to Inspection History.
 - Administration: local user add, role change, removal, and salted PBKDF2 password-hash storage.
-- Native libcamera RGB888 preview and conversion to OpenCV BGR frames.
+- Selectable libcamera and Linux V4L2 video inputs (including compatible USB microscopes), with RGB preview and OpenCV frame conversion.
 
 All PASS/FAIL results are explicitly engineering tests (shown as `TEST PASS` / `TEST FAIL`) and are not production acceptance decisions. Results include the scanner serial, exact recipe version, timestamp, score, and evaluated rule details in local history, but vision thresholds and inspection accuracy have not been qualified for production.
 
-Object recognition currently uses classical OpenCV segmentation and contour heuristics, not a trained classifier. Bounding-box overlap is a geometric approximation, not proof of physical contact or collision. Positions, ROIs, and areas are pixel-based; named regions retain their reference-image dimensions and scale with frame resolution, but physical calibration (known-length reference or checkerboard/perspective calibration) is deferred. Existing vision tools remain available and can be selected as the segmentation mask for shape-based object profiles.
+Object recognition currently uses classical OpenCV segmentation and contour heuristics, not a trained classifier. Landmark localization uses grayscale template matching within each detected object's bounding box; it is sensitive to lighting, rotation, occlusion, and large appearance changes. Bounding-box overlap is a geometric approximation, not proof of physical contact or collision. A known-length scale is recipe-specific and assumes the measured object stays in the same plane and camera geometry as calibration; perspective/checkerboard correction is not implemented. Generic positions, ROIs, and areas remain pixel-based; named regions retain their reference-image dimensions and scale with frame resolution.
 
 The local account directory is functional, but sign-in enforcement and role-gated access are not implemented. Do not treat the Admin page as an access-control boundary.
 
@@ -36,7 +42,7 @@ See [PROJECT_STATUS.md](./PROJECT_STATUS.md) for the current milestone status, c
 - SQLite3 development package
 - Qt 6 Widgets and Network development packages
 - libcamera development package
-- OpenCV development package (core and imgproc)
+- OpenCV development package (core, imgproc, and videoio)
 - Linux / Raspberry Pi OS 64-bit environment
 
 ## Install Dependencies
@@ -63,23 +69,65 @@ cmake --build build --parallel
 ./build/industrialvision_app
 ```
 
-On startup, the application opens its local recipe database and configured libcamera device, then attempts to show a live RGB888 preview. If storage or a compatible camera cannot be opened, the relevant page displays an error. The scanner-triggered workflow is for engineering evaluation only. Do not use its test results to accept/reject production parts.
+The application window opens before camera discovery starts. It searches for libcamera and V4L2 inputs, prefers a USB/V4L2 device when no saved camera is available, and automatically retries discovery every three seconds if a camera is disconnected or unavailable. You can also use **Refresh devices** or select another camera, including a compatible USB microscope. The Production page remains available without a camera; live capture and inspection require an available input. The scanner-triggered workflow is for engineering evaluation only. Do not use its test results to accept/reject production parts.
 
 ## Engineering Tests
 
 1. In **Recipe Library**, create a recipe.
-2. Open **Engineer Lab → Vision Lab**, load a test image or use the live camera frame, choose an OpenCV tool, and adjust its parameters. **Live feedback** reruns the preview as settings change; the displayed settings and ROI outline update with it. After loading a test image, click **Use Live Camera** to return to the camera stream. The preview stays above a scrollable control panel. Choose **UI 100% / 90% / 80%** in the top bar to resize text and control spacing. Clear **Live feedback** to pause automatic analysis.
-3. Use **Minimum blob area (px²)** to reject small contours. **Maximum objects** retains the largest contours first; `0` means unlimited. Click a contour in the preview to select it; the corresponding table row and bounding box highlight together. The selection follows that object across live refreshes when a close spatial match exists, and clears if the object is no longer detected. Then click **Save Selected as Named Object**. Each named profile can independently limit contour area, corner count, aspect ratio, circularity, and (in HSV mode) color-match score. Select a saved type and click **Edit Selected Type** to adjust its limits.
+2. Open **Engineer Lab → Vision Lab** and load a test image or use the live camera frame. For a semi-automatic starting point, click **Suggest Settings…**, click inside the target, then click a clear background patch. The app compares color, background-difference, and (when useful) grayscale-threshold segmentation, then proposes the best fit for those samples. It updates the editable controls and preview, but does not save to the recipe; inspect the separation, make small adjustments, then click **Save Vision Settings to Recipe**. This is a classical-CV heuristic, not object recognition; results depend on representative sample points and scene lighting.
+   For moving objects, **Capture Current Frame** freezes the latest frame before selection; **Use Live Camera** resumes the stream. **Sample Background…** remains available for background-only sampling. **Live feedback** reruns the preview as settings change. Choose a detection-box color and fill opacity (`0%` is outline-only; `100%` is solid), then save the settings to the recipe. Choose **UI 100% / 90% / 80%** in the top bar to resize text and control spacing. Clear **Live feedback** to pause automatic analysis.
+3. Use **Minimum blob area (px²)** to reject small contours. **Maximum objects** retains the largest contours first; `0` means unlimited. Click a contour in the preview or select its table row; the corresponding box highlights and the selection follows the object across live refreshes when a close spatial match exists. Then click **Save Selected as Named Object**. Each named profile can independently limit contour area, corner count, aspect ratio, circularity, and (in HSV mode) color-match score. Select a saved type before **Add Count Rule…** to create a count rule for that type; otherwise the rule counts all segmented objects. Select a saved type and click **Edit Selected Type** to adjust its limits.
    - Choose **HSV color range + shape** when color is part of the object's identity.
    - Choose **Current OpenCV mask + shape** to identify by geometry without the profile's HSV filter. Choose an appropriate color-independent mask tool, such as Canny or a grayscale binary threshold, when similar-shaped objects may have different colors. The result still depends on contrast, lighting, and the selected OpenCV tool.
    - The HSV color-match score describes how centrally the detected color falls within the configured ranges. It is a heuristic filter, **not** a machine-learning probability or a validated production confidence.
-4. Set the ROI coordinates; **Show ROI overlay** displays its outline while you configure it. **Limit to ROI** controls whether it restricts analysis, independently of whether it is visible. Click **Save Current ROI as Named Region** to create a named zone such as `Pocket`. The region is defined against the current image dimensions.
+4. Set the ROI coordinates; **Show ROI overlay** displays a translucent filled box while you configure it and can be unchecked to hide it. **Limit to ROI** controls whether it restricts analysis, independently of whether it is visible. Click **Save Current ROI as Named Region** to create a named zone such as `Pocket`. The region is defined against the current image dimensions. Select a saved object type or named region and use its Delete button to remove it; each deletion creates a new recipe version.
 5. Use **Use Selected Object as ROI** when you want the existing single processing ROI workflow. Use **Save Vision Settings to Recipe** to persist other parameter changes; adding/editing rules and definitions also saves a new version.
-6. In **Recipe Rules**, click **Add Rule** and choose readable named conditions. A full-containment count includes an object only when **100% of its bounding box** is inside the region; e.g. set the count target to `>= 2` to require two such detections. The minimum object-pixel coverage measurement is the lowest percentage of segmented pixels inside the region across all detections of that type; e.g. `>= 80` requires every detected object to have at least 80% of its pixels in the region. Use a count/presence rule with coverage when the object must exist as well. Choose the recipe's AND/OR logic and review each condition's test feedback.
-7. Return to **Production**, select the intended recipe version, and scan/enter a serial. Press Enter or click **Run Engineering Test**.
-8. Review the annotated image and `TEST PASS` / `TEST FAIL` outcome. The ROI outline appears in the saved inspection image when **Show ROI overlay** is enabled. The PNG is saved under `AppDataLocation/inspection-images/`; its full path is shown in the result and recorded with the rule details in **Inspection History**.
+6. Click **Calibrate Physical Scale**, enter the known distance and unit, then click both ends of that distance in the preview. Calibrate using a reference in the same plane and camera setup as the inspected object.
+7. Select a detected object and click **Mark Landmark**. Choose its saved object type, name the point, and click the point in the preview. Repeat for other landmarks. The app stores a small grayscale template and searches for it inside each matching object. In **Recipe Rules → Add Rule**, choose landmark found counts or the mean distance between two landmarks across matches; distance rules are available in pixels and, after calibration, the chosen unit.
+8. In **Recipe Rules**, add other readable conditions as needed. A full-containment count includes an object only when **100% of its bounding box** is inside the region; e.g. set the count target to `>= 2`. The minimum object-pixel coverage is the lowest percentage inside the region across detections; e.g. `>= 80` requires every detected object to have at least 80% of its pixels there. Use a count/presence rule with coverage when the object must exist. Choose the recipe's AND/OR logic and review each condition's test feedback.
+9. Return to **Production**, select the intended recipe version, and scan/enter a serial. Press Enter or click **Run Engineering Test**.
+10. Review the annotated image and `TEST PASS` / `TEST FAIL` outcome. When **Show ROI overlay** is enabled, the ROI displays the product label during live preview and the product label plus scanned serial on the saved inspection image. The PNG is saved under `AppDataLocation/inspection-images/`; its full path is shown in the result and recorded with the rule details in **Inspection History**.
 
 This scanner-triggered workflow writes **engineering test** results, not qualified production acceptance results. Validate algorithms on representative labeled parts before any production use.
+
+## Object Teaching, Multiple References and Object States (MVP 1 + MVP 2)
+
+**Engineer Lab → Object Teaching** teaches an object by hand, finds it again in a different image and, optionally, tells which *physical state* it is in. It works from image files; no camera is required. Object identity (which object), object state (e.g. OPEN/CLOSED) and inspection acceptance are separate concepts: this page never produces PASS/FAIL.
+
+**Teach an object (MVP 1 workflow, unchanged)**
+
+1. Click **Freeze Camera Frame** (copies the latest live frame) or **Open Image…**.
+2. Click **Teach Object** and drag a rectangle on the image. Drag an edge/corner to resize or the body to move it; draw again or press **Cancel Selection** / `Esc` to discard. Selections cannot start outside the image, are clamped to it, and must be at least 16×16 px. The ROI is stored in original image pixels, independent of window size. Automatic detection overlays are not drawn on this tab.
+3. In **Object Library**, enter a name such as `CPA_Type_A` (letters, digits, space, `_`, `-`, `.`; names are unique, case-insensitively) and click **Save as New Object**. **REFERENCE SAVED** means only that the files exist on disk; it does not mean recognition was verified. Saving never overwrites an existing object.
+4. After a restart, choose the object under **Object**, open or freeze a *different* image, and click **Test Recognition**. The result shows `MATCH`, `NO MATCH`, `UNCERTAIN` or `ERROR`, the raw `TM_CCOEFF_NORMED` score, and a box only around the candidate location found in the new image (**RECOGNITION TESTED**). Testing one of the object's own teaching images is reported as *not tested*. Matching runs on a worker thread; the button shows "Testing…" meanwhile.
+
+**Add more reference examples of the same object**
+
+Select the object, open another image, **Teach Object**, draw the object and click **Add Reference Example to Selected Object**. The summary shows e.g. `CPA_Type_A — 4 reference examples`; examples are labelled `Reference_001`, `Reference_002`, … (labels are never reused). **View…** shows an example's source image with its ROI; **Delete…** asks for confirmation and never deletes the parent object (the last reference cannot be removed). Teach examples with different lighting, positions or states so one object is not forced to match through a single image.
+
+**Teach states (physical conditions, not verdicts)**
+
+1. **Object States** tab → name a state (`OPEN`, `CLOSED`, `ENGAGED`, … any names) and click **Add State**. Add at least two.
+2. Open an image showing the object in one state, **Teach Object**, draw the object ROI and click **1. Set Object ROI**. Then draw (or move) the **State ROI** around the feature that changes — e.g. the latch — and, with the state selected, click **2. Add State Example**. You choose the state label explicitly; the app never assigns it. Repeat with other images, at least twice per state.
+3. The first example defines the State ROI, stored **relative to the object ROI's top-left corner** (not in camera coordinates). Later examples must use the same State ROI size and sit within the alignment tolerance of its position; after **Set Object ROI** the State ROI is proposed at the expected position. **Reset State ROI…** deletes all state examples so a different region can be defined. **Draw the object ROI the same way every time** (same framing of the physical object) because the State ROI is positioned relative to it.
+4. **Test Recognition** now shows the object result, the reference that produced it, the predicted state, the raw score of every state and the final state result (`CLOSED`, `OPEN`, `UNKNOWN` or `ERROR`). **Show diagnostics** adds per-reference scores, the competing candidate and the state alignment window.
+
+**Storage and migration.** Objects live in `AppDataLocation/object-references/<object-uuid>/`:
+
+```text
+reference.json                      schema 2 metadata (ids, labels, ROIs, hashes, criteria, states)
+references/<ref-uuid>/source.png    lossless source image of a reference example
+references/<ref-uuid>/crop.png      cropped template
+states/<state-uuid>/<example-uuid>/source.png, crop.png
+```
+
+All parts are addressed by stable UUIDs, not display names. Folders are assembled under a hidden `.staging-*` name and renamed into place, and `reference.json` is replaced atomically, so an interrupted change is never loaded half-written. Crops carry a SHA-256 checksum, source images are checked by size, relative paths are validated, and missing, corrupted or inconsistent files make an object fail to load (it is listed as a problem and ignored) instead of being used. **MVP 1 data (schema 1) keeps working:** it is read as an object with one reference (`Reference_001`, with a stable id derived from the object's id), nothing is rewritten by reading, and the first change (adding a reference, state, …) upgrades `reference.json` to schema 2 atomically after saving the original as `reference.v1.json`. The old `source.png`/`crop.png` are not moved.
+
+**Object recognition with several references.** The current single-template matcher (`cv::matchTemplate`, `TM_CCOEFF_NORMED`, grayscale) runs once per reference. Candidate peaks whose rectangles overlap by at least 40 % (intersection over union) are consolidated as the same physical object, so references of different sizes do not produce several boxes for one object. The consolidated candidate keeps the **raw score of the best reference** (scores are never averaged) and names that reference. `MATCH`: the best candidate reaches the threshold and no spatially distinct candidate does. `UNCERTAIN`: a distinct candidate from any reference also reaches the threshold or lies within the 0.05 margin of the best score (both boxes are shown). `NO MATCH` / `ERROR` as before; a reference that is larger than the search image is skipped and reported, not fatal. The default threshold of 0.80 and the margin are **provisional**, raw correlation values, not probabilities.
+
+**State recognition (classical baseline).** Only when the object result is `MATCH`: (1) the relative State ROI is translated to the located object's top-left corner (translation only); if it falls outside the image the state is `UNKNOWN`; (2) every example crop of every state is matched at its native size (no stretching) inside the State ROI grown by ±12 px, and the best correlation is that example's score; (3) a state's score is the **maximum over its examples**; (4) the best state is reported only if its score is ≥ 0.80 **and** exceeds the runner-up by ≥ 0.05, otherwise `UNKNOWN`. A state result requires examples for at least two states, otherwise it is `ERROR` (not configured). The 0.80 / 0.05 / ±12 px values are provisional, stored per object, editable under **Criteria**, and are not calibrated probabilities.
+
+**Limitations.** Everything is classical template matching: no rotation or scale invariance, a similar camera distance, orientation and stable lighting are required, similar-looking objects or repeated patterns can score high (reported as `UNCERTAIN` when the peaks are distinct), and occlusion or perspective change lowers scores. The State ROI is mapped by translation only, so it cannot follow a rotated or re-scaled object; manual framing differences larger than the alignment tolerance misalign it. States whose region is flat (little texture, e.g. "MISSING" on a plain background) cannot be taught because normalized correlation is undefined there. Taking the maximum over examples favours the state with more or more varied examples. If the changing feature is a large part of the object, references of the other state may score lower on the object itself — teach references in both states. One successful test is not production validation.
 
 ## Run Tests
 
@@ -87,7 +135,12 @@ This scanner-triggered workflow writes **engineering test** results, not qualifi
 ctest --test-dir build --output-on-failure
 ```
 
-The UI tests run with Qt's offscreen platform, so they do not require a connected display.
+The UI tests run with Qt's offscreen platform, so they do not require a connected display. The teaching tests use synthetic images generated in code, no camera and no image files from the repository:
+
+- `industrialvision_teaching_tests` (no GUI): ROI geometry and State ROI coordinate transformations, name/ROI validation, schema 2 persistence across store instances, multiple references and states per object, ownership and removal rules, MVP 1 (schema 1) loading and upgrade, missing/corrupted/tampered files, single- and multi-reference matching, duplicate-candidate consolidation, ambiguous matches, state selection on controlled examples, `UNKNOWN` for similar scores / low similarity / unlocated object / unalignable State ROI, and configuration errors. Always use different images for teaching and recognition.
+- `industrialvision_teaching_ui_tests`: mouse selection on the canvas, the MVP 1 save → restart → recognize workflow, the multi-reference + states workflow across a restart, confirmation dialogs, the example viewer, and the asynchronous recognition (busy state, discarded stale results).
+
+To additionally check an existing installation, run the core test on a *copy* of its data (the originals are never modified): `OVI_REAL_DATA_DIR=~/.local/share/IndustrialVision/object-references ./build/industrialvision_teaching_tests`.
 
 ## Clean Build Directory
 
@@ -115,10 +168,14 @@ IndustrialVision/
 ├── src/
 │   ├── camera_manager.cpp
 │   ├── main.cpp
-│   └── main_window.cpp
+│   ├── main_window.cpp
+│   └── teaching/
 ├── tests/
 │   ├── industrialvision_tests.cpp
 │   ├── industrialvision_ui_tests.cpp
+│   ├── teaching_tests.cpp
+│   ├── teaching_ui_tests.cpp
+│   ├── teaching_test_support.hpp
 │   └── camera_manager_tests.cpp
 └── build/
 ```

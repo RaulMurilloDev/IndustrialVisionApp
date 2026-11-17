@@ -135,17 +135,21 @@ industrialvision_app: CMakeFiles/industrialvision_app.dir/src/main_window.cpp.o
 industrialvision_app: CMakeFiles/industrialvision_app.dir/build.make
 industrialvision_app: CMakeFiles/industrialvision_app.dir/compiler_depend.ts
 industrialvision_app: libindustrialvision_camera.a
+industrialvision_app: libindustrialvision_teaching.a
 industrialvision_app: /usr/lib/aarch64-linux-gnu/libsqlite3.so
-industrialvision_app: /usr/lib/aarch64-linux-gnu/libQt6Widgets.so.6.8.2
 industrialvision_app: /usr/lib/aarch64-linux-gnu/libQt6Network.so.6.8.2
-industrialvision_app: /usr/lib/aarch64-linux-gnu/libopencv_imgproc.so.4.10.0
-industrialvision_app: /usr/lib/aarch64-linux-gnu/libopencv_core.so.4.10.0
+industrialvision_app: /usr/lib/aarch64-linux-gnu/libcamera.so
+industrialvision_app: /usr/lib/aarch64-linux-gnu/libcamera-base.so
+industrialvision_app: /usr/lib/aarch64-linux-gnu/libQt6Widgets.so.6.8.2
 industrialvision_app: /usr/lib/aarch64-linux-gnu/libQt6Gui.so.6.8.2
 industrialvision_app: /usr/lib/aarch64-linux-gnu/libGLX.so
 industrialvision_app: /usr/lib/aarch64-linux-gnu/libOpenGL.so
+industrialvision_app: /usr/lib/aarch64-linux-gnu/libopencv_videoio.so.4.10.0
+industrialvision_app: /usr/lib/aarch64-linux-gnu/libopencv_imgcodecs.so.4.10.0
+industrialvision_app: /usr/lib/aarch64-linux-gnu/libopencv_imgproc.so.4.10.0
+industrialvision_app: /usr/lib/aarch64-linux-gnu/libopencv_core.so.4.10.0
+industrialvision_app: /usr/lib/aarch64-linux-gnu/libQt6Concurrent.so.6.8.2
 industrialvision_app: /usr/lib/aarch64-linux-gnu/libQt6Core.so.6.8.2
-industrialvision_app: /usr/lib/aarch64-linux-gnu/libcamera.so
-industrialvision_app: /usr/lib/aarch64-linux-gnu/libcamera-base.so
 industrialvision_app: CMakeFiles/industrialvision_app.dir/link.txt
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/demo/Desktop/OpenVisionInspector/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Linking CXX executable industrialvision_app"
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/industrialvision_app.dir/link.txt --verbose=$(VERBOSE)

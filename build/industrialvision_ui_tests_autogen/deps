@@ -379,6 +379,7 @@ industrialvision_ui_tests_autogen/timestamp: \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QApplication \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QCheckBox \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QComboBox \
+	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QDial \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QDialog \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QDialogButtonBox \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QDoubleSpinBox \
@@ -402,6 +403,7 @@ industrialvision_ui_tests_autogen/timestamp: \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qapplication.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qcheckbox.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qcombobox.h \
+	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qdial.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qdialog.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qdialogbuttonbox.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qfiledialog.h \
@@ -709,6 +711,14 @@ industrialvision_ui_tests_autogen/timestamp: \
 	/usr/lib/aarch64-linux-gnu/cmake/Qt6/QtPublicTestHelpers.cmake \
 	/usr/lib/aarch64-linux-gnu/cmake/Qt6/QtPublicToolHelpers.cmake \
 	/usr/lib/aarch64-linux-gnu/cmake/Qt6/QtPublicWalkLibsHelpers.cmake \
+	/usr/lib/aarch64-linux-gnu/cmake/Qt6Concurrent/Qt6ConcurrentAdditionalTargetInfo.cmake \
+	/usr/lib/aarch64-linux-gnu/cmake/Qt6Concurrent/Qt6ConcurrentConfig.cmake \
+	/usr/lib/aarch64-linux-gnu/cmake/Qt6Concurrent/Qt6ConcurrentConfigVersion.cmake \
+	/usr/lib/aarch64-linux-gnu/cmake/Qt6Concurrent/Qt6ConcurrentConfigVersionImpl.cmake \
+	/usr/lib/aarch64-linux-gnu/cmake/Qt6Concurrent/Qt6ConcurrentDependencies.cmake \
+	/usr/lib/aarch64-linux-gnu/cmake/Qt6Concurrent/Qt6ConcurrentTargets-none.cmake \
+	/usr/lib/aarch64-linux-gnu/cmake/Qt6Concurrent/Qt6ConcurrentTargets.cmake \
+	/usr/lib/aarch64-linux-gnu/cmake/Qt6Concurrent/Qt6ConcurrentVersionlessAliasTargets.cmake \
 	/usr/lib/aarch64-linux-gnu/cmake/Qt6Core/Qt6CoreAdditionalTargetInfo.cmake \
 	/usr/lib/aarch64-linux-gnu/cmake/Qt6Core/Qt6CoreConfig.cmake \
 	/usr/lib/aarch64-linux-gnu/cmake/Qt6Core/Qt6CoreConfigExtras.cmake \

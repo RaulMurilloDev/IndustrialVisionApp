@@ -54,6 +54,8 @@ struct RecipeVersion {
             rule_json.insert("value", rule.value);
             rule_json.insert("tolerance", rule.tolerance);
             rule_json.insert("required", rule.required);
+            rule_json.insert("expect_match", rule.expect_match);
+            rule_json.insert("defect_message", QString::fromStdString(rule.defect_message));
             rules_json.append(rule_json);
         }
 
@@ -81,6 +83,24 @@ struct RecipeVersion {
             object_json.insert("max_circularity", profile.max_circularity);
             object_json.insert("max_contour_area", profile.max_contour_area);
             object_json.insert("min_confidence", profile.min_confidence);
+            QJsonArray landmarks_json;
+            for (const auto& landmark : profile.landmarks) {
+                QJsonObject landmark_json;
+                landmark_json.insert("name", QString::fromStdString(landmark.name));
+                landmark_json.insert("relative_x", landmark.relative_x);
+                landmark_json.insert("relative_y", landmark.relative_y);
+                landmark_json.insert("reference_object_width", landmark.reference_object_width);
+                landmark_json.insert("reference_object_height", landmark.reference_object_height);
+                landmark_json.insert("patch_width", landmark.patch_width);
+                landmark_json.insert("patch_height", landmark.patch_height);
+                landmark_json.insert("grayscale_patch",
+                                     QString::fromLatin1(QByteArray(
+                                         reinterpret_cast<const char*>(landmark.grayscale_patch.data()),
+                                         static_cast<qsizetype>(landmark.grayscale_patch.size())).toBase64()));
+                landmark_json.insert("minimum_match_score", landmark.minimum_match_score);
+                landmarks_json.append(landmark_json);
+            }
+            object_json.insert("landmarks", landmarks_json);
             object_profiles_json.append(object_json);
         }
         QJsonArray named_regions_json;
@@ -185,7 +205,6 @@ struct RecipeVersion {
         } else {
             throw std::invalid_argument("Unsupported recipe rule operator");
         }
-
         const auto valid_name = [](const QString& name) {
             return !name.trimmed().isEmpty() && !name.contains('|');
         };
@@ -232,6 +251,59 @@ struct RecipeVersion {
             profile.max_circularity = number("max_circularity", profile.max_circularity);
             profile.max_contour_area = number("max_contour_area", profile.max_contour_area);
             profile.min_confidence = number("min_confidence", profile.min_confidence);
+            const QJsonValue landmarks_value = json_profile.value("landmarks");
+            if (!landmarks_value.isUndefined() && !landmarks_value.isArray()) {
+                throw std::invalid_argument("Object profile landmarks must be an array");
+            }
+            std::unordered_set<std::string> landmark_names;
+            if (landmarks_value.toArray().size() > 32) {
+                throw std::invalid_argument("Object profiles may contain at most 32 landmarks");
+            }
+            for (const QJsonValue& landmark_value : landmarks_value.toArray()) {
+                if (!landmark_value.isObject()) {
+                    throw std::invalid_argument("Each object landmark must be an object");
+                }
+                const QJsonObject landmark_json = landmark_value.toObject();
+                const QJsonValue landmark_name_value = landmark_json.value("name");
+                const QJsonValue patch_value = landmark_json.value("grayscale_patch");
+                if (!landmark_name_value.isString() || !valid_name(landmark_name_value.toString()) ||
+                    !patch_value.isString()) {
+                    throw std::invalid_argument("Landmark name and grayscale template are required");
+                }
+                vision::LandmarkTemplate landmark;
+                landmark.name = landmark_name_value.toString().trimmed().toStdString();
+                landmark.relative_x = landmark_json.value("relative_x").toDouble(-1.0);
+                landmark.relative_y = landmark_json.value("relative_y").toDouble(-1.0);
+                landmark.reference_object_width = landmark_json.value("reference_object_width").toInt(0);
+                landmark.reference_object_height = landmark_json.value("reference_object_height").toInt(0);
+                landmark.patch_width = landmark_json.value("patch_width").toInt(0);
+                landmark.patch_height = landmark_json.value("patch_height").toInt(0);
+                landmark.minimum_match_score = landmark_json.value("minimum_match_score").toDouble(0.65);
+                if (landmark.patch_width < 3 || landmark.patch_width > 128 ||
+                    landmark.patch_height < 3 || landmark.patch_height > 128) {
+                    throw std::invalid_argument("Landmark templates must be between 3 and 128 pixels per side");
+                }
+                const QByteArray patch_data = QByteArray::fromBase64(
+                    patch_value.toString().toLatin1(), QByteArray::AbortOnBase64DecodingErrors);
+                const qint64 expected_patch_size =
+                    static_cast<qint64>(landmark.patch_width) * landmark.patch_height;
+                if (!landmark_names.insert(landmark.name).second ||
+                    landmark.reference_object_width <= 0 ||
+                    landmark.reference_object_height <= 0 ||
+                    landmark.patch_width < 3 || landmark.patch_height < 3 ||
+                    expected_patch_size != patch_data.size() ||
+                    !std::isfinite(landmark.relative_x) || landmark.relative_x < 0.0 ||
+                    landmark.relative_x > 1.0 || !std::isfinite(landmark.relative_y) ||
+                    landmark.relative_y < 0.0 || landmark.relative_y > 1.0 ||
+                    !std::isfinite(landmark.minimum_match_score) ||
+                    landmark.minimum_match_score < -1.0 || landmark.minimum_match_score > 1.0) {
+                    throw std::invalid_argument("Object landmark template contains invalid values");
+                }
+                landmark.grayscale_patch.assign(
+                    reinterpret_cast<const std::uint8_t*>(patch_data.constData()),
+                    reinterpret_cast<const std::uint8_t*>(patch_data.constData()) + patch_data.size());
+                profile.landmarks.push_back(std::move(landmark));
+            }
             if (profile.hue_min < 0 || profile.hue_min > 179 || profile.hue_max < 0 || profile.hue_max > 179 ||
                 profile.saturation_min < 0 || profile.saturation_min > 255 ||
                 profile.saturation_max < profile.saturation_min || profile.saturation_max > 255 ||
@@ -340,11 +412,28 @@ struct RecipeVersion {
                 throw std::invalid_argument("Recipe rule required field must be boolean");
             }
             rule.required = required_value.toBool();
+            const QJsonValue expect_match_value = rule_json.value("expect_match");
+            if (!expect_match_value.isUndefined() && !expect_match_value.isBool()) {
+                throw std::invalid_argument("Recipe rule expect_match field must be boolean");
+            }
+            rule.expect_match = expect_match_value.toBool(
+                recipe.rule_operator != LogicalOperator::Not);
+            const QJsonValue defect_message_value = rule_json.value("defect_message");
+            if (!defect_message_value.isUndefined() && !defect_message_value.isString()) {
+                throw std::invalid_argument("Recipe rule defect_message field must be a string");
+            }
+            rule.defect_message = defect_message_value.isUndefined()
+                                      ? "Inspection condition failed"
+                                      : defect_message_value.toString().trimmed().toStdString();
+            if (rule.defect_message.empty()) {
+                throw std::invalid_argument("Recipe rule defect_message cannot be empty");
+            }
             recipe.rules.push_back(std::move(rule));
         }
         if (recipe.rule_operator == LogicalOperator::Not && recipe.rules.size() != 1) {
             throw std::invalid_argument("NOT rule logic requires exactly one rule");
         }
+        recipe.rule_operator = LogicalOperator::And;
 
         const QJsonValue parameters_value = root.value("parameters");
         if (!parameters_value.isUndefined() && !parameters_value.isObject()) {
@@ -356,6 +445,49 @@ struct RecipeVersion {
                 throw std::invalid_argument("Recipe parameter values must be strings");
             }
             recipe.parameters.emplace(it.key().toStdString(), it.value().toString().toStdString());
+        }
+        const auto scale_factor = recipe.parameters.find("vision.scale.units_per_pixel");
+        const auto scale_unit = recipe.parameters.find("vision.scale.unit");
+        const auto scale_width = recipe.parameters.find("vision.scale.reference_width");
+        const bool has_scale_setting = scale_factor != recipe.parameters.end() ||
+                                       scale_unit != recipe.parameters.end() ||
+                                       scale_width != recipe.parameters.end();
+        double parsed_scale_factor = 0.0;
+        int parsed_scale_width = 0;
+        if (has_scale_setting) {
+            const auto scale_conversion = scale_factor == recipe.parameters.end()
+                ? std::from_chars_result{}
+                : std::from_chars(scale_factor->second.data(),
+                                  scale_factor->second.data() + scale_factor->second.size(),
+                                  parsed_scale_factor);
+            const auto width_conversion = scale_width == recipe.parameters.end()
+                ? std::from_chars_result{}
+                : std::from_chars(scale_width->second.data(),
+                                  scale_width->second.data() + scale_width->second.size(),
+                                  parsed_scale_width);
+            if (scale_factor == recipe.parameters.end() ||
+                scale_unit == recipe.parameters.end() || scale_unit->second.empty() ||
+                scale_unit->second == "px" || scale_width == recipe.parameters.end() ||
+                scale_conversion.ec != std::errc{} ||
+                scale_conversion.ptr != scale_factor->second.data() + scale_factor->second.size() ||
+                !std::isfinite(parsed_scale_factor) || parsed_scale_factor <= 0.0 ||
+                width_conversion.ec != std::errc{} ||
+                width_conversion.ptr != scale_width->second.data() + scale_width->second.size() ||
+                parsed_scale_width <= 0) {
+                throw std::invalid_argument("Recipe physical scale calibration is invalid");
+            }
+        }
+        for (const auto& rule : recipe.rules) {
+            const auto unit_marker = rule.metric.rfind('|');
+            if (rule.metric.rfind("object|", 0) == 0 &&
+                rule.metric.find("|distance|") != std::string::npos &&
+                unit_marker != std::string::npos &&
+                rule.metric.substr(unit_marker + 1) != "px") {
+                if (!has_scale_setting || scale_unit == recipe.parameters.end() ||
+                    rule.metric.substr(unit_marker + 1) != scale_unit->second) {
+                    throw std::invalid_argument("Physical distance rule requires a matching valid scale calibration");
+                }
+            }
         }
 
         return recipe;
@@ -379,6 +511,23 @@ private:
                 if (metric == prefix + "inside|" + region.name + "|count" ||
                     metric == prefix + "inside|" + region.name + "|minimum_coverage_percent") {
                     return true;
+                }
+            }
+            for (const auto& landmark : profile.landmarks) {
+                if (metric == prefix + "landmark|" + landmark.name + "|found_count") {
+                    return true;
+                }
+            }
+            for (std::size_t a = 0; a < profile.landmarks.size(); ++a) {
+                for (std::size_t b = a + 1; b < profile.landmarks.size(); ++b) {
+                    const std::string distance_prefix =
+                        prefix + "distance|" + profile.landmarks[a].name + "|" +
+                        profile.landmarks[b].name + "|";
+                    if (metric == distance_prefix + "px" ||
+                        (metric.rfind(distance_prefix, 0) == 0 &&
+                         metric.size() > distance_prefix.size())) {
+                        return true;
+                    }
                 }
             }
         }

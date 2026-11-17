@@ -504,6 +504,19 @@ industrialvision_camera/fast:
 .PHONY : industrialvision_camera/fast
 
 #=============================================================================
+# Target rules for targets named industrialvision_teaching
+
+# Build rule for target.
+industrialvision_teaching: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 industrialvision_teaching
+.PHONY : industrialvision_teaching
+
+# fast build rule for target.
+industrialvision_teaching/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/build
+.PHONY : industrialvision_teaching/fast
+
+#=============================================================================
 # Target rules for targets named industrialvision_app
 
 # Build rule for target.
@@ -543,6 +556,32 @@ industrialvision_ui_tests/fast:
 .PHONY : industrialvision_ui_tests/fast
 
 #=============================================================================
+# Target rules for targets named industrialvision_teaching_tests
+
+# Build rule for target.
+industrialvision_teaching_tests: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 industrialvision_teaching_tests
+.PHONY : industrialvision_teaching_tests
+
+# fast build rule for target.
+industrialvision_teaching_tests/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching_tests.dir/build.make CMakeFiles/industrialvision_teaching_tests.dir/build
+.PHONY : industrialvision_teaching_tests/fast
+
+#=============================================================================
+# Target rules for targets named industrialvision_teaching_ui_tests
+
+# Build rule for target.
+industrialvision_teaching_ui_tests: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 industrialvision_teaching_ui_tests
+.PHONY : industrialvision_teaching_ui_tests
+
+# fast build rule for target.
+industrialvision_teaching_ui_tests/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching_ui_tests.dir/build.make CMakeFiles/industrialvision_teaching_ui_tests.dir/build
+.PHONY : industrialvision_teaching_ui_tests/fast
+
+#=============================================================================
 # Target rules for targets named industrialvision_camera_tests
 
 # Build rule for target.
@@ -580,6 +619,32 @@ industrialvision_camera_autogen: cmake_check_build_system
 industrialvision_camera_autogen/fast:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_camera_autogen.dir/build.make CMakeFiles/industrialvision_camera_autogen.dir/build
 .PHONY : industrialvision_camera_autogen/fast
+
+#=============================================================================
+# Target rules for targets named industrialvision_teaching_autogen_timestamp_deps
+
+# Build rule for target.
+industrialvision_teaching_autogen_timestamp_deps: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 industrialvision_teaching_autogen_timestamp_deps
+.PHONY : industrialvision_teaching_autogen_timestamp_deps
+
+# fast build rule for target.
+industrialvision_teaching_autogen_timestamp_deps/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching_autogen_timestamp_deps.dir/build.make CMakeFiles/industrialvision_teaching_autogen_timestamp_deps.dir/build
+.PHONY : industrialvision_teaching_autogen_timestamp_deps/fast
+
+#=============================================================================
+# Target rules for targets named industrialvision_teaching_autogen
+
+# Build rule for target.
+industrialvision_teaching_autogen: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 industrialvision_teaching_autogen
+.PHONY : industrialvision_teaching_autogen
+
+# fast build rule for target.
+industrialvision_teaching_autogen/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching_autogen.dir/build.make CMakeFiles/industrialvision_teaching_autogen.dir/build
+.PHONY : industrialvision_teaching_autogen/fast
 
 #=============================================================================
 # Target rules for targets named industrialvision_app_autogen_timestamp_deps
@@ -658,6 +723,58 @@ industrialvision_ui_tests_autogen: cmake_check_build_system
 industrialvision_ui_tests_autogen/fast:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_ui_tests_autogen.dir/build.make CMakeFiles/industrialvision_ui_tests_autogen.dir/build
 .PHONY : industrialvision_ui_tests_autogen/fast
+
+#=============================================================================
+# Target rules for targets named industrialvision_teaching_tests_autogen_timestamp_deps
+
+# Build rule for target.
+industrialvision_teaching_tests_autogen_timestamp_deps: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 industrialvision_teaching_tests_autogen_timestamp_deps
+.PHONY : industrialvision_teaching_tests_autogen_timestamp_deps
+
+# fast build rule for target.
+industrialvision_teaching_tests_autogen_timestamp_deps/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching_tests_autogen_timestamp_deps.dir/build.make CMakeFiles/industrialvision_teaching_tests_autogen_timestamp_deps.dir/build
+.PHONY : industrialvision_teaching_tests_autogen_timestamp_deps/fast
+
+#=============================================================================
+# Target rules for targets named industrialvision_teaching_tests_autogen
+
+# Build rule for target.
+industrialvision_teaching_tests_autogen: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 industrialvision_teaching_tests_autogen
+.PHONY : industrialvision_teaching_tests_autogen
+
+# fast build rule for target.
+industrialvision_teaching_tests_autogen/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching_tests_autogen.dir/build.make CMakeFiles/industrialvision_teaching_tests_autogen.dir/build
+.PHONY : industrialvision_teaching_tests_autogen/fast
+
+#=============================================================================
+# Target rules for targets named industrialvision_teaching_ui_tests_autogen_timestamp_deps
+
+# Build rule for target.
+industrialvision_teaching_ui_tests_autogen_timestamp_deps: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 industrialvision_teaching_ui_tests_autogen_timestamp_deps
+.PHONY : industrialvision_teaching_ui_tests_autogen_timestamp_deps
+
+# fast build rule for target.
+industrialvision_teaching_ui_tests_autogen_timestamp_deps/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching_ui_tests_autogen_timestamp_deps.dir/build.make CMakeFiles/industrialvision_teaching_ui_tests_autogen_timestamp_deps.dir/build
+.PHONY : industrialvision_teaching_ui_tests_autogen_timestamp_deps/fast
+
+#=============================================================================
+# Target rules for targets named industrialvision_teaching_ui_tests_autogen
+
+# Build rule for target.
+industrialvision_teaching_ui_tests_autogen: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 industrialvision_teaching_ui_tests_autogen
+.PHONY : industrialvision_teaching_ui_tests_autogen
+
+# fast build rule for target.
+industrialvision_teaching_ui_tests_autogen/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching_ui_tests_autogen.dir/build.make CMakeFiles/industrialvision_teaching_ui_tests_autogen.dir/build
+.PHONY : industrialvision_teaching_ui_tests_autogen/fast
 
 #=============================================================================
 # Target rules for targets named industrialvision_camera_tests_autogen_timestamp_deps
@@ -756,6 +873,78 @@ industrialvision_camera_tests_autogen/mocs_compilation.s: industrialvision_camer
 industrialvision_camera_tests_autogen/mocs_compilation.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_camera_tests.dir/build.make CMakeFiles/industrialvision_camera_tests.dir/industrialvision_camera_tests_autogen/mocs_compilation.cpp.s
 .PHONY : industrialvision_camera_tests_autogen/mocs_compilation.cpp.s
+
+industrialvision_teaching_autogen/mocs_compilation.o: industrialvision_teaching_autogen/mocs_compilation.cpp.o
+.PHONY : industrialvision_teaching_autogen/mocs_compilation.o
+
+# target to build an object file
+industrialvision_teaching_autogen/mocs_compilation.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/industrialvision_teaching_autogen/mocs_compilation.cpp.o
+.PHONY : industrialvision_teaching_autogen/mocs_compilation.cpp.o
+
+industrialvision_teaching_autogen/mocs_compilation.i: industrialvision_teaching_autogen/mocs_compilation.cpp.i
+.PHONY : industrialvision_teaching_autogen/mocs_compilation.i
+
+# target to preprocess a source file
+industrialvision_teaching_autogen/mocs_compilation.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/industrialvision_teaching_autogen/mocs_compilation.cpp.i
+.PHONY : industrialvision_teaching_autogen/mocs_compilation.cpp.i
+
+industrialvision_teaching_autogen/mocs_compilation.s: industrialvision_teaching_autogen/mocs_compilation.cpp.s
+.PHONY : industrialvision_teaching_autogen/mocs_compilation.s
+
+# target to generate assembly for a file
+industrialvision_teaching_autogen/mocs_compilation.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/industrialvision_teaching_autogen/mocs_compilation.cpp.s
+.PHONY : industrialvision_teaching_autogen/mocs_compilation.cpp.s
+
+industrialvision_teaching_tests_autogen/mocs_compilation.o: industrialvision_teaching_tests_autogen/mocs_compilation.cpp.o
+.PHONY : industrialvision_teaching_tests_autogen/mocs_compilation.o
+
+# target to build an object file
+industrialvision_teaching_tests_autogen/mocs_compilation.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching_tests.dir/build.make CMakeFiles/industrialvision_teaching_tests.dir/industrialvision_teaching_tests_autogen/mocs_compilation.cpp.o
+.PHONY : industrialvision_teaching_tests_autogen/mocs_compilation.cpp.o
+
+industrialvision_teaching_tests_autogen/mocs_compilation.i: industrialvision_teaching_tests_autogen/mocs_compilation.cpp.i
+.PHONY : industrialvision_teaching_tests_autogen/mocs_compilation.i
+
+# target to preprocess a source file
+industrialvision_teaching_tests_autogen/mocs_compilation.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching_tests.dir/build.make CMakeFiles/industrialvision_teaching_tests.dir/industrialvision_teaching_tests_autogen/mocs_compilation.cpp.i
+.PHONY : industrialvision_teaching_tests_autogen/mocs_compilation.cpp.i
+
+industrialvision_teaching_tests_autogen/mocs_compilation.s: industrialvision_teaching_tests_autogen/mocs_compilation.cpp.s
+.PHONY : industrialvision_teaching_tests_autogen/mocs_compilation.s
+
+# target to generate assembly for a file
+industrialvision_teaching_tests_autogen/mocs_compilation.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching_tests.dir/build.make CMakeFiles/industrialvision_teaching_tests.dir/industrialvision_teaching_tests_autogen/mocs_compilation.cpp.s
+.PHONY : industrialvision_teaching_tests_autogen/mocs_compilation.cpp.s
+
+industrialvision_teaching_ui_tests_autogen/mocs_compilation.o: industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp.o
+.PHONY : industrialvision_teaching_ui_tests_autogen/mocs_compilation.o
+
+# target to build an object file
+industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching_ui_tests.dir/build.make CMakeFiles/industrialvision_teaching_ui_tests.dir/industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp.o
+.PHONY : industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp.o
+
+industrialvision_teaching_ui_tests_autogen/mocs_compilation.i: industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp.i
+.PHONY : industrialvision_teaching_ui_tests_autogen/mocs_compilation.i
+
+# target to preprocess a source file
+industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching_ui_tests.dir/build.make CMakeFiles/industrialvision_teaching_ui_tests.dir/industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp.i
+.PHONY : industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp.i
+
+industrialvision_teaching_ui_tests_autogen/mocs_compilation.s: industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp.s
+.PHONY : industrialvision_teaching_ui_tests_autogen/mocs_compilation.s
+
+# target to generate assembly for a file
+industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching_ui_tests.dir/build.make CMakeFiles/industrialvision_teaching_ui_tests.dir/industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp.s
+.PHONY : industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp.s
 
 industrialvision_tests_autogen/mocs_compilation.o: industrialvision_tests_autogen/mocs_compilation.cpp.o
 .PHONY : industrialvision_tests_autogen/mocs_compilation.o
@@ -880,6 +1069,198 @@ src/main_window.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_ui_tests.dir/build.make CMakeFiles/industrialvision_ui_tests.dir/src/main_window.cpp.s
 .PHONY : src/main_window.cpp.s
 
+src/teaching/image_selection_canvas.o: src/teaching/image_selection_canvas.cpp.o
+.PHONY : src/teaching/image_selection_canvas.o
+
+# target to build an object file
+src/teaching/image_selection_canvas.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/teaching/image_selection_canvas.cpp.o
+.PHONY : src/teaching/image_selection_canvas.cpp.o
+
+src/teaching/image_selection_canvas.i: src/teaching/image_selection_canvas.cpp.i
+.PHONY : src/teaching/image_selection_canvas.i
+
+# target to preprocess a source file
+src/teaching/image_selection_canvas.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/teaching/image_selection_canvas.cpp.i
+.PHONY : src/teaching/image_selection_canvas.cpp.i
+
+src/teaching/image_selection_canvas.s: src/teaching/image_selection_canvas.cpp.s
+.PHONY : src/teaching/image_selection_canvas.s
+
+# target to generate assembly for a file
+src/teaching/image_selection_canvas.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/teaching/image_selection_canvas.cpp.s
+.PHONY : src/teaching/image_selection_canvas.cpp.s
+
+src/teaching/object_recognizer.o: src/teaching/object_recognizer.cpp.o
+.PHONY : src/teaching/object_recognizer.o
+
+# target to build an object file
+src/teaching/object_recognizer.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/teaching/object_recognizer.cpp.o
+.PHONY : src/teaching/object_recognizer.cpp.o
+
+src/teaching/object_recognizer.i: src/teaching/object_recognizer.cpp.i
+.PHONY : src/teaching/object_recognizer.i
+
+# target to preprocess a source file
+src/teaching/object_recognizer.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/teaching/object_recognizer.cpp.i
+.PHONY : src/teaching/object_recognizer.cpp.i
+
+src/teaching/object_recognizer.s: src/teaching/object_recognizer.cpp.s
+.PHONY : src/teaching/object_recognizer.s
+
+# target to generate assembly for a file
+src/teaching/object_recognizer.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/teaching/object_recognizer.cpp.s
+.PHONY : src/teaching/object_recognizer.cpp.s
+
+src/teaching/object_reference.o: src/teaching/object_reference.cpp.o
+.PHONY : src/teaching/object_reference.o
+
+# target to build an object file
+src/teaching/object_reference.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/teaching/object_reference.cpp.o
+.PHONY : src/teaching/object_reference.cpp.o
+
+src/teaching/object_reference.i: src/teaching/object_reference.cpp.i
+.PHONY : src/teaching/object_reference.i
+
+# target to preprocess a source file
+src/teaching/object_reference.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/teaching/object_reference.cpp.i
+.PHONY : src/teaching/object_reference.cpp.i
+
+src/teaching/object_reference.s: src/teaching/object_reference.cpp.s
+.PHONY : src/teaching/object_reference.s
+
+# target to generate assembly for a file
+src/teaching/object_reference.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/teaching/object_reference.cpp.s
+.PHONY : src/teaching/object_reference.cpp.s
+
+src/teaching/reference_store.o: src/teaching/reference_store.cpp.o
+.PHONY : src/teaching/reference_store.o
+
+# target to build an object file
+src/teaching/reference_store.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/teaching/reference_store.cpp.o
+.PHONY : src/teaching/reference_store.cpp.o
+
+src/teaching/reference_store.i: src/teaching/reference_store.cpp.i
+.PHONY : src/teaching/reference_store.i
+
+# target to preprocess a source file
+src/teaching/reference_store.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/teaching/reference_store.cpp.i
+.PHONY : src/teaching/reference_store.cpp.i
+
+src/teaching/reference_store.s: src/teaching/reference_store.cpp.s
+.PHONY : src/teaching/reference_store.s
+
+# target to generate assembly for a file
+src/teaching/reference_store.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/teaching/reference_store.cpp.s
+.PHONY : src/teaching/reference_store.cpp.s
+
+src/teaching/roi_geometry.o: src/teaching/roi_geometry.cpp.o
+.PHONY : src/teaching/roi_geometry.o
+
+# target to build an object file
+src/teaching/roi_geometry.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/teaching/roi_geometry.cpp.o
+.PHONY : src/teaching/roi_geometry.cpp.o
+
+src/teaching/roi_geometry.i: src/teaching/roi_geometry.cpp.i
+.PHONY : src/teaching/roi_geometry.i
+
+# target to preprocess a source file
+src/teaching/roi_geometry.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/teaching/roi_geometry.cpp.i
+.PHONY : src/teaching/roi_geometry.cpp.i
+
+src/teaching/roi_geometry.s: src/teaching/roi_geometry.cpp.s
+.PHONY : src/teaching/roi_geometry.s
+
+# target to generate assembly for a file
+src/teaching/roi_geometry.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/teaching/roi_geometry.cpp.s
+.PHONY : src/teaching/roi_geometry.cpp.s
+
+src/teaching/state_recognizer.o: src/teaching/state_recognizer.cpp.o
+.PHONY : src/teaching/state_recognizer.o
+
+# target to build an object file
+src/teaching/state_recognizer.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/teaching/state_recognizer.cpp.o
+.PHONY : src/teaching/state_recognizer.cpp.o
+
+src/teaching/state_recognizer.i: src/teaching/state_recognizer.cpp.i
+.PHONY : src/teaching/state_recognizer.i
+
+# target to preprocess a source file
+src/teaching/state_recognizer.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/teaching/state_recognizer.cpp.i
+.PHONY : src/teaching/state_recognizer.cpp.i
+
+src/teaching/state_recognizer.s: src/teaching/state_recognizer.cpp.s
+.PHONY : src/teaching/state_recognizer.s
+
+# target to generate assembly for a file
+src/teaching/state_recognizer.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/teaching/state_recognizer.cpp.s
+.PHONY : src/teaching/state_recognizer.cpp.s
+
+src/teaching/teaching_page.o: src/teaching/teaching_page.cpp.o
+.PHONY : src/teaching/teaching_page.o
+
+# target to build an object file
+src/teaching/teaching_page.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/teaching/teaching_page.cpp.o
+.PHONY : src/teaching/teaching_page.cpp.o
+
+src/teaching/teaching_page.i: src/teaching/teaching_page.cpp.i
+.PHONY : src/teaching/teaching_page.i
+
+# target to preprocess a source file
+src/teaching/teaching_page.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/teaching/teaching_page.cpp.i
+.PHONY : src/teaching/teaching_page.cpp.i
+
+src/teaching/teaching_page.s: src/teaching/teaching_page.cpp.s
+.PHONY : src/teaching/teaching_page.s
+
+# target to generate assembly for a file
+src/teaching/teaching_page.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/teaching/teaching_page.cpp.s
+.PHONY : src/teaching/teaching_page.cpp.s
+
+src/teaching/template_recognizer.o: src/teaching/template_recognizer.cpp.o
+.PHONY : src/teaching/template_recognizer.o
+
+# target to build an object file
+src/teaching/template_recognizer.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/teaching/template_recognizer.cpp.o
+.PHONY : src/teaching/template_recognizer.cpp.o
+
+src/teaching/template_recognizer.i: src/teaching/template_recognizer.cpp.i
+.PHONY : src/teaching/template_recognizer.i
+
+# target to preprocess a source file
+src/teaching/template_recognizer.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/teaching/template_recognizer.cpp.i
+.PHONY : src/teaching/template_recognizer.cpp.i
+
+src/teaching/template_recognizer.s: src/teaching/template_recognizer.cpp.s
+.PHONY : src/teaching/template_recognizer.s
+
+# target to generate assembly for a file
+src/teaching/template_recognizer.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/teaching/template_recognizer.cpp.s
+.PHONY : src/teaching/template_recognizer.cpp.s
+
 tests/camera_manager_tests.o: tests/camera_manager_tests.cpp.o
 .PHONY : tests/camera_manager_tests.o
 
@@ -952,6 +1333,54 @@ tests/industrialvision_ui_tests.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_ui_tests.dir/build.make CMakeFiles/industrialvision_ui_tests.dir/tests/industrialvision_ui_tests.cpp.s
 .PHONY : tests/industrialvision_ui_tests.cpp.s
 
+tests/teaching_tests.o: tests/teaching_tests.cpp.o
+.PHONY : tests/teaching_tests.o
+
+# target to build an object file
+tests/teaching_tests.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching_tests.dir/build.make CMakeFiles/industrialvision_teaching_tests.dir/tests/teaching_tests.cpp.o
+.PHONY : tests/teaching_tests.cpp.o
+
+tests/teaching_tests.i: tests/teaching_tests.cpp.i
+.PHONY : tests/teaching_tests.i
+
+# target to preprocess a source file
+tests/teaching_tests.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching_tests.dir/build.make CMakeFiles/industrialvision_teaching_tests.dir/tests/teaching_tests.cpp.i
+.PHONY : tests/teaching_tests.cpp.i
+
+tests/teaching_tests.s: tests/teaching_tests.cpp.s
+.PHONY : tests/teaching_tests.s
+
+# target to generate assembly for a file
+tests/teaching_tests.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching_tests.dir/build.make CMakeFiles/industrialvision_teaching_tests.dir/tests/teaching_tests.cpp.s
+.PHONY : tests/teaching_tests.cpp.s
+
+tests/teaching_ui_tests.o: tests/teaching_ui_tests.cpp.o
+.PHONY : tests/teaching_ui_tests.o
+
+# target to build an object file
+tests/teaching_ui_tests.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching_ui_tests.dir/build.make CMakeFiles/industrialvision_teaching_ui_tests.dir/tests/teaching_ui_tests.cpp.o
+.PHONY : tests/teaching_ui_tests.cpp.o
+
+tests/teaching_ui_tests.i: tests/teaching_ui_tests.cpp.i
+.PHONY : tests/teaching_ui_tests.i
+
+# target to preprocess a source file
+tests/teaching_ui_tests.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching_ui_tests.dir/build.make CMakeFiles/industrialvision_teaching_ui_tests.dir/tests/teaching_ui_tests.cpp.i
+.PHONY : tests/teaching_ui_tests.cpp.i
+
+tests/teaching_ui_tests.s: tests/teaching_ui_tests.cpp.s
+.PHONY : tests/teaching_ui_tests.s
+
+# target to generate assembly for a file
+tests/teaching_ui_tests.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching_ui_tests.dir/build.make CMakeFiles/industrialvision_teaching_ui_tests.dir/tests/teaching_ui_tests.cpp.s
+.PHONY : tests/teaching_ui_tests.cpp.s
+
 # Help Target
 help:
 	@echo "The following are some of the valid targets for this Makefile:"
@@ -995,6 +1424,12 @@ help:
 	@echo "... industrialvision_camera_autogen_timestamp_deps"
 	@echo "... industrialvision_camera_tests_autogen"
 	@echo "... industrialvision_camera_tests_autogen_timestamp_deps"
+	@echo "... industrialvision_teaching_autogen"
+	@echo "... industrialvision_teaching_autogen_timestamp_deps"
+	@echo "... industrialvision_teaching_tests_autogen"
+	@echo "... industrialvision_teaching_tests_autogen_timestamp_deps"
+	@echo "... industrialvision_teaching_ui_tests_autogen"
+	@echo "... industrialvision_teaching_ui_tests_autogen_timestamp_deps"
 	@echo "... industrialvision_tests_autogen"
 	@echo "... industrialvision_tests_autogen_timestamp_deps"
 	@echo "... industrialvision_ui_tests_autogen"
@@ -1002,6 +1437,9 @@ help:
 	@echo "... industrialvision_app"
 	@echo "... industrialvision_camera"
 	@echo "... industrialvision_camera_tests"
+	@echo "... industrialvision_teaching"
+	@echo "... industrialvision_teaching_tests"
+	@echo "... industrialvision_teaching_ui_tests"
 	@echo "... industrialvision_tests"
 	@echo "... industrialvision_ui_tests"
 	@echo "... industrialvision_app_autogen/mocs_compilation.o"
@@ -1013,6 +1451,15 @@ help:
 	@echo "... industrialvision_camera_tests_autogen/mocs_compilation.o"
 	@echo "... industrialvision_camera_tests_autogen/mocs_compilation.i"
 	@echo "... industrialvision_camera_tests_autogen/mocs_compilation.s"
+	@echo "... industrialvision_teaching_autogen/mocs_compilation.o"
+	@echo "... industrialvision_teaching_autogen/mocs_compilation.i"
+	@echo "... industrialvision_teaching_autogen/mocs_compilation.s"
+	@echo "... industrialvision_teaching_tests_autogen/mocs_compilation.o"
+	@echo "... industrialvision_teaching_tests_autogen/mocs_compilation.i"
+	@echo "... industrialvision_teaching_tests_autogen/mocs_compilation.s"
+	@echo "... industrialvision_teaching_ui_tests_autogen/mocs_compilation.o"
+	@echo "... industrialvision_teaching_ui_tests_autogen/mocs_compilation.i"
+	@echo "... industrialvision_teaching_ui_tests_autogen/mocs_compilation.s"
 	@echo "... industrialvision_tests_autogen/mocs_compilation.o"
 	@echo "... industrialvision_tests_autogen/mocs_compilation.i"
 	@echo "... industrialvision_tests_autogen/mocs_compilation.s"
@@ -1028,6 +1475,30 @@ help:
 	@echo "... src/main_window.o"
 	@echo "... src/main_window.i"
 	@echo "... src/main_window.s"
+	@echo "... src/teaching/image_selection_canvas.o"
+	@echo "... src/teaching/image_selection_canvas.i"
+	@echo "... src/teaching/image_selection_canvas.s"
+	@echo "... src/teaching/object_recognizer.o"
+	@echo "... src/teaching/object_recognizer.i"
+	@echo "... src/teaching/object_recognizer.s"
+	@echo "... src/teaching/object_reference.o"
+	@echo "... src/teaching/object_reference.i"
+	@echo "... src/teaching/object_reference.s"
+	@echo "... src/teaching/reference_store.o"
+	@echo "... src/teaching/reference_store.i"
+	@echo "... src/teaching/reference_store.s"
+	@echo "... src/teaching/roi_geometry.o"
+	@echo "... src/teaching/roi_geometry.i"
+	@echo "... src/teaching/roi_geometry.s"
+	@echo "... src/teaching/state_recognizer.o"
+	@echo "... src/teaching/state_recognizer.i"
+	@echo "... src/teaching/state_recognizer.s"
+	@echo "... src/teaching/teaching_page.o"
+	@echo "... src/teaching/teaching_page.i"
+	@echo "... src/teaching/teaching_page.s"
+	@echo "... src/teaching/template_recognizer.o"
+	@echo "... src/teaching/template_recognizer.i"
+	@echo "... src/teaching/template_recognizer.s"
 	@echo "... tests/camera_manager_tests.o"
 	@echo "... tests/camera_manager_tests.i"
 	@echo "... tests/camera_manager_tests.s"
@@ -1037,6 +1508,12 @@ help:
 	@echo "... tests/industrialvision_ui_tests.o"
 	@echo "... tests/industrialvision_ui_tests.i"
 	@echo "... tests/industrialvision_ui_tests.s"
+	@echo "... tests/teaching_tests.o"
+	@echo "... tests/teaching_tests.i"
+	@echo "... tests/teaching_tests.s"
+	@echo "... tests/teaching_ui_tests.o"
+	@echo "... tests/teaching_ui_tests.i"
+	@echo "... tests/teaching_ui_tests.s"
 .PHONY : help
 
 

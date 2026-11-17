@@ -125,6 +125,8 @@ industrialvision_camera_tests: /usr/lib/aarch64-linux-gnu/libGLX.so
 industrialvision_camera_tests: /usr/lib/aarch64-linux-gnu/libOpenGL.so
 industrialvision_camera_tests: /usr/lib/aarch64-linux-gnu/libcamera.so
 industrialvision_camera_tests: /usr/lib/aarch64-linux-gnu/libcamera-base.so
+industrialvision_camera_tests: /usr/lib/aarch64-linux-gnu/libopencv_videoio.so.4.10.0
+industrialvision_camera_tests: /usr/lib/aarch64-linux-gnu/libopencv_imgcodecs.so.4.10.0
 industrialvision_camera_tests: /usr/lib/aarch64-linux-gnu/libopencv_imgproc.so.4.10.0
 industrialvision_camera_tests: /usr/lib/aarch64-linux-gnu/libopencv_core.so.4.10.0
 industrialvision_camera_tests: /usr/lib/aarch64-linux-gnu/libQt6Core.so.6.8.2

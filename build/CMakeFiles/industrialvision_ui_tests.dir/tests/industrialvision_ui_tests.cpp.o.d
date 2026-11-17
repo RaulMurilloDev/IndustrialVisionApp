@@ -441,6 +441,8 @@ CMakeFiles/industrialvision_ui_tests.dir/tests/industrialvision_ui_tests.cpp.o: 
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qpushbutton.h \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QDoubleSpinBox \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qspinbox.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QDial \
+ /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qdial.h \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QFileDialog \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qfiledialog.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qdir.h \

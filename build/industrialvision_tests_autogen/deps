@@ -41,6 +41,14 @@ industrialvision_tests_autogen/timestamp: \
 	/usr/lib/aarch64-linux-gnu/cmake/Qt6/QtPublicTestHelpers.cmake \
 	/usr/lib/aarch64-linux-gnu/cmake/Qt6/QtPublicToolHelpers.cmake \
 	/usr/lib/aarch64-linux-gnu/cmake/Qt6/QtPublicWalkLibsHelpers.cmake \
+	/usr/lib/aarch64-linux-gnu/cmake/Qt6Concurrent/Qt6ConcurrentAdditionalTargetInfo.cmake \
+	/usr/lib/aarch64-linux-gnu/cmake/Qt6Concurrent/Qt6ConcurrentConfig.cmake \
+	/usr/lib/aarch64-linux-gnu/cmake/Qt6Concurrent/Qt6ConcurrentConfigVersion.cmake \
+	/usr/lib/aarch64-linux-gnu/cmake/Qt6Concurrent/Qt6ConcurrentConfigVersionImpl.cmake \
+	/usr/lib/aarch64-linux-gnu/cmake/Qt6Concurrent/Qt6ConcurrentDependencies.cmake \
+	/usr/lib/aarch64-linux-gnu/cmake/Qt6Concurrent/Qt6ConcurrentTargets-none.cmake \
+	/usr/lib/aarch64-linux-gnu/cmake/Qt6Concurrent/Qt6ConcurrentTargets.cmake \
+	/usr/lib/aarch64-linux-gnu/cmake/Qt6Concurrent/Qt6ConcurrentVersionlessAliasTargets.cmake \
 	/usr/lib/aarch64-linux-gnu/cmake/Qt6Core/Qt6CoreAdditionalTargetInfo.cmake \
 	/usr/lib/aarch64-linux-gnu/cmake/Qt6Core/Qt6CoreConfig.cmake \
 	/usr/lib/aarch64-linux-gnu/cmake/Qt6Core/Qt6CoreConfigExtras.cmake \

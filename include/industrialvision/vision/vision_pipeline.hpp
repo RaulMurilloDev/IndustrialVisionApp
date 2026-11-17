@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
@@ -51,6 +53,18 @@ struct NamedRegion {
     }
 };
 
+struct LandmarkTemplate {
+    std::string name;
+    double relative_x = 0.5;
+    double relative_y = 0.5;
+    int reference_object_width = 0;
+    int reference_object_height = 0;
+    int patch_width = 0;
+    int patch_height = 0;
+    std::vector<std::uint8_t> grayscale_patch;
+    double minimum_match_score = 0.65;
+};
+
 struct ObjectProfile {
     std::string name;
     bool use_pipeline_mask = false;
@@ -69,6 +83,7 @@ struct ObjectProfile {
     double max_circularity = 1.0;
     double max_contour_area = 100000000.0;
     double min_confidence = 0.0;
+    std::vector<LandmarkTemplate> landmarks;
 };
 
 struct PipelineConfig {
@@ -85,6 +100,18 @@ struct PipelineConfig {
     int morphology_kernel = 3;
     double min_contour_area = 10.0;
     int max_objects = 0;
+    bool background_sampled = false;
+    double background_lab_l = 0.0;
+    double background_lab_a = 0.0;
+    double background_lab_b = 0.0;
+    int background_tolerance = 24;
+    int box_color_red = 60;
+    int box_color_green = 220;
+    int box_color_blue = 120;
+    int box_fill_opacity = 0;
+    double units_per_pixel = 0.0;
+    std::string measurement_unit;
+    int calibration_reference_width = 0;
     bool invert = false;
     std::vector<ROI> rois;
     std::vector<ObjectProfile> object_profiles;
@@ -108,12 +135,21 @@ struct NamedDetection {
     Blob blob;
 };
 
+struct NamedLandmarkDetection {
+    std::string profile_name;
+    std::string landmark_name;
+    std::size_t object_index = 0;
+    cv::Point2f position;
+    double match_score = 0.0;
+};
+
 struct VisionPipelineResult {
     std::string algorithm;
     cv::Mat mask;
     cv::Mat overlay;
     std::vector<Blob> blobs;
     std::vector<NamedDetection> named_detections;
+    std::vector<NamedLandmarkDetection> named_landmarks;
     std::unordered_map<std::string, double> measurements;
     bool passed = false;
     double processing_time_ms = 0.0;
@@ -160,8 +196,31 @@ public:
             (config.morphology_kernel % 2) == 0 ||
             config.canny_low < 0 || config.canny_high <= config.canny_low ||
             !std::isfinite(config.min_contour_area) || config.min_contour_area < 0.0 ||
-            config.max_objects < 0) {
+            config.max_objects < 0 || config.box_color_red < 0 || config.box_color_red > 255 ||
+            config.box_color_green < 0 || config.box_color_green > 255 ||
+            config.box_color_blue < 0 || config.box_color_blue > 255 ||
+            config.box_fill_opacity < 0 || config.box_fill_opacity > 100) {
             result.diagnostic = "invalid_pipeline_parameters";
+            return result;
+        }
+        if (config.algorithm == "background_color_segmentation" &&
+            (!config.background_sampled ||
+             !std::isfinite(config.background_lab_l) ||
+             !std::isfinite(config.background_lab_a) ||
+             !std::isfinite(config.background_lab_b) ||
+             config.background_lab_l < 0.0 || config.background_lab_l > 255.0 ||
+             config.background_lab_a < 0.0 || config.background_lab_a > 255.0 ||
+             config.background_lab_b < 0.0 || config.background_lab_b > 255.0 ||
+             config.background_tolerance < 1 || config.background_tolerance > 128)) {
+            result.diagnostic = config.background_sampled
+                                    ? "invalid_background_sample"
+                                    : "background_sample_required";
+            return result;
+        }
+        if (!std::isfinite(config.units_per_pixel) || config.units_per_pixel < 0.0 ||
+            (config.units_per_pixel > 0.0 &&
+             (config.measurement_unit.empty() || config.calibration_reference_width <= 0))) {
+            result.diagnostic = "invalid_measurement_calibration";
             return result;
         }
 
@@ -182,6 +241,21 @@ public:
 
         if (config.algorithm == "hsv_color_segmentation") {
             makeHsvMask(bgr, config, result.mask);
+        } else if (config.algorithm == "background_color_segmentation") {
+            cv::Mat lab;
+            cv::cvtColor(bgr, lab, cv::COLOR_BGR2Lab);
+            const cv::Mat sampled_background(
+                lab.size(), CV_8UC3,
+                cv::Scalar(std::lround(config.background_lab_l),
+                           std::lround(config.background_lab_a),
+                           std::lround(config.background_lab_b)));
+            cv::Mat difference;
+            cv::absdiff(lab, sampled_background, difference);
+            cv::inRange(difference, cv::Scalar(0, 0, 0),
+                        cv::Scalar(config.background_tolerance,
+                                   config.background_tolerance,
+                                   config.background_tolerance), result.mask);
+            cv::bitwise_not(result.mask, result.mask);
         } else if (config.algorithm == "binary_threshold") {
             cv::threshold(gray, result.mask, config.threshold, 255, cv::THRESH_BINARY);
         } else if (config.algorithm == "canny_edge_detection") {
@@ -250,6 +324,8 @@ public:
             edge_pixels = cv::countNonZero(result.mask);
         }
 
+        const cv::Scalar box_color(config.box_color_blue, config.box_color_green,
+                                   config.box_color_red);
         for (const auto& contour : contours) {
             const double area = cv::contourArea(contour);
             if (area < config.min_contour_area) {
@@ -268,10 +344,10 @@ public:
             mean_circularity += result.blobs.back().circularity;
             mean_center_x += bounds.x + bounds.width / 2.0;
             mean_center_y += bounds.y + bounds.height / 2.0;
-            cv::rectangle(result.overlay, bounds, cv::Scalar(60, 220, 120), 2);
+            drawConfiguredBox(result.overlay, bounds, box_color, config.box_fill_opacity);
             cv::putText(result.overlay, std::to_string(result.blobs.size()),
                         cv::Point(bounds.x, std::max(14, bounds.y - 5)),
-                        cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(60, 220, 120), 1);
+                        cv::FONT_HERSHEY_SIMPLEX, 0.5, box_color, 1);
         }
 
         const double count = static_cast<double>(result.blobs.size());
@@ -317,6 +393,28 @@ public:
                 profile.min_confidence > 100.0) {
                 result.diagnostic = "invalid_object_profile";
                 return result;
+            }
+            std::unordered_map<std::string, bool> landmark_names;
+            if (profile.landmarks.size() > 32) {
+                result.diagnostic = "too_many_landmarks";
+                return result;
+            }
+            for (const auto& landmark : profile.landmarks) {
+                if (landmark.name.empty() || landmark.name.find('|') != std::string::npos ||
+                    !landmark_names.emplace(landmark.name, true).second ||
+                    !std::isfinite(landmark.relative_x) || !std::isfinite(landmark.relative_y) ||
+                    landmark.relative_x < 0.0 || landmark.relative_x > 1.0 ||
+                    landmark.relative_y < 0.0 || landmark.relative_y > 1.0 ||
+                    landmark.reference_object_width <= 0 || landmark.reference_object_height <= 0 ||
+                    landmark.patch_width < 3 || landmark.patch_width > 128 ||
+                    landmark.patch_height < 3 || landmark.patch_height > 128 ||
+                    landmark.grayscale_patch.size() !=
+                        static_cast<std::size_t>(landmark.patch_width) * landmark.patch_height ||
+                    !std::isfinite(landmark.minimum_match_score) ||
+                    landmark.minimum_match_score < -1.0 || landmark.minimum_match_score > 1.0) {
+                    result.diagnostic = "invalid_landmark_template";
+                    return result;
+                }
             }
             cv::Mat profile_mask;
             if (profile.use_pipeline_mask) {
@@ -390,10 +488,25 @@ public:
                     }
                 }
                 result.named_detections.push_back({profile.name, blob});
+                const std::size_t object_index = static_cast<std::size_t>(profile_count);
+                for (const auto& landmark : profile.landmarks) {
+                    const auto match = locateLandmark(gray, bounds, landmark);
+                    if (!match.has_value() || match->second < landmark.minimum_match_score) {
+                        continue;
+                    }
+                    result.named_landmarks.push_back(
+                        {profile.name, landmark.name, object_index, match->first, match->second});
+                    cv::drawMarker(result.overlay, match->first, cv::Scalar(0, 255, 255),
+                                   cv::MARKER_CROSS, 13, 2);
+                    cv::putText(result.overlay, landmark.name,
+                                cv::Point(static_cast<int>(match->first.x) + 6,
+                                          static_cast<int>(match->first.y) - 6),
+                                cv::FONT_HERSHEY_SIMPLEX, 0.45, cv::Scalar(0, 255, 255), 1);
+                }
                 ++profile_count;
                 profile_total_area += area;
                 profile_largest_area = std::max(profile_largest_area, area);
-                cv::rectangle(result.overlay, bounds, cv::Scalar(255, 80, 220), 2);
+                drawConfiguredBox(result.overlay, bounds, box_color, config.box_fill_opacity);
                 const std::string label = profile.use_pipeline_mask
                                               ? profile.name
                                               : profile.name + " [score " +
@@ -401,7 +514,7 @@ public:
                                                         std::lround(blob.confidence))) + "]";
                 cv::putText(result.overlay, label,
                             cv::Point(bounds.x, std::min(image.rows - 4, bounds.y + bounds.height + 16)),
-                            cv::FONT_HERSHEY_SIMPLEX, 0.55, cv::Scalar(255, 80, 220), 2);
+                            cv::FONT_HERSHEY_SIMPLEX, 0.55, box_color, 2);
             }
             const std::string prefix = "object|" + profile.name + "|";
             result.measurements[prefix + "count"] = profile_count;
@@ -426,6 +539,63 @@ public:
             result.measurements[prefix + "corners"] = profile_count > 0 ? mean_corners / profile_count : 0.0;
             result.measurements[prefix + "aspect_ratio"] = profile_count > 0 ? mean_aspect_ratio / profile_count : 0.0;
             result.measurements[prefix + "circularity"] = profile_count > 0 ? mean_circularity / profile_count : 0.0;
+            for (const auto& landmark : profile.landmarks) {
+                double mean_x = 0.0;
+                double mean_y = 0.0;
+                int found = 0;
+                for (const auto& detection : result.named_landmarks) {
+                    if (detection.profile_name == profile.name &&
+                        detection.landmark_name == landmark.name) {
+                        mean_x += detection.position.x;
+                        mean_y += detection.position.y;
+                        ++found;
+                    }
+                }
+                const std::string landmark_prefix = prefix + "landmark|" + landmark.name + "|";
+                result.measurements[landmark_prefix + "found_count"] = found;
+                if (found > 0) {
+                    result.measurements[landmark_prefix + "mean_x_px"] = mean_x / found;
+                    result.measurements[landmark_prefix + "mean_y_px"] = mean_y / found;
+                }
+            }
+            for (std::size_t a = 0; a < profile.landmarks.size(); ++a) {
+                for (std::size_t b = a + 1; b < profile.landmarks.size(); ++b) {
+                    const auto& first = profile.landmarks[a];
+                    const auto& second = profile.landmarks[b];
+                    double total_distance_px = 0.0;
+                    int pair_count = 0;
+                    for (const auto& first_detection : result.named_landmarks) {
+                        if (first_detection.profile_name != profile.name ||
+                            first_detection.landmark_name != first.name) {
+                            continue;
+                        }
+                        const auto second_detection = std::find_if(
+                            result.named_landmarks.begin(), result.named_landmarks.end(),
+                            [&](const NamedLandmarkDetection& detection) {
+                                return detection.profile_name == profile.name &&
+                                       detection.landmark_name == second.name &&
+                                       detection.object_index == first_detection.object_index;
+                            });
+                        if (second_detection != result.named_landmarks.end()) {
+                            total_distance_px += cv::norm(first_detection.position -
+                                                          second_detection->position);
+                            ++pair_count;
+                        }
+                    }
+                    const std::string distance_prefix = prefix + "distance|" + first.name + "|" +
+                                                        second.name + "|";
+                    result.measurements[distance_prefix + "found_count"] = pair_count;
+                    if (pair_count > 0) {
+                        const double mean_distance = total_distance_px / pair_count;
+                        result.measurements[distance_prefix + "px"] = mean_distance;
+                        if (config.units_per_pixel > 0.0) {
+                            result.measurements[distance_prefix + config.measurement_unit] =
+                                mean_distance * config.units_per_pixel *
+                                config.calibration_reference_width / image.cols;
+                        }
+                    }
+                }
+            }
 
             for (const auto& region : config.named_regions) {
                 const ROI region_bounds = region.boundsForImage(image.cols, image.rows);
@@ -483,6 +653,66 @@ public:
     }
 
 private:
+    static void drawConfiguredBox(cv::Mat& image, const cv::Rect& bounds,
+                                  const cv::Scalar& color, int fill_opacity) {
+        if (fill_opacity > 0) {
+            cv::Mat region = image(bounds);
+            cv::Mat tint(region.size(), region.type(), color);
+            cv::addWeighted(tint, fill_opacity / 100.0,
+                            region, 1.0 - fill_opacity / 100.0, 0.0, region);
+        }
+        cv::rectangle(image, bounds, color, 2);
+    }
+
+    static std::optional<std::pair<cv::Point2f, double>> locateLandmark(
+        const cv::Mat& gray, const cv::Rect& object_bounds, const LandmarkTemplate& landmark) {
+        const double scale_x = static_cast<double>(object_bounds.width) /
+                               landmark.reference_object_width;
+        const double scale_y = static_cast<double>(object_bounds.height) /
+                               landmark.reference_object_height;
+        const int template_width = std::max(3, static_cast<int>(std::lround(landmark.patch_width * scale_x)));
+        const int template_height = std::max(3, static_cast<int>(std::lround(landmark.patch_height * scale_y)));
+        if (template_width >= object_bounds.width || template_height >= object_bounds.height) {
+            return std::nullopt;
+        }
+
+        cv::Mat patch(landmark.patch_height, landmark.patch_width, CV_8UC1);
+        std::copy(landmark.grayscale_patch.begin(), landmark.grayscale_patch.end(),
+                  patch.ptr<std::uint8_t>());
+        cv::Mat scaled_patch;
+        cv::resize(patch, scaled_patch, cv::Size(template_width, template_height),
+                   0.0, 0.0, cv::INTER_LINEAR);
+        const int expected_x = object_bounds.x +
+            static_cast<int>(std::lround(landmark.relative_x * object_bounds.width));
+        const int expected_y = object_bounds.y +
+            static_cast<int>(std::lround(landmark.relative_y * object_bounds.height));
+        const int search_radius_x = std::max(4, object_bounds.width / 5);
+        const int search_radius_y = std::max(4, object_bounds.height / 5);
+        const cv::Rect image_bounds(0, 0, gray.cols, gray.rows);
+        const cv::Rect search_bounds(expected_x - search_radius_x - template_width / 2,
+                                     expected_y - search_radius_y - template_height / 2,
+                                     search_radius_x * 2 + template_width,
+                                     search_radius_y * 2 + template_height);
+        const cv::Rect clipped_search = search_bounds & object_bounds & image_bounds;
+        if (clipped_search.width < template_width || clipped_search.height < template_height) {
+            return std::nullopt;
+        }
+        cv::Mat scores;
+        cv::matchTemplate(gray(clipped_search), scaled_patch, scores, cv::TM_CCOEFF_NORMED);
+        double maximum_score = -1.0;
+        cv::Point maximum_location;
+        cv::minMaxLoc(scores, nullptr, &maximum_score, nullptr, &maximum_location);
+        if (!std::isfinite(maximum_score)) {
+            return std::nullopt;
+        }
+        return std::make_pair(
+            cv::Point2f(static_cast<float>(clipped_search.x + maximum_location.x +
+                                           template_width / 2.0),
+                        static_cast<float>(clipped_search.y + maximum_location.y +
+                                           template_height / 2.0)),
+            maximum_score);
+    }
+
     static double rangeConfidence(double value, int minimum, int maximum) {
         if (minimum == maximum) {
             return std::abs(value - minimum) < 0.5 ? 100.0 : 0.0;

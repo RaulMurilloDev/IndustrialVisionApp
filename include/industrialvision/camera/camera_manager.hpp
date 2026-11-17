@@ -12,6 +12,11 @@
 
 namespace industrialvision::camera {
 
+struct CameraDevice {
+    std::string id;
+    std::string display_name;
+};
+
 class CameraManager final : public QObject {
     Q_OBJECT
 
@@ -19,7 +24,7 @@ public:
     explicit CameraManager(QObject* parent = nullptr);
     ~CameraManager() override;
 
-    std::vector<std::string> enumerate(QString* error_message = nullptr) const;
+    std::vector<CameraDevice> enumerate(QString* error_message = nullptr) const;
     bool selectCamera(const std::string& camera_id);
     const std::string& selectedCamera() const;
     bool configure(const CameraSettings& settings);

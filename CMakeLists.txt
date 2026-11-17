@@ -8,8 +8,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_AUTOMOC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Network)
-find_package(OpenCV REQUIRED COMPONENTS core imgproc)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Network Concurrent)
+find_package(OpenCV REQUIRED COMPONENTS core imgproc imgcodecs videoio)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(LIBCAMERA REQUIRED IMPORTED_TARGET libcamera)
 find_path(SQLITE3_INCLUDE_DIR sqlite3.h)
@@ -41,6 +41,24 @@ target_include_directories(industrialvision_camera PUBLIC ${OpenCV_INCLUDE_DIRS}
 target_compile_features(industrialvision_camera PRIVATE cxx_std_20)
 set_source_files_properties(src/camera_manager.cpp PROPERTIES COMPILE_DEFINITIONS QT_NO_KEYWORDS)
 
+add_library(industrialvision_teaching STATIC
+    src/teaching/roi_geometry.cpp
+    src/teaching/template_recognizer.cpp
+    src/teaching/object_recognizer.cpp
+    src/teaching/state_recognizer.cpp
+    src/teaching/object_reference.cpp
+    src/teaching/reference_store.cpp
+    src/teaching/image_selection_canvas.cpp
+    src/teaching/teaching_page.cpp
+    include/industrialvision/ui/image_selection_canvas.hpp
+    include/industrialvision/ui/teaching_page.hpp
+)
+target_include_directories(industrialvision_teaching PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${OpenCV_INCLUDE_DIRS}
+)
+target_link_libraries(industrialvision_teaching PUBLIC Qt6::Widgets Qt6::Concurrent ${OpenCV_LIBS})
+
 add_executable(industrialvision_app
     src/main.cpp
     src/main_window.cpp
@@ -49,7 +67,7 @@ add_executable(industrialvision_app
 target_include_directories(industrialvision_app PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
-target_link_libraries(industrialvision_app PRIVATE industrialvision industrialvision_camera)
+target_link_libraries(industrialvision_app PRIVATE industrialvision industrialvision_camera industrialvision_teaching)
 
 if(BUILD_TESTING)
     find_package(Qt6 REQUIRED COMPONENTS Test)
@@ -63,9 +81,19 @@ if(BUILD_TESTING)
         src/main_window.cpp
         include/industrialvision/ui/main_window.hpp
     )
-    target_link_libraries(industrialvision_ui_tests PRIVATE industrialvision industrialvision_camera Qt6::Test)
+    target_link_libraries(industrialvision_ui_tests PRIVATE industrialvision industrialvision_camera industrialvision_teaching Qt6::Test)
     add_test(NAME industrialvision_ui_tests COMMAND industrialvision_ui_tests)
     set_tests_properties(industrialvision_ui_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    add_executable(industrialvision_teaching_tests tests/teaching_tests.cpp)
+    target_link_libraries(industrialvision_teaching_tests PRIVATE industrialvision_teaching Qt6::Test)
+    add_test(NAME industrialvision_teaching_tests COMMAND industrialvision_teaching_tests)
+    set_tests_properties(industrialvision_teaching_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    add_executable(industrialvision_teaching_ui_tests tests/teaching_ui_tests.cpp)
+    target_link_libraries(industrialvision_teaching_ui_tests PRIVATE industrialvision_teaching Qt6::Test)
+    add_test(NAME industrialvision_teaching_ui_tests COMMAND industrialvision_teaching_ui_tests)
+    set_tests_properties(industrialvision_teaching_ui_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
     add_executable(industrialvision_camera_tests
         tests/camera_manager_tests.cpp

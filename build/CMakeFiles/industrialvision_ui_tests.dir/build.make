@@ -135,17 +135,21 @@ industrialvision_ui_tests: CMakeFiles/industrialvision_ui_tests.dir/src/main_win
 industrialvision_ui_tests: CMakeFiles/industrialvision_ui_tests.dir/build.make
 industrialvision_ui_tests: CMakeFiles/industrialvision_ui_tests.dir/compiler_depend.ts
 industrialvision_ui_tests: libindustrialvision_camera.a
+industrialvision_ui_tests: libindustrialvision_teaching.a
 industrialvision_ui_tests: /usr/lib/aarch64-linux-gnu/libQt6Test.so.6.8.2
 industrialvision_ui_tests: /usr/lib/aarch64-linux-gnu/libsqlite3.so
-industrialvision_ui_tests: /usr/lib/aarch64-linux-gnu/libQt6Widgets.so.6.8.2
 industrialvision_ui_tests: /usr/lib/aarch64-linux-gnu/libQt6Network.so.6.8.2
-industrialvision_ui_tests: /usr/lib/aarch64-linux-gnu/libopencv_imgproc.so.4.10.0
-industrialvision_ui_tests: /usr/lib/aarch64-linux-gnu/libopencv_core.so.4.10.0
+industrialvision_ui_tests: /usr/lib/aarch64-linux-gnu/libcamera.so
+industrialvision_ui_tests: /usr/lib/aarch64-linux-gnu/libcamera-base.so
+industrialvision_ui_tests: /usr/lib/aarch64-linux-gnu/libQt6Widgets.so.6.8.2
 industrialvision_ui_tests: /usr/lib/aarch64-linux-gnu/libQt6Gui.so.6.8.2
 industrialvision_ui_tests: /usr/lib/aarch64-linux-gnu/libGLX.so
 industrialvision_ui_tests: /usr/lib/aarch64-linux-gnu/libOpenGL.so
-industrialvision_ui_tests: /usr/lib/aarch64-linux-gnu/libcamera.so
-industrialvision_ui_tests: /usr/lib/aarch64-linux-gnu/libcamera-base.so
+industrialvision_ui_tests: /usr/lib/aarch64-linux-gnu/libopencv_videoio.so.4.10.0
+industrialvision_ui_tests: /usr/lib/aarch64-linux-gnu/libopencv_imgcodecs.so.4.10.0
+industrialvision_ui_tests: /usr/lib/aarch64-linux-gnu/libopencv_imgproc.so.4.10.0
+industrialvision_ui_tests: /usr/lib/aarch64-linux-gnu/libopencv_core.so.4.10.0
+industrialvision_ui_tests: /usr/lib/aarch64-linux-gnu/libQt6Concurrent.so.6.8.2
 industrialvision_ui_tests: /usr/lib/aarch64-linux-gnu/libQt6Core.so.6.8.2
 industrialvision_ui_tests: CMakeFiles/industrialvision_ui_tests.dir/link.txt
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/demo/Desktop/OpenVisionInspector/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Linking CXX executable industrialvision_ui_tests"
