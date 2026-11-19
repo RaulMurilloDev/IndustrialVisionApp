@@ -3,12 +3,17 @@
  mmc:Q_OBJECT
  mid:teaching_tests.moc
  mdp:/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_tests_autogen/moc_predefs.h
+ mdp:/home/demo/Desktop/OpenVisionInspector/include/industrialvision/camera/camera_settings.hpp
+ mdp:/home/demo/Desktop/OpenVisionInspector/include/industrialvision/inspection/inspection_rule.hpp
+ mdp:/home/demo/Desktop/OpenVisionInspector/include/industrialvision/inspection/recipe_evaluator.hpp
+ mdp:/home/demo/Desktop/OpenVisionInspector/include/industrialvision/inspection/recipe_manager.hpp
  mdp:/home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/object_recognizer.hpp
  mdp:/home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/object_reference.hpp
  mdp:/home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/reference_store.hpp
  mdp:/home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/roi_geometry.hpp
  mdp:/home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/state_recognizer.hpp
  mdp:/home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/template_recognizer.hpp
+ mdp:/home/demo/Desktop/OpenVisionInspector/include/industrialvision/vision/vision_pipeline.hpp
  mdp:/home/demo/Desktop/OpenVisionInspector/tests/teaching_test_support.hpp
  mdp:/home/demo/Desktop/OpenVisionInspector/tests/teaching_tests.cpp
  mdp:/usr/include/aarch64-linux-gnu/bits/atomic_wide_counter.h
@@ -93,6 +98,7 @@
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QByteArray
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QDebug
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QDir
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QDirIterator
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QEvent
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QFile
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QJsonArray
@@ -110,6 +116,7 @@
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QString
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QStringList
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QTemporaryDir
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QTextStream
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/q20functional.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/q20iterator.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/q20memory.h
@@ -157,6 +164,7 @@
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/qdeadlinetimer.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/qdebug.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/qdir.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/qdiriterator.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/qdirlisting.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/qelapsedtimer.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/qendian.h
@@ -446,6 +454,7 @@
  mdp:/usr/include/c++/14/bits/unique_lock.h
  mdp:/usr/include/c++/14/bits/unique_ptr.h
  mdp:/usr/include/c++/14/bits/unordered_map.h
+ mdp:/usr/include/c++/14/bits/unordered_set.h
  mdp:/usr/include/c++/14/bits/uses_allocator.h
  mdp:/usr/include/c++/14/bits/uses_allocator_args.h
  mdp:/usr/include/c++/14/bits/utility.h
@@ -455,6 +464,7 @@
  mdp:/usr/include/c++/14/cctype
  mdp:/usr/include/c++/14/cerrno
  mdp:/usr/include/c++/14/cfloat
+ mdp:/usr/include/c++/14/charconv
  mdp:/usr/include/c++/14/chrono
  mdp:/usr/include/c++/14/climits
  mdp:/usr/include/c++/14/clocale
@@ -523,6 +533,7 @@
  mdp:/usr/include/c++/14/type_traits
  mdp:/usr/include/c++/14/typeinfo
  mdp:/usr/include/c++/14/unordered_map
+ mdp:/usr/include/c++/14/unordered_set
  mdp:/usr/include/c++/14/utility
  mdp:/usr/include/c++/14/variant
  mdp:/usr/include/c++/14/vector

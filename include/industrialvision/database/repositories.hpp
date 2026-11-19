@@ -411,6 +411,49 @@ public:
         return true;
     }
 
+    // Permanently removes the recipe and every stored recipe version. Inspection history is
+    // retained because it may be needed for auditability and is not the active recipe definition.
+    bool deleteRecipe(const std::string& recipe_id) {
+        if (!database_.open() || !database_.execute("BEGIN IMMEDIATE")) {
+            return false;
+        }
+        sqlite3_stmt* statement = nullptr;
+        if (!prepare("DELETE FROM recipe_versions WHERE recipe_id = ?", &statement) ||
+            !bindText(statement, 1, recipe_id) ||
+            sqlite3_step(statement) != SQLITE_DONE) {
+            if (statement != nullptr) {
+                database_.recordError(sqlite3_errmsg(database_.handle()));
+                sqlite3_finalize(statement);
+            }
+            sqlite3_exec(database_.handle(), "ROLLBACK", nullptr, nullptr, nullptr);
+            return false;
+        }
+        sqlite3_finalize(statement);
+        statement = nullptr;
+        if (!prepare("DELETE FROM recipes WHERE recipe_id = ?", &statement) ||
+            !bindText(statement, 1, recipe_id) ||
+            sqlite3_step(statement) != SQLITE_DONE) {
+            if (statement != nullptr) {
+                database_.recordError(sqlite3_errmsg(database_.handle()));
+                sqlite3_finalize(statement);
+            }
+            sqlite3_exec(database_.handle(), "ROLLBACK", nullptr, nullptr, nullptr);
+            return false;
+        }
+        const int changed = sqlite3_changes(database_.handle());
+        sqlite3_finalize(statement);
+        if (changed == 0) {
+            database_.recordError("Recipe does not exist");
+            sqlite3_exec(database_.handle(), "ROLLBACK", nullptr, nullptr, nullptr);
+            return false;
+        }
+        if (!database_.execute("COMMIT")) {
+            sqlite3_exec(database_.handle(), "ROLLBACK", nullptr, nullptr, nullptr);
+            return false;
+        }
+        return true;
+    }
+
 private:
     bool prepare(const char* sql, sqlite3_stmt** statement) const {
         if (sqlite3_prepare_v2(database_.handle(), sql, -1, statement, nullptr) == SQLITE_OK) {

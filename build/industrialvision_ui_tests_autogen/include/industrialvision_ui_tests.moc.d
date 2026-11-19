@@ -5,7 +5,13 @@
   /home/demo/Desktop/OpenVisionInspector/include/industrialvision/database/database_manager.hpp \
   /home/demo/Desktop/OpenVisionInspector/include/industrialvision/database/repositories.hpp \
   /home/demo/Desktop/OpenVisionInspector/include/industrialvision/inspection/inspection_rule.hpp \
+  /home/demo/Desktop/OpenVisionInspector/include/industrialvision/inspection/recipe_evaluator.hpp \
   /home/demo/Desktop/OpenVisionInspector/include/industrialvision/inspection/recipe_manager.hpp \
+  /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/object_reference.hpp \
+  /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/reference_store.hpp \
+  /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/roi_geometry.hpp \
+  /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/template_recognizer.hpp \
+  /home/demo/Desktop/OpenVisionInspector/include/industrialvision/ui/image_selection_canvas.hpp \
   /home/demo/Desktop/OpenVisionInspector/include/industrialvision/ui/main_window.hpp \
   /home/demo/Desktop/OpenVisionInspector/include/industrialvision/vision/vision_pipeline.hpp \
   /usr/include/aarch64-linux-gnu/bits/atomic_wide_counter.h \
@@ -102,11 +108,15 @@
   /usr/include/aarch64-linux-gnu/qt6/QtCore/QMetaType \
   /usr/include/aarch64-linux-gnu/qt6/QtCore/QObject \
   /usr/include/aarch64-linux-gnu/qt6/QtCore/QPoint \
+  /usr/include/aarch64-linux-gnu/qt6/QtCore/QPointF \
   /usr/include/aarch64-linux-gnu/qt6/QtCore/QRect \
+  /usr/include/aarch64-linux-gnu/qt6/QtCore/QRectF \
   /usr/include/aarch64-linux-gnu/qt6/QtCore/QSharedDataPointer \
   /usr/include/aarch64-linux-gnu/qt6/QtCore/QSize \
   /usr/include/aarch64-linux-gnu/qt6/QtCore/QSizeF \
+  /usr/include/aarch64-linux-gnu/qt6/QtCore/QStandardPaths \
   /usr/include/aarch64-linux-gnu/qt6/QtCore/QString \
+  /usr/include/aarch64-linux-gnu/qt6/QtCore/QStringList \
   /usr/include/aarch64-linux-gnu/qt6/QtCore/QTemporaryDir \
   /usr/include/aarch64-linux-gnu/qt6/QtCore/QTimer \
   /usr/include/aarch64-linux-gnu/qt6/QtCore/QUrl \
@@ -225,6 +235,7 @@
   /usr/include/aarch64-linux-gnu/qt6/QtCore/qsharedpointer_impl.h \
   /usr/include/aarch64-linux-gnu/qt6/QtCore/qsize.h \
   /usr/include/aarch64-linux-gnu/qt6/QtCore/qspan.h \
+  /usr/include/aarch64-linux-gnu/qt6/QtCore/qstandardpaths.h \
   /usr/include/aarch64-linux-gnu/qt6/QtCore/qstring.h \
   /usr/include/aarch64-linux-gnu/qt6/QtCore/qstringalgorithms.h \
   /usr/include/aarch64-linux-gnu/qt6/QtCore/qstringbuilder.h \
@@ -273,6 +284,7 @@
   /usr/include/aarch64-linux-gnu/qt6/QtCore/qxpfunctional.h \
   /usr/include/aarch64-linux-gnu/qt6/QtCore/qxptype_traits.h \
   /usr/include/aarch64-linux-gnu/qt6/QtCore/qyieldcpu.h \
+  /usr/include/aarch64-linux-gnu/qt6/QtGui/QColor \
   /usr/include/aarch64-linux-gnu/qt6/QtGui/QImage \
   /usr/include/aarch64-linux-gnu/qt6/QtGui/QPainter \
   /usr/include/aarch64-linux-gnu/qt6/QtGui/QPixmap \
@@ -389,6 +401,7 @@
   /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QSpinBox \
   /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QTabWidget \
   /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QTableWidget \
+  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QWidget \
   /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qabstractbutton.h \
   /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qabstractitemdelegate.h \
   /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qabstractitemview.h \

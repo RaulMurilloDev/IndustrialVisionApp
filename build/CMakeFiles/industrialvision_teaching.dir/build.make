@@ -148,10 +148,24 @@ CMakeFiles/industrialvision_teaching.dir/src/teaching/state_recognizer.cpp.s: cm
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/industrialvision_teaching.dir/src/teaching/state_recognizer.cpp.s"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/demo/Desktop/OpenVisionInspector/src/teaching/state_recognizer.cpp -o CMakeFiles/industrialvision_teaching.dir/src/teaching/state_recognizer.cpp.s
 
+CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.o: CMakeFiles/industrialvision_teaching.dir/flags.make
+CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.o: /home/demo/Desktop/OpenVisionInspector/src/inspection/recipe_evaluator.cpp
+CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.o: CMakeFiles/industrialvision_teaching.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/demo/Desktop/OpenVisionInspector/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_7) "Building CXX object CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.o -MF CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.o.d -o CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.o -c /home/demo/Desktop/OpenVisionInspector/src/inspection/recipe_evaluator.cpp
+
+CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/demo/Desktop/OpenVisionInspector/src/inspection/recipe_evaluator.cpp > CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.i
+
+CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/demo/Desktop/OpenVisionInspector/src/inspection/recipe_evaluator.cpp -o CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.s
+
 CMakeFiles/industrialvision_teaching.dir/src/teaching/object_reference.cpp.o: CMakeFiles/industrialvision_teaching.dir/flags.make
 CMakeFiles/industrialvision_teaching.dir/src/teaching/object_reference.cpp.o: /home/demo/Desktop/OpenVisionInspector/src/teaching/object_reference.cpp
 CMakeFiles/industrialvision_teaching.dir/src/teaching/object_reference.cpp.o: CMakeFiles/industrialvision_teaching.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/demo/Desktop/OpenVisionInspector/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_7) "Building CXX object CMakeFiles/industrialvision_teaching.dir/src/teaching/object_reference.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/demo/Desktop/OpenVisionInspector/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_8) "Building CXX object CMakeFiles/industrialvision_teaching.dir/src/teaching/object_reference.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/industrialvision_teaching.dir/src/teaching/object_reference.cpp.o -MF CMakeFiles/industrialvision_teaching.dir/src/teaching/object_reference.cpp.o.d -o CMakeFiles/industrialvision_teaching.dir/src/teaching/object_reference.cpp.o -c /home/demo/Desktop/OpenVisionInspector/src/teaching/object_reference.cpp
 
 CMakeFiles/industrialvision_teaching.dir/src/teaching/object_reference.cpp.i: cmake_force
@@ -165,7 +179,7 @@ CMakeFiles/industrialvision_teaching.dir/src/teaching/object_reference.cpp.s: cm
 CMakeFiles/industrialvision_teaching.dir/src/teaching/reference_store.cpp.o: CMakeFiles/industrialvision_teaching.dir/flags.make
 CMakeFiles/industrialvision_teaching.dir/src/teaching/reference_store.cpp.o: /home/demo/Desktop/OpenVisionInspector/src/teaching/reference_store.cpp
 CMakeFiles/industrialvision_teaching.dir/src/teaching/reference_store.cpp.o: CMakeFiles/industrialvision_teaching.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/demo/Desktop/OpenVisionInspector/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_8) "Building CXX object CMakeFiles/industrialvision_teaching.dir/src/teaching/reference_store.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/demo/Desktop/OpenVisionInspector/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_9) "Building CXX object CMakeFiles/industrialvision_teaching.dir/src/teaching/reference_store.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/industrialvision_teaching.dir/src/teaching/reference_store.cpp.o -MF CMakeFiles/industrialvision_teaching.dir/src/teaching/reference_store.cpp.o.d -o CMakeFiles/industrialvision_teaching.dir/src/teaching/reference_store.cpp.o -c /home/demo/Desktop/OpenVisionInspector/src/teaching/reference_store.cpp
 
 CMakeFiles/industrialvision_teaching.dir/src/teaching/reference_store.cpp.i: cmake_force
@@ -179,7 +193,7 @@ CMakeFiles/industrialvision_teaching.dir/src/teaching/reference_store.cpp.s: cma
 CMakeFiles/industrialvision_teaching.dir/src/teaching/image_selection_canvas.cpp.o: CMakeFiles/industrialvision_teaching.dir/flags.make
 CMakeFiles/industrialvision_teaching.dir/src/teaching/image_selection_canvas.cpp.o: /home/demo/Desktop/OpenVisionInspector/src/teaching/image_selection_canvas.cpp
 CMakeFiles/industrialvision_teaching.dir/src/teaching/image_selection_canvas.cpp.o: CMakeFiles/industrialvision_teaching.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/demo/Desktop/OpenVisionInspector/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_9) "Building CXX object CMakeFiles/industrialvision_teaching.dir/src/teaching/image_selection_canvas.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/demo/Desktop/OpenVisionInspector/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_10) "Building CXX object CMakeFiles/industrialvision_teaching.dir/src/teaching/image_selection_canvas.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/industrialvision_teaching.dir/src/teaching/image_selection_canvas.cpp.o -MF CMakeFiles/industrialvision_teaching.dir/src/teaching/image_selection_canvas.cpp.o.d -o CMakeFiles/industrialvision_teaching.dir/src/teaching/image_selection_canvas.cpp.o -c /home/demo/Desktop/OpenVisionInspector/src/teaching/image_selection_canvas.cpp
 
 CMakeFiles/industrialvision_teaching.dir/src/teaching/image_selection_canvas.cpp.i: cmake_force
@@ -193,7 +207,7 @@ CMakeFiles/industrialvision_teaching.dir/src/teaching/image_selection_canvas.cpp
 CMakeFiles/industrialvision_teaching.dir/src/teaching/teaching_page.cpp.o: CMakeFiles/industrialvision_teaching.dir/flags.make
 CMakeFiles/industrialvision_teaching.dir/src/teaching/teaching_page.cpp.o: /home/demo/Desktop/OpenVisionInspector/src/teaching/teaching_page.cpp
 CMakeFiles/industrialvision_teaching.dir/src/teaching/teaching_page.cpp.o: CMakeFiles/industrialvision_teaching.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/demo/Desktop/OpenVisionInspector/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_10) "Building CXX object CMakeFiles/industrialvision_teaching.dir/src/teaching/teaching_page.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/demo/Desktop/OpenVisionInspector/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_11) "Building CXX object CMakeFiles/industrialvision_teaching.dir/src/teaching/teaching_page.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/industrialvision_teaching.dir/src/teaching/teaching_page.cpp.o -MF CMakeFiles/industrialvision_teaching.dir/src/teaching/teaching_page.cpp.o.d -o CMakeFiles/industrialvision_teaching.dir/src/teaching/teaching_page.cpp.o -c /home/demo/Desktop/OpenVisionInspector/src/teaching/teaching_page.cpp
 
 CMakeFiles/industrialvision_teaching.dir/src/teaching/teaching_page.cpp.i: cmake_force
@@ -211,6 +225,7 @@ industrialvision_teaching_OBJECTS = \
 "CMakeFiles/industrialvision_teaching.dir/src/teaching/template_recognizer.cpp.o" \
 "CMakeFiles/industrialvision_teaching.dir/src/teaching/object_recognizer.cpp.o" \
 "CMakeFiles/industrialvision_teaching.dir/src/teaching/state_recognizer.cpp.o" \
+"CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.o" \
 "CMakeFiles/industrialvision_teaching.dir/src/teaching/object_reference.cpp.o" \
 "CMakeFiles/industrialvision_teaching.dir/src/teaching/reference_store.cpp.o" \
 "CMakeFiles/industrialvision_teaching.dir/src/teaching/image_selection_canvas.cpp.o" \
@@ -224,13 +239,14 @@ libindustrialvision_teaching.a: CMakeFiles/industrialvision_teaching.dir/src/tea
 libindustrialvision_teaching.a: CMakeFiles/industrialvision_teaching.dir/src/teaching/template_recognizer.cpp.o
 libindustrialvision_teaching.a: CMakeFiles/industrialvision_teaching.dir/src/teaching/object_recognizer.cpp.o
 libindustrialvision_teaching.a: CMakeFiles/industrialvision_teaching.dir/src/teaching/state_recognizer.cpp.o
+libindustrialvision_teaching.a: CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.o
 libindustrialvision_teaching.a: CMakeFiles/industrialvision_teaching.dir/src/teaching/object_reference.cpp.o
 libindustrialvision_teaching.a: CMakeFiles/industrialvision_teaching.dir/src/teaching/reference_store.cpp.o
 libindustrialvision_teaching.a: CMakeFiles/industrialvision_teaching.dir/src/teaching/image_selection_canvas.cpp.o
 libindustrialvision_teaching.a: CMakeFiles/industrialvision_teaching.dir/src/teaching/teaching_page.cpp.o
 libindustrialvision_teaching.a: CMakeFiles/industrialvision_teaching.dir/build.make
 libindustrialvision_teaching.a: CMakeFiles/industrialvision_teaching.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/demo/Desktop/OpenVisionInspector/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_11) "Linking CXX static library libindustrialvision_teaching.a"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/demo/Desktop/OpenVisionInspector/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Linking CXX static library libindustrialvision_teaching.a"
 	$(CMAKE_COMMAND) -P CMakeFiles/industrialvision_teaching.dir/cmake_clean_target.cmake
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/industrialvision_teaching.dir/link.txt --verbose=$(VERBOSE)
 

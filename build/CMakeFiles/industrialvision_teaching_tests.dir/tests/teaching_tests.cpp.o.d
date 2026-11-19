@@ -378,6 +378,9 @@ CMakeFiles/industrialvision_teaching_tests.dir/tests/teaching_tests.cpp.o: \
  /usr/include/c++/14/bits/fs_dir.h /usr/include/c++/14/bits/fs_ops.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qfileinfo.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qtimezone.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QDirIterator \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qdiriterator.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qdir.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/QFile \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qfile.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/QJsonArray \
@@ -395,7 +398,6 @@ CMakeFiles/industrialvision_teaching_tests.dir/tests/teaching_tests.cpp.o: \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsonobject.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/QTemporaryDir \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qtemporarydir.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qdir.h \
  /usr/include/aarch64-linux-gnu/qt6/QtTest/QTest \
  /usr/include/aarch64-linux-gnu/qt6/QtTest/qtest.h \
  /usr/include/aarch64-linux-gnu/qt6/QtTest/qttestglobal.h \
@@ -518,7 +520,9 @@ CMakeFiles/industrialvision_teaching_tests.dir/tests/teaching_tests.cpp.o: \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qsizepolicy.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/QMetaEnum \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qmetaobject.h \
- /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/object_recognizer.hpp \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QTextStream \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qtextstream.h \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/inspection/recipe_evaluator.hpp \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/QString \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qstring.h \
  /usr/include/opencv4/opencv2/core.hpp \
@@ -554,6 +558,15 @@ CMakeFiles/industrialvision_teaching_tests.dir/tests/teaching_tests.cpp.o: \
  /usr/include/opencv4/opencv2/core/optim.hpp \
  /usr/include/opencv4/opencv2/core/ovx.hpp \
  /usr/include/opencv4/opencv2/core/cvdef.h \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/inspection/recipe_manager.hpp \
+ /usr/include/c++/14/charconv /usr/include/c++/14/unordered_set \
+ /usr/include/c++/14/bits/unordered_set.h \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/camera/camera_settings.hpp \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/inspection/inspection_rule.hpp \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/vision/vision_pipeline.hpp \
+ /usr/include/opencv4/opencv2/imgproc.hpp \
+ /usr/include/opencv4/opencv2/imgproc/segmentation.hpp \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/object_recognizer.hpp \
  /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/object_reference.hpp \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/QRect \
  /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/template_recognizer.hpp \
@@ -573,7 +586,5 @@ CMakeFiles/industrialvision_teaching_tests.dir/tests/teaching_tests.cpp.o: \
  /usr/include/aarch64-linux-gnu/qt6/QtGui/QImage \
  /usr/include/aarch64-linux-gnu/qt6/QtGui/qimage.h \
  /usr/include/opencv4/opencv2/imgcodecs.hpp \
- /usr/include/opencv4/opencv2/imgproc.hpp \
- /usr/include/opencv4/opencv2/imgproc/segmentation.hpp \
  /home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_tests_autogen/include/teaching_tests.moc \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qtmochelpers.h

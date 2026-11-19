@@ -1,6 +1,8 @@
 #include "industrialvision/ui/teaching_page.hpp"
 
 #include <QCheckBox>
+#include <QApplication>
+#include <QClipboard>
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -9,6 +11,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
+#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QImageReader>
 #include <QLabel>
@@ -85,6 +88,7 @@ QDoubleSpinBox* makeSpin(double minimum, double maximum, double step, int decima
 struct TeachingPage::RecognitionOutcome {
     teaching::ObjectRecognitionResult object;
     teaching::StateResult state;
+    teaching::FixtureResult fixture;
 };
 
 TeachingPage::TeachingPage(FrameProvider frame_provider, QWidget* parent)
@@ -146,9 +150,12 @@ void TeachingPage::buildUi() {
     reference_selector_->setObjectName("teachReferenceSelector");
     reference_selector_->setMinimumContentsLength(14);
     auto* refresh_button = makeButton(tr("Reload"), "teachRefreshButton", panel);
+    auto* delete_object_button = makeButton(tr("Delete Object…"), "teachDeleteObjectButton", panel);
+    delete_object_button->setToolTip(tr("Permanently delete the selected object and all of its reference/state files."));
     object_row->addWidget(new QLabel(tr("Object"), panel));
     object_row->addWidget(reference_selector_, 1);
     object_row->addWidget(refresh_button);
+    object_row->addWidget(delete_object_button);
     column->addLayout(object_row);
     object_summary_ = new QLabel(panel);
     object_summary_->setObjectName("teachObjectSummary");
@@ -162,6 +169,8 @@ void TeachingPage::buildUi() {
     diagnostics_check_->setObjectName("teachShowDiagnostics");
     test_row->addWidget(test_button_);
     test_row->addWidget(diagnostics_check_);
+    auto* copy_button = makeButton(tr("Copy Diagnostics"), "teachCopyDiagnosticsButton", panel);
+    test_row->addWidget(copy_button);
     test_row->addStretch(1);
     column->addLayout(test_row);
     recognition_status_ = new QLabel(panel);
@@ -197,7 +206,9 @@ void TeachingPage::buildUi() {
     connect(teach_button_, &QPushButton::toggled, this, &TeachingPage::setTeachMode);
     connect(cancel_button, &QPushButton::clicked, this, &TeachingPage::cancelSelection);
     connect(refresh_button, &QPushButton::clicked, this, [this] { refreshReferences(); });
+    connect(delete_object_button, &QPushButton::clicked, this, [this] { removeObject(); });
     connect(test_button_, &QPushButton::clicked, this, [this] { testRecognition(); });
+    connect(copy_button, &QPushButton::clicked, this, &TeachingPage::copyDiagnostics);
     connect(diagnostics_check_, &QCheckBox::toggled, this, [this] { renderResults(); });
     connect(reference_selector_, &QComboBox::currentIndexChanged, this, [this] { loadSelectedObject(); });
     connect(canvas_, &ImageSelectionCanvas::selectionChanged, this, [this] { updateRoiLabel(); });
@@ -262,7 +273,7 @@ QWidget* TeachingPage::buildStatesTab() {
     auto* hint = new QLabel(
         tr("States are physical conditions (e.g. OPEN, CLOSED), not inspection verdicts. 1) Add states. "
            "2) Teach Object: draw the object ROI and click “Set Object ROI”. 3) Adjust the State ROI rectangle "
-           "around the feature that changes, pick the state, then “Add State Example”. Draw the object ROI the "
+           "around the feature that changes, including any part extending outside the object, pick the state, then “Add State Example”. Draw the object ROI the "
            "same way every time."),
         tab);
     hint->setWordWrap(true);
@@ -291,6 +302,50 @@ QWidget* TeachingPage::buildStatesTab() {
     state_roi_label_->setObjectName("teachStateRoiLabel");
     state_roi_label_->setWordWrap(true);
     layout->addWidget(state_roi_label_);
+
+    auto* fixture_title = new QLabel(tr("Fixture search window (fixed candidate size)"), tab);
+    fixture_title->setObjectName("fixtureSearchTitle");
+    layout->addWidget(fixture_title);
+    auto* fixture_grid = new QGridLayout();
+    fixture_x_ = new QSpinBox(tab);
+    fixture_x_->setObjectName("fixtureExpectedX");
+    fixture_x_->setRange(-100000, 100000);
+    fixture_y_ = new QSpinBox(tab);
+    fixture_y_->setObjectName("fixtureExpectedY");
+    fixture_y_->setRange(-100000, 100000);
+    fixture_width_ = new QSpinBox(tab);
+    fixture_width_->setObjectName("fixtureExpectedWidth");
+    fixture_width_->setRange(1, 100000);
+    fixture_height_ = new QSpinBox(tab);
+    fixture_height_->setObjectName("fixtureExpectedHeight");
+    fixture_height_->setRange(1, 100000);
+    fixture_tolerance_x_ = new QSpinBox(tab);
+    fixture_tolerance_x_->setObjectName("fixtureToleranceX");
+    fixture_tolerance_x_->setRange(0, 10000);
+    fixture_tolerance_y_ = new QSpinBox(tab);
+    fixture_tolerance_y_->setObjectName("fixtureToleranceY");
+    fixture_tolerance_y_->setRange(0, 10000);
+    fixture_grid->addWidget(new QLabel(tr("X"), tab), 0, 0);
+    fixture_grid->addWidget(fixture_x_, 0, 1);
+    fixture_grid->addWidget(new QLabel(tr("Y"), tab), 0, 2);
+    fixture_grid->addWidget(fixture_y_, 0, 3);
+    fixture_grid->addWidget(new QLabel(tr("Width"), tab), 1, 0);
+    fixture_grid->addWidget(fixture_width_, 1, 1);
+    fixture_grid->addWidget(new QLabel(tr("Height"), tab), 1, 2);
+    fixture_grid->addWidget(fixture_height_, 1, 3);
+    fixture_grid->addWidget(new QLabel(tr("Tolerance X"), tab), 2, 0);
+    fixture_grid->addWidget(fixture_tolerance_x_, 2, 1);
+    fixture_grid->addWidget(new QLabel(tr("Tolerance Y"), tab), 2, 2);
+    fixture_grid->addWidget(fixture_tolerance_y_, 2, 3);
+    layout->addLayout(fixture_grid);
+    auto* fixture_row = new QHBoxLayout();
+    auto* fixture_from_selection =
+        makeButton(tr("Use Selected ROI as Fixture"), "teachFixtureFromSelectionButton", tab);
+    auto* apply_fixture =
+        makeButton(tr("Enable Fixture Search"), "teachApplyFixtureButton", tab);
+    fixture_row->addWidget(fixture_from_selection);
+    fixture_row->addWidget(apply_fixture);
+    layout->addLayout(fixture_row);
 
     auto* roi_row = new QHBoxLayout();
     auto* set_object_roi_button = makeButton(tr("1. Set Object ROI"), "teachSetObjectRoiButton", tab);
@@ -332,6 +387,10 @@ QWidget* TeachingPage::buildStatesTab() {
     connect(set_object_roi_button, &QPushButton::clicked, this, [this] { setObjectRoiFromSelection(); });
     connect(add_example_button, &QPushButton::clicked, this, [this] { addStateExample(); });
     connect(reset_button, &QPushButton::clicked, this, [this] { resetStateRoi(); });
+    connect(fixture_from_selection, &QPushButton::clicked, this,
+            [this] { setFixtureRoiFromSelection(); });
+    connect(apply_fixture, &QPushButton::clicked, this,
+            [this] { applyFixtureConfig(); });
     connect(view_button, &QPushButton::clicked, this, [this] { showStateExampleViewer(); });
     connect(delete_button, &QPushButton::clicked, this, [this] {
         const QListWidgetItem* item = state_example_list_->currentItem();
@@ -494,6 +553,19 @@ void TeachingPage::populateObjectViews() {
     state_similarity_spin_->setValue(current_.state.min_similarity);
     state_separation_spin_->setValue(current_.state.min_separation);
     state_margin_spin_->setValue(current_.state.search_margin_px);
+    if (current_.fixture.enabled) {
+        fixture_x_->setValue(current_.fixture.expected_roi.x);
+        fixture_y_->setValue(current_.fixture.expected_roi.y);
+        fixture_width_->setValue(current_.fixture.expected_roi.width);
+        fixture_height_->setValue(current_.fixture.expected_roi.height);
+        fixture_tolerance_x_->setValue(current_.fixture.tolerance_x);
+        fixture_tolerance_y_->setValue(current_.fixture.tolerance_y);
+        const int state_index =
+            state_selector_->findData(current_.fixture.required_state_id);
+        if (state_index >= 0) {
+            state_selector_->setCurrentIndex(state_index);
+        }
+    }
     populateStateExamples();
 }
 
@@ -758,6 +830,73 @@ bool TeachingPage::removeReferenceExample(const QString& reference_id, bool conf
     return true;
 }
 
+bool TeachingPage::removeObject(bool confirmed) {
+    if (!store_ || !has_current_) {
+        return fail(reference_status_, tr("NOT DELETED"), tr("select an object first."));
+    }
+    if (!confirmed &&
+        !confirm(tr("Delete object"),
+                 tr("Permanently delete '%1' and every reference and state example belonging to it?")
+                     .arg(current_.name))) {
+        return false;
+    }
+    const QString object_id = current_.id;
+    const QString object_name = current_.name;
+    const teaching::StoreResult removed = store_->removeObject(object_id);
+    if (!removed.ok) {
+        return fail(reference_status_, tr("NOT DELETED"), removed.error);
+    }
+    refreshReferences();
+    setReferenceStatus(tr("Object '%1' deleted from the object library.").arg(object_name), false);
+    setStateStatus(tr("No object selected."), false);
+    return true;
+}
+
+void TeachingPage::copyDiagnostics() {
+    QString text;
+    if (has_current_) {
+        text += tr("Object: %1\n").arg(current_.name);
+        text += tr("Object id: %1\n").arg(current_.id);
+        text += tr("Reference examples: %1\n").arg(current_.references.size());
+        text += tr("States: %1\n").arg(current_.states.size());
+        text += tr("State examples: %1\n").arg(teaching::stateExampleCount(current_));
+        text += tr("State ROI: %1\n").arg(current_.has_state_roi
+                                                ? tr("x=%1 y=%2 %3×%4")
+                                                      .arg(current_.state_roi.x)
+                                                      .arg(current_.state_roi.y)
+                                                      .arg(current_.state_roi.width)
+                                                      .arg(current_.state_roi.height)
+                                                : tr("not configured"));
+        text += tr("State criteria: similarity >= %1, separation >= %2, margin +/- %3 px\n")
+                    .arg(current_.state.min_similarity, 0, 'f', 3)
+                    .arg(current_.state.min_separation, 0, 'f', 3)
+                    .arg(current_.state.search_margin_px);
+    }
+    text += tr("Recognition: %1\n").arg(recognition_status_ ? recognition_status_->text() : QString());
+    text += recognition_detail_ ? recognition_detail_->text() + "\n" : QString();
+    if (has_tested_) {
+        text += tr("Pose: center=(%1,%2), rotation=%3 deg, scale=%4, valid=%5\n")
+                    .arg(last_result_.pose.center_x, 0, 'f', 1)
+                    .arg(last_result_.pose.center_y, 0, 'f', 1)
+                    .arg(last_result_.pose.rotation_degrees, 0, 'f', 1)
+                    .arg(last_result_.pose.scale, 0, 'f', 3)
+                    .arg(last_result_.pose.valid ? tr("yes") : tr("no"));
+        text += tr("Winning angle: %1 deg; refined candidates: %2\n")
+                    .arg(last_result_.pose.hypothesis_angle, 0, 'f', 1)
+                    .arg(last_result_.pose.candidate_count);
+        text += tr("Timing: preprocess=%1 ms, refs=%2, localization=%3 ms, total=%4 ms, search=%5×%6\n")
+                    .arg(last_result_.instrumentation.image_preprocessing_ms, 0, 'f', 1)
+                    .arg(last_result_.instrumentation.references_evaluated)
+                    .arg(last_result_.instrumentation.object_localization_ms, 0, 'f', 1)
+                    .arg(last_result_.instrumentation.total_ms, 0, 'f', 1)
+                    .arg(last_result_.instrumentation.search_image_size.width)
+                    .arg(last_result_.instrumentation.search_image_size.height);
+    }
+    text += state_result_ ? state_result_->text() : QString();
+    QApplication::clipboard()->setText(text);
+    setStateStatus(tr("Diagnostics copied to the clipboard."), true);
+}
+
 bool TeachingPage::addState(const QString& name) {
     const QString prefix = tr("STATE NOT ADDED");
     if (!store_ || !has_current_) {
@@ -942,6 +1081,68 @@ bool TeachingPage::resetStateRoi(bool confirmed) {
     return true;
 }
 
+bool TeachingPage::setFixtureRoiFromSelection() {
+    if (!has_current_) {
+        return fail(state_status_, tr("FIXTURE NOT SET"), tr("select an object first."));
+    }
+    if (!canvas_->teachMode()) {
+        return fail(state_status_, tr("FIXTURE NOT SET"),
+                    tr("activate Teach Object and select the fixed fixture window."));
+    }
+    const QRect roi = canvas_->selection();
+    if (teaching::validateRoi(roi, canvas_->image().size()) != teaching::RoiValidation::Ok) {
+        return fail(state_status_, tr("FIXTURE NOT SET"),
+                    teaching::describeRoiValidation(
+                        teaching::validateRoi(roi, canvas_->image().size())));
+    }
+    fixture_x_->setValue(roi.x());
+    fixture_y_->setValue(roi.y());
+    fixture_width_->setValue(roi.width());
+    fixture_height_->setValue(roi.height());
+    setStateStatus(tr("Fixed fixture window set to %1×%2 at x=%3 y=%4.")
+                       .arg(roi.width()).arg(roi.height()).arg(roi.x()).arg(roi.y()),
+                   true);
+    return true;
+}
+
+bool TeachingPage::applyFixtureConfig() {
+    if (!store_ || !has_current_) {
+        return fail(state_status_, tr("FIXTURE NOT CONFIGURED"),
+                    tr("select an object first."));
+    }
+    current_.fixture.enabled = true;
+    current_.fixture.expected_roi =
+        cv::Rect(fixture_x_->value(), fixture_y_->value(),
+                 fixture_width_->value(), fixture_height_->value());
+    current_.fixture.tolerance_x = fixture_tolerance_x_->value();
+    current_.fixture.tolerance_y = fixture_tolerance_y_->value();
+    const QString state_id = selectedStateId();
+    if (!state_id.isEmpty()) {
+        const teaching::ObjectState* required = teaching::findState(current_, state_id);
+        if (required) {
+            current_.fixture.required_state_id = required->id;
+            current_.fixture.required_state_name = required->name;
+        }
+    }
+    const auto persist = store_->updateFixtureConfig(
+        current_.id, current_.fixture);
+    if (!persist.ok) {
+        return fail(state_status_, tr("FIXTURE NOT CONFIGURED"), persist.error);
+    }
+    // updateConfig is not fixture-aware; add the fixture fields through a second metadata edit.
+    refreshReferences(current_.id);
+    const teaching::ObjectLoad reloaded = store_->load(current_.id);
+    if (!reloaded.ok) {
+        return fail(state_status_, tr("FIXTURE NOT CONFIGURED"), reloaded.error);
+    }
+    setStateStatus(tr("Fixture enabled: %1×%2 at x=%3 y=%4, tolerance ±%5/±%6 px.")
+                       .arg(fixture_width_->value()).arg(fixture_height_->value())
+                       .arg(fixture_x_->value()).arg(fixture_y_->value())
+                       .arg(fixture_tolerance_x_->value()).arg(fixture_tolerance_y_->value()),
+                   true);
+    return true;
+}
+
 bool TeachingPage::applyCriteria() {
     const QString prefix = tr("CRITERIA NOT APPLIED");
     if (!store_ || !has_current_) {
@@ -969,6 +1170,7 @@ void TeachingPage::clearResults() {
     has_tested_ = false;
     last_result_ = {};
     last_state_result_ = {};
+    last_fixture_result_ = {};
     if (recognition_status_) {
         setRecognitionStatus(tr("RECOGNITION NOT TESTED"),
                              tr("Open a different image than the teaching images, select an object and click Test "
@@ -1023,9 +1225,22 @@ void TeachingPage::testRecognition() {
                              .arg(countText(static_cast<int>(definition.references.size()), tr("reference example"),
                                             tr("reference examples"))),
                          kGrey);
-    watcher_->setFuture(QtConcurrent::run([definition, scene] {
+    watcher_->setFuture(QtConcurrent::run([definition, scene, cache = &recognition_cache_] {
         RecognitionOutcome outcome;
-        outcome.object = teaching::recognizeObject(definition.references, scene, definition.recognition);
+        if (definition.fixture.enabled) {
+            outcome.fixture = teaching::recognizeFixture(definition, scene);
+            if (outcome.fixture.object_status == teaching::RecognitionStatus::Match) {
+                outcome.object.status = teaching::RecognitionStatus::Match;
+                outcome.object.has_candidate = true;
+                outcome.object.candidate = outcome.fixture.detected_roi;
+                outcome.object.score = outcome.fixture.score;
+                outcome.object.reference_label = outcome.fixture.winning_reference;
+                outcome.state.state_name = outcome.fixture.detected_state;
+            }
+        } else {
+            outcome.object = teaching::recognizeObject(definition.references, scene,
+                                                       definition.recognition, *cache);
+        }
         if (outcome.object.status != teaching::RecognitionStatus::Error &&
             teaching::stateRecognitionConfigured(definition)) {
             outcome.state = teaching::evaluateState(definition, outcome.object, scene);
@@ -1043,6 +1258,69 @@ void TeachingPage::finishRecognition() {
         const RecognitionOutcome outcome = watcher_->result();
         last_result_ = outcome.object;
         last_state_result_ = outcome.state;
+        last_fixture_result_ = outcome.fixture;
+        if (current_.fixture.enabled) {
+            has_tested_ = true;
+            const teaching::FixtureResult& fixture = last_fixture_result_;
+            const QString decision =
+                fixture.decision == teaching::FixtureDecision::Pass ? tr("PASS") :
+                fixture.decision == teaching::FixtureDecision::Fail ? tr("FAIL") :
+                fixture.decision == teaching::FixtureDecision::Unknown ? tr("UNKNOWN/HOLD") :
+                tr("ERROR");
+            const QString color =
+                fixture.decision == teaching::FixtureDecision::Pass ? kGreen :
+                fixture.decision == teaching::FixtureDecision::Fail ? kRed :
+                fixture.decision == teaching::FixtureDecision::Unknown ? kAmber : kRed;
+            canvas_->clearMarkers();
+            if (fixture.detected_roi.area() > 0) {
+                canvas_->setMarkers({{
+                    teaching::toQRect(fixture.detected_roi),
+                    QColor(color),
+                    decision,
+                    false,
+                    {}}});
+            }
+            setRecognitionStatus(
+                tr("RECOGNITION TESTED — %1").arg(decision),
+                tr("Detected ROI x=%1 y=%2 %3×%4 • offset %5,%6 px • score %7 • expected %8 • search %9 • %10")
+                    .arg(fixture.detected_roi.x)
+                    .arg(fixture.detected_roi.y)
+                    .arg(fixture.detected_roi.width)
+                    .arg(fixture.detected_roi.height)
+                    .arg(fixture.offset.x)
+                    .arg(fixture.offset.y)
+                    .arg(fixture.score, 0, 'f', 3)
+                    .arg(QString("x=%1 y=%2 %3×%4")
+                             .arg(fixture.expected_roi.x)
+                             .arg(fixture.expected_roi.y)
+                             .arg(fixture.expected_roi.width)
+                             .arg(fixture.expected_roi.height))
+                    .arg(QString("x=%1 y=%2 %3×%4")
+                             .arg(fixture.search_bounds.x)
+                             .arg(fixture.search_bounds.y)
+                             .arg(fixture.search_bounds.width)
+                             .arg(fixture.search_bounds.height))
+                    .arg(QString::fromStdString(fixture.message)),
+                color);
+            state_result_->setText(
+                tr("Object: %1\nRequired state: %2\nDetected state: %3\n"
+                   "Detected ROI: x=%4 y=%5 %6×%7\nPosition offset: %8,%9 px\n"
+                   "Recognition score: %10\nInspection decision: %11")
+                    .arg(current_.name)
+                    .arg(fixture.required_state)
+                    .arg(fixture.detected_state.isEmpty() ? tr("UNKNOWN") : fixture.detected_state)
+                    .arg(fixture.detected_roi.x)
+                    .arg(fixture.detected_roi.y)
+                    .arg(fixture.detected_roi.width)
+                    .arg(fixture.detected_roi.height)
+                    .arg(fixture.offset.x)
+                    .arg(fixture.offset.y)
+                    .arg(fixture.score, 0, 'f', 3)
+                    .arg(decision));
+            state_result_->setStyleSheet(QStringLiteral("color: %1; font-weight: bold;").arg(color));
+            emit recognitionFinished();
+            return;
+        }
         if (last_result_.status == teaching::RecognitionStatus::Error) {
             setRecognitionStatus(tr("RECOGNITION ERROR"), QString::fromStdString(last_result_.message), kRed);
             state_result_->clear();
@@ -1068,8 +1346,15 @@ void TeachingPage::renderResults() {
     std::vector<ImageSelectionCanvas::Marker> markers;
     if (object.status == teaching::RecognitionStatus::Match) {
         color = kGreen;
+        std::vector<QPointF> corners;
+        if (object.pose.valid) {
+            for (const cv::Point2f& corner : object.pose.corners) {
+                corners.push_back(QPointF(corner.x, corner.y));
+            }
+        }
         markers.push_back({teaching::toQRect(object.candidate), QColor(color),
-                           tr("%1 [%2] %3").arg(current_.name, object.reference_label, score(object.score)), false});
+                           tr("%1 [%2] %3").arg(current_.name, object.reference_label, score(object.score)),
+                           false, corners});
     } else if (object.status == teaching::RecognitionStatus::Uncertain) {
         color = kAmber;
         markers.push_back({teaching::toQRect(object.candidate), QColor(color),
@@ -1114,6 +1399,20 @@ void TeachingPage::renderResults() {
                           .arg(object.competitor_reference_label, rectText(object.competitor),
                                score(object.competitor_score));
         }
+        detail += tr("\nPose: center %1,%2 • rotation %3° • scale %4 • %5")
+                      .arg(object.pose.center_x, 0, 'f', 1)
+                      .arg(object.pose.center_y, 0, 'f', 1)
+                      .arg(object.pose.rotation_degrees, 0, 'f', 1)
+                      .arg(object.pose.scale, 0, 'f', 3)
+                      .arg(object.pose.valid ? tr("valid") : tr("unvalidated"));
+        detail += tr("\nTiming: preprocess %1 ms • reference preprocessing %2 ms • %3 refs • localization %4 ms • total %5 ms • search %6×%7")
+                      .arg(object.instrumentation.image_preprocessing_ms, 0, 'f', 1)
+                      .arg(object.instrumentation.reference_preprocessing_ms, 0, 'f', 1)
+                      .arg(object.instrumentation.references_evaluated)
+                      .arg(object.instrumentation.object_localization_ms, 0, 'f', 1)
+                      .arg(object.instrumentation.total_ms, 0, 'f', 1)
+                      .arg(object.instrumentation.search_image_size.width)
+                      .arg(object.instrumentation.search_image_size.height);
     }
     setRecognitionStatus(tr("RECOGNITION TESTED — %1").arg(status), detail, color);
 

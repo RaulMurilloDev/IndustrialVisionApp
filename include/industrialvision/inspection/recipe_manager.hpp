@@ -20,6 +20,77 @@
 
 namespace industrialvision::inspection {
 
+struct PresenceRule {
+    std::string id;
+    std::string display_name;
+    std::string object_id;
+    std::string object_name;
+    int x = 0;
+    int y = 0;
+    int width = 0;
+    int height = 0;
+    double threshold = 0.80;
+    int tolerance_x = 20;
+    int tolerance_y = 20;
+    int search_margin_x = 40;
+    int search_margin_y = 40;
+    std::string required_state_id;
+    std::string required_state_name;
+    bool enabled = true;
+};
+
+enum class InspectionOutcome { Pass, Fail, Hold, Error };
+
+struct PresenceRuleResult {
+    std::string rule_id;
+    std::string rule_name;
+    std::string object_id;
+    std::string object_name;
+    int x = 0;
+    int y = 0;
+    int width = 0;
+    int height = 0;
+    double similarity = -1.0;
+    double required_threshold = -1.0;
+    int detected_x = -1;
+    int detected_y = -1;
+    int detected_width = 0;
+    int detected_height = 0;
+    int offset_x = 0;
+    int offset_y = 0;
+    int tolerance_x = 0;
+    int tolerance_y = 0;
+    int search_margin_x = 0;
+    int search_margin_y = 0;
+    InspectionOutcome outcome = InspectionOutcome::Hold;
+    std::string reason;
+    std::string reference_id;
+    std::string reference_label;
+    int reference_width = 0;
+    int reference_height = 0;
+    int search_x = 0;
+    int search_y = 0;
+    int search_width = 0;
+    int search_height = 0;
+    std::string required_state;
+    std::string recognized_state;
+    double elapsed_ms = 0.0;
+};
+
+struct RecipeInspectionResult {
+    std::string recipe_id;
+    std::string recipe_version;
+    InspectionOutcome overall = InspectionOutcome::Hold;
+    std::size_t enabled_rule_count = 0;
+    std::size_t evaluated_rule_count = 0;
+    std::size_t pass_count = 0;
+    std::size_t fail_count = 0;
+    std::size_t hold_count = 0;
+    std::size_t error_count = 0;
+    double elapsed_ms = 0.0;
+    std::vector<PresenceRuleResult> presence_results;
+};
+
 struct RecipeVersion {
     std::string product_id;
     std::string product_name;
@@ -28,6 +99,7 @@ struct RecipeVersion {
     camera::CameraSettings camera_settings;
     LogicalOperator rule_operator = LogicalOperator::And;
     std::vector<InspectionRule> rules;
+    std::vector<PresenceRule> presence_rules;
     std::unordered_map<std::string, std::string> parameters;
     std::vector<vision::ObjectProfile> object_profiles;
     std::vector<vision::NamedRegion> named_regions;
@@ -62,6 +134,27 @@ struct RecipeVersion {
         QJsonObject parameters_json;
         for (const auto& [key, value] : parameters) {
             parameters_json.insert(QString::fromStdString(key), QString::fromStdString(value));
+        }
+        QJsonArray presence_rules_json;
+        for (const auto& rule : presence_rules) {
+            QJsonObject rule_json;
+            rule_json.insert("id", QString::fromStdString(rule.id));
+            rule_json.insert("display_name", QString::fromStdString(rule.display_name));
+            rule_json.insert("object_id", QString::fromStdString(rule.object_id));
+            rule_json.insert("object_name", QString::fromStdString(rule.object_name));
+            rule_json.insert("x", rule.x);
+            rule_json.insert("y", rule.y);
+            rule_json.insert("width", rule.width);
+            rule_json.insert("height", rule.height);
+            rule_json.insert("threshold", rule.threshold);
+            rule_json.insert("tolerance_x", rule.tolerance_x);
+            rule_json.insert("tolerance_y", rule.tolerance_y);
+            rule_json.insert("search_margin_x", rule.search_margin_x);
+            rule_json.insert("search_margin_y", rule.search_margin_y);
+            rule_json.insert("required_state_id", QString::fromStdString(rule.required_state_id));
+            rule_json.insert("required_state_name", QString::fromStdString(rule.required_state_name));
+            rule_json.insert("enabled", rule.enabled);
+            presence_rules_json.append(rule_json);
         }
         QJsonArray object_profiles_json;
         for (const auto& profile : object_profiles) {
@@ -129,6 +222,7 @@ struct RecipeVersion {
                                                 : QStringLiteral("AND"));
         root.insert("rules", rules_json);
         root.insert("parameters", parameters_json);
+        root.insert("presence_rules", presence_rules_json);
         root.insert("object_profiles", object_profiles_json);
         root.insert("named_regions", named_regions_json);
         return QJsonDocument(root).toJson(QJsonDocument::Indented).toStdString();
@@ -434,6 +528,78 @@ struct RecipeVersion {
             throw std::invalid_argument("NOT rule logic requires exactly one rule");
         }
         recipe.rule_operator = LogicalOperator::And;
+
+        const QJsonValue presence_value = root.value("presence_rules");
+        if (!presence_value.isUndefined() && !presence_value.isArray()) {
+            throw std::invalid_argument("Recipe presence_rules must be an array");
+        }
+        std::unordered_set<std::string> presence_ids;
+        for (const QJsonValue& value : presence_value.toArray()) {
+            if (!value.isObject()) {
+                throw std::invalid_argument("Each presence rule must be an object");
+            }
+            const QJsonObject json = value.toObject();
+            const auto string_field = [&json](const char* key) {
+                const QJsonValue field = json.value(QLatin1String(key));
+                if (!field.isString() || field.toString().trimmed().isEmpty()) {
+                    throw std::invalid_argument(std::string("Presence rule field is required: ") + key);
+                }
+                return field.toString().trimmed().toStdString();
+            };
+            PresenceRule rule;
+            rule.id = string_field("id");
+            if (!presence_ids.insert(rule.id).second) {
+                throw std::invalid_argument("Presence rule IDs must be unique");
+            }
+            rule.display_name = json.value("display_name").toString().trimmed().toStdString();
+            rule.object_id = string_field("object_id");
+            rule.object_name = json.value("object_name").toString().trimmed().toStdString();
+            for (const char* key : {"x", "y", "width", "height", "tolerance_x", "tolerance_y"}) {
+                const QJsonValue field = json.value(QLatin1String(key));
+                if (!field.isDouble() || field.toInt() != field.toDouble()) {
+                    throw std::invalid_argument(std::string("Presence rule field must be an integer: ") + key);
+                }
+            }
+            rule.x = json.value("x").toInt();
+            rule.y = json.value("y").toInt();
+            rule.width = json.value("width").toInt();
+            rule.height = json.value("height").toInt();
+            rule.tolerance_x = json.value("tolerance_x").toInt();
+            rule.tolerance_y = json.value("tolerance_y").toInt();
+            rule.search_margin_x = json.value("search_margin_x").isDouble()
+                                      ? json.value("search_margin_x").toInt()
+                                      : rule.tolerance_x;
+            rule.search_margin_y = json.value("search_margin_y").isDouble()
+                                      ? json.value("search_margin_y").toInt()
+                                      : rule.tolerance_y;
+            for (const char* key : {"search_margin_x", "search_margin_y"}) {
+                if (json.contains(QLatin1String(key))) {
+                    const QJsonValue field = json.value(QLatin1String(key));
+                    if (!field.isDouble() || field.toInt() != field.toDouble()) {
+                        throw std::invalid_argument(std::string("Presence rule field must be an integer: ") + key);
+                    }
+                }
+            }
+            const QJsonValue threshold = json.value("threshold");
+            if (!threshold.isDouble() || !std::isfinite(threshold.toDouble()) ||
+                threshold.toDouble() < 0.0 || threshold.toDouble() > 1.0) {
+                throw std::invalid_argument("Presence rule threshold must be between 0 and 1");
+            }
+            rule.threshold = threshold.toDouble();
+            const QJsonValue enabled = json.value("enabled");
+            if (!enabled.isBool()) {
+                throw std::invalid_argument("Presence rule enabled field must be boolean");
+            }
+            rule.enabled = enabled.toBool();
+            rule.required_state_id = json.value("required_state_id").toString().toStdString();
+            rule.required_state_name = json.value("required_state_name").toString().toStdString();
+            if (rule.width <= 0 || rule.height <= 0 ||
+                rule.tolerance_x < 0 || rule.tolerance_y < 0 ||
+                rule.search_margin_x < 0 || rule.search_margin_y < 0) {
+                throw std::invalid_argument("Presence rule ROI and tolerances must be positive");
+            }
+            recipe.presence_rules.push_back(std::move(rule));
+        }
 
         const QJsonValue parameters_value = root.value("parameters");
         if (!parameters_value.isUndefined() && !parameters_value.isObject()) {

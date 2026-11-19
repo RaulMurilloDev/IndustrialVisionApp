@@ -20,10 +20,22 @@ constexpr int kMaximumObjectNameLength = 64;
 
 // PROVISIONAL criteria for state recognition; raw correlation values, not probabilities.
 struct StateConfig {
-    double min_similarity = 0.80;   // best state score must reach this
-    double min_separation = 0.05;   // best minus runner-up must reach this
-    int search_margin_px = 12;      // +/- translation tolerance around the mapped State ROI
+    double min_similarity = 0.75;   // provisional; keeps weak/unrelated state regions UNKNOWN
+    double min_separation = 0.05;   // provisional; keep close ties UNKNOWN
+    int search_margin_px = 24;      // +/- translation tolerance around the mapped State ROI
     bool provisional = true;
+};
+
+// Fixture mode: a fixed inspection window and only its allowed integer-pixel translations.
+struct FixtureConfig {
+    bool enabled = false;
+    cv::Rect expected_roi;
+    int tolerance_x = 0;
+    int tolerance_y = 0;
+    int search_margin_x = -1;
+    int search_margin_y = -1;
+    QString required_state_id;
+    QString required_state_name;
 };
 
 // One manually drawn example of the whole object. Images are stored on disk;
@@ -77,6 +89,7 @@ struct ObjectDefinition {
     cv::Rect state_roi;
     RecognitionConfig recognition;
     StateConfig state;
+    FixtureConfig fixture;
     bool loaded_from_legacy = false;  // schema 1 data not yet rewritten as schema 2
 };
 

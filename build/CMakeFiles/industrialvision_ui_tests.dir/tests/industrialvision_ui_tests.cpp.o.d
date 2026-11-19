@@ -625,24 +625,6 @@ CMakeFiles/industrialvision_ui_tests.dir/tests/industrialvision_ui_tests.cpp.o: 
  /usr/include/aarch64-linux-gnu/qt6/QtCore/QPoint \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qpoint.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/QString \
- /home/demo/Desktop/OpenVisionInspector/include/industrialvision/camera/camera_manager.hpp \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/QObject \
- /home/demo/Desktop/OpenVisionInspector/include/industrialvision/camera/camera_settings.hpp \
- /home/demo/Desktop/OpenVisionInspector/include/industrialvision/database/database_manager.hpp \
- /usr/include/sqlite3.h \
- /home/demo/Desktop/OpenVisionInspector/include/industrialvision/database/repositories.hpp \
- /home/demo/Desktop/OpenVisionInspector/include/industrialvision/inspection/recipe_manager.hpp \
- /usr/include/c++/14/charconv /usr/include/c++/14/unordered_set \
- /usr/include/c++/14/bits/unordered_set.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/QJsonArray \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsonarray.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsonvalue.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/QJsonDocument \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsondocument.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/QJsonObject \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsonobject.h \
- /home/demo/Desktop/OpenVisionInspector/include/industrialvision/inspection/inspection_rule.hpp \
- /home/demo/Desktop/OpenVisionInspector/include/industrialvision/vision/vision_pipeline.hpp \
  /usr/include/opencv4/opencv2/core.hpp \
  /usr/include/opencv4/opencv2/core/cvdef.h \
  /usr/include/opencv4/opencv2/core/version.hpp \
@@ -676,7 +658,44 @@ CMakeFiles/industrialvision_ui_tests.dir/tests/industrialvision_ui_tests.cpp.o: 
  /usr/include/opencv4/opencv2/core/optim.hpp \
  /usr/include/opencv4/opencv2/core/ovx.hpp \
  /usr/include/opencv4/opencv2/core/cvdef.h \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/camera/camera_manager.hpp \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QObject \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/camera/camera_settings.hpp \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/database/database_manager.hpp \
+ /usr/include/sqlite3.h \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/database/repositories.hpp \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/inspection/recipe_manager.hpp \
+ /usr/include/c++/14/charconv /usr/include/c++/14/unordered_set \
+ /usr/include/c++/14/bits/unordered_set.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QJsonArray \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsonarray.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsonvalue.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QJsonDocument \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsondocument.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QJsonObject \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsonobject.h \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/inspection/inspection_rule.hpp \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/vision/vision_pipeline.hpp \
  /usr/include/opencv4/opencv2/imgproc.hpp \
  /usr/include/opencv4/opencv2/imgproc/segmentation.hpp \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/ui/image_selection_canvas.hpp \
+ /usr/include/aarch64-linux-gnu/qt6/QtGui/QColor \
+ /usr/include/aarch64-linux-gnu/qt6/QtGui/qcolor.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QRect \
+ /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QWidget \
+ /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qwidget.h \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/roi_geometry.hpp \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QPointF \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QRectF \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QSize \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QSizeF \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/reference_store.hpp \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QStringList \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qstringlist.h \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/object_reference.hpp \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/template_recognizer.hpp \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/inspection/recipe_evaluator.hpp \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QStandardPaths \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qstandardpaths.h \
  /home/demo/Desktop/OpenVisionInspector/build/industrialvision_ui_tests_autogen/include/industrialvision_ui_tests.moc \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qtmochelpers.h

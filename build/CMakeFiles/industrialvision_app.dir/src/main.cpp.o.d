@@ -407,32 +407,6 @@ CMakeFiles/industrialvision_app.dir/src/main.cpp.o: \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qpoint.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/QString \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qstring.h \
- /home/demo/Desktop/OpenVisionInspector/include/industrialvision/camera/camera_manager.hpp \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/QObject \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qobject.h \
- /home/demo/Desktop/OpenVisionInspector/include/industrialvision/camera/camera_settings.hpp \
- /home/demo/Desktop/OpenVisionInspector/include/industrialvision/database/database_manager.hpp \
- /usr/include/sqlite3.h \
- /home/demo/Desktop/OpenVisionInspector/include/industrialvision/database/repositories.hpp \
- /home/demo/Desktop/OpenVisionInspector/include/industrialvision/inspection/recipe_manager.hpp \
- /usr/include/c++/14/charconv /usr/include/c++/14/unordered_set \
- /usr/include/c++/14/bits/unordered_set.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/QJsonArray \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsonarray.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsonvalue.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qcborvalue.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qcborcommon.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qdatetime.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qcalendar.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qregularexpression.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qurl.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/quuid.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/QJsonDocument \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsondocument.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/QJsonObject \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsonobject.h \
- /home/demo/Desktop/OpenVisionInspector/include/industrialvision/inspection/inspection_rule.hpp \
- /home/demo/Desktop/OpenVisionInspector/include/industrialvision/vision/vision_pipeline.hpp \
  /usr/include/opencv4/opencv2/core.hpp \
  /usr/include/opencv4/opencv2/core/cvdef.h \
  /usr/include/opencv4/opencv2/core/version.hpp \
@@ -479,5 +453,31 @@ CMakeFiles/industrialvision_app.dir/src/main.cpp.o: \
  /usr/include/opencv4/opencv2/core/optim.hpp \
  /usr/include/opencv4/opencv2/core/ovx.hpp \
  /usr/include/opencv4/opencv2/core/cvdef.h \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/camera/camera_manager.hpp \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QObject \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qobject.h \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/camera/camera_settings.hpp \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/database/database_manager.hpp \
+ /usr/include/sqlite3.h \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/database/repositories.hpp \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/inspection/recipe_manager.hpp \
+ /usr/include/c++/14/charconv /usr/include/c++/14/unordered_set \
+ /usr/include/c++/14/bits/unordered_set.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QJsonArray \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsonarray.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsonvalue.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qcborvalue.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qcborcommon.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qdatetime.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qcalendar.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qregularexpression.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qurl.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/quuid.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QJsonDocument \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsondocument.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QJsonObject \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qjsonobject.h \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/inspection/inspection_rule.hpp \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/vision/vision_pipeline.hpp \
  /usr/include/opencv4/opencv2/imgproc.hpp \
  /usr/include/opencv4/opencv2/imgproc/segmentation.hpp

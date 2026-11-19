@@ -62,6 +62,9 @@
 
 #include "industrialvision/camera/opencv_frame_converter.hpp"
 #include "industrialvision/inspection/inspection_rule.hpp"
+#include "industrialvision/inspection/recipe_evaluator.hpp"
+#include "industrialvision/teaching/reference_store.hpp"
+#include "industrialvision/ui/image_selection_canvas.hpp"
 #include "industrialvision/ui/teaching_page.hpp"
 #include "industrialvision/vision/vision_pipeline.hpp"
 
@@ -931,7 +934,36 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
         readiness_card);
     production_result_->setObjectName("productionResult");
     production_result_->setWordWrap(true);
+    production_recipe_summary_ = new QLabel("No active inspection recipe", readiness_card);
+    production_recipe_summary_->setObjectName("productionRecipeSummary");
+    production_recipe_summary_->setWordWrap(true);
+    readiness_layout->addWidget(production_recipe_summary_);
     readiness_layout->addWidget(production_result_);
+    production_rules_table_ = new QTableWidget(readiness_card);
+    production_rules_table_->setObjectName("productionRulesTable");
+    production_rules_table_->setColumnCount(8);
+    production_rules_table_->setHorizontalHeaderLabels(
+        {"Inspection", "Required object", "Similarity", "Position deviation", "Required state",
+         "Recognized state", "Result", "Reason"});
+    production_rules_table_->horizontalHeader()->setStretchLastSection(true);
+    production_rules_table_->setMaximumHeight(170);
+    production_rules_table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    production_rules_table_->setSelectionBehavior(QAbstractItemView::SelectRows);
+    production_rules_table_->verticalHeader()->setVisible(false);
+    readiness_layout->addWidget(production_rules_table_);
+    auto* diagnostics_group = new QGroupBox("Engineering diagnostics", readiness_card);
+    diagnostics_group->setCheckable(true);
+    diagnostics_group->setChecked(false);
+    diagnostics_group->setObjectName("productionDiagnosticsGroup");
+    auto* production_diagnostics_layout = new QVBoxLayout(diagnostics_group);
+    production_diagnostics_ = new QLabel(diagnostics_group);
+    production_diagnostics_->setObjectName("productionDiagnostics");
+    production_diagnostics_->setWordWrap(true);
+    production_diagnostics_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    production_diagnostics_layout->addWidget(production_diagnostics_);
+    production_diagnostics_->setVisible(false);
+    connect(diagnostics_group, &QGroupBox::toggled, production_diagnostics_, &QWidget::setVisible);
+    readiness_layout->addWidget(diagnostics_group);
     camera_preview_ = new CameraPreview(readiness_card);
     camera_preview_->setText("Waiting for camera frame");
     camera_preview_->setObjectName("cameraPreview");
@@ -947,6 +979,8 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     connect(resume_button, &QPushButton::clicked, this, &MainWindow::resumeLivePreview);
     connect(production_recipe_selector_, qOverload<int>(&QComboBox::currentIndexChanged),
             this, &MainWindow::updateProductionPreview);
+    connect(production_recipe_selector_, qOverload<int>(&QComboBox::currentIndexChanged),
+            this, &MainWindow::refreshProductionRuleSummary);
     connect(camera_device_selector_, qOverload<int>(&QComboBox::currentIndexChanged),
             this, &MainWindow::selectCameraDevice);
     connect(refresh_camera_devices_button, &QPushButton::clicked,
@@ -1445,13 +1479,145 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     rule_select_row->addWidget(new QLabel("Recipe version", rules_tab));
     rule_select_row->addWidget(engineer_recipe_selector_, 1);
     rules_layout->addLayout(rule_select_row);
-    auto* rule_explanation = new QLabel(
-        "Each inspection check is evaluated independently in order, and all checks run even after a failure. Choose whether a matched condition means the item passes or is rejected; a failed check records its defect message. The item passes only when every required check passes. For a location rule, “100% of bounding-box area inside region” counts an object only when its entire rectangle is inside; “minimum object-pixel coverage” measures segmented pixels inside the region. Target and tolerance use the measurement's units. Each saved edit creates an immutable recipe version.",
-        rules_tab);
-    rule_explanation->setObjectName("subtleMessage");
-    rule_explanation->setWordWrap(true);
-    rules_layout->addWidget(rule_explanation);
-    rules_table_ = new QTableWidget(rules_tab);
+
+    auto* image_actions = new QHBoxLayout();
+    auto* load_rule_image_button = new QPushButton("Load Test Image", rules_tab);
+    load_rule_image_button->setObjectName("loadRecipeRulesImageButton");
+    auto* use_rule_live_button = new QPushButton("Use Live Camera", rules_tab);
+    use_rule_live_button->setObjectName("useRecipeRulesLiveButton");
+    image_actions->addWidget(load_rule_image_button);
+    image_actions->addWidget(use_rule_live_button);
+    image_actions->addStretch();
+    rules_layout->addLayout(image_actions);
+
+    auto* workspace = new QHBoxLayout();
+    recipe_rules_canvas_ = new industrialvision::ui::ImageSelectionCanvas(rules_tab);
+    recipe_rules_canvas_->setObjectName("recipeRulesCanvas");
+    recipe_rules_canvas_->setMinimumSize(420, 300);
+    workspace->addWidget(recipe_rules_canvas_, 3);
+
+    auto* config_scroll = new QScrollArea(rules_tab);
+    config_scroll->setWidgetResizable(true);
+    config_scroll->setFrameShape(QFrame::NoFrame);
+    auto* config_panel = new QWidget(config_scroll);
+    auto* config_layout = new QFormLayout(config_panel);
+    config_layout->setContentsMargins(8, 4, 8, 4);
+
+    presence_name_edit_ = new QLineEdit(config_panel);
+    presence_name_edit_->setObjectName("presenceVisualName");
+    presence_object_combo_ = new QComboBox(config_panel);
+    presence_object_combo_->setObjectName("presenceVisualObject");
+    presence_threshold_spin_ = new QDoubleSpinBox(config_panel);
+    presence_threshold_spin_->setObjectName("presenceVisualThreshold");
+    presence_threshold_spin_->setRange(0.10, 0.99);
+    presence_threshold_spin_->setDecimals(2);
+    presence_threshold_spin_->setValue(0.80);
+    presence_tolerance_x_spin_ = new QSpinBox(config_panel);
+    presence_tolerance_x_spin_->setObjectName("presenceVisualToleranceX");
+    presence_tolerance_x_spin_->setRange(0, 10000);
+    presence_tolerance_x_spin_->setValue(20);
+    presence_tolerance_x_spin_->setSuffix(" px");
+    presence_tolerance_y_spin_ = new QSpinBox(config_panel);
+    presence_tolerance_y_spin_->setObjectName("presenceVisualToleranceY");
+    presence_tolerance_y_spin_->setRange(0, 10000);
+    presence_tolerance_y_spin_->setValue(20);
+    presence_tolerance_y_spin_->setSuffix(" px");
+    presence_search_margin_x_spin_ = new QSpinBox(config_panel);
+    presence_search_margin_x_spin_->setObjectName("presenceVisualSearchMarginX");
+    presence_search_margin_x_spin_->setRange(0, 10000);
+    presence_search_margin_x_spin_->setValue(40);
+    presence_search_margin_x_spin_->setSuffix(" px");
+    presence_search_margin_y_spin_ = new QSpinBox(config_panel);
+    presence_search_margin_y_spin_->setObjectName("presenceVisualSearchMarginY");
+    presence_search_margin_y_spin_->setRange(0, 10000);
+    presence_search_margin_y_spin_->setValue(40);
+    presence_search_margin_y_spin_->setSuffix(" px");
+    presence_state_combo_ = new QComboBox(config_panel);
+    presence_state_combo_->setObjectName("presenceVisualState");
+    presence_dirty_label_ = new QLabel(config_panel);
+    presence_dirty_label_->setObjectName("presenceDirtyLabel");
+    presence_enabled_check_ = new QCheckBox("Enabled", config_panel);
+    presence_enabled_check_->setObjectName("presenceVisualEnabled");
+    presence_enabled_check_->setChecked(true);
+    presence_object_thumbnail_ = new QLabel(config_panel);
+    presence_object_thumbnail_->setObjectName("presenceObjectThumbnail");
+    presence_object_thumbnail_->setMinimumSize(120, 90);
+    presence_object_thumbnail_->setAlignment(Qt::AlignCenter);
+    presence_object_thumbnail_->setFrameShape(QFrame::Box);
+    presence_object_thumbnail_->setText("No object selected");
+    presence_test_result_ = new QLabel("Select or draw an ROI to configure inspection.", config_panel);
+    presence_test_result_->setObjectName("presenceVisualTestResult");
+    presence_test_result_->setWordWrap(true);
+
+    auto* add_inspection_button = new QPushButton("Add Inspection", config_panel);
+    add_inspection_button->setObjectName("presenceAddInspectionButton");
+    presence_draw_button_ = new QPushButton("Draw / Move ROI", config_panel);
+    presence_draw_button_->setObjectName("presenceDrawRoiButton");
+    auto* place_object_button = new QPushButton("Place Taught Object", config_panel);
+    place_object_button->setObjectName("presencePlaceObjectButton");
+    presence_save_button_ = new QPushButton("Save Rule", config_panel);
+    presence_save_button_->setObjectName("presenceSaveRuleButton");
+    presence_test_button_ = new QPushButton("Test Selected Rule", config_panel);
+    presence_test_button_->setObjectName("presenceTestRuleButton");
+    presence_delete_button_ = new QPushButton("Delete Rule", config_panel);
+    auto* test_complete_button = new QPushButton("Test Complete Recipe", config_panel);
+    test_complete_button->setObjectName("testCompleteRecipeButton");
+    presence_delete_button_->setObjectName("presenceDeleteRuleButton");
+
+    config_layout->addRow(presence_dirty_label_);
+    config_layout->addRow(add_inspection_button);
+    config_layout->addRow("Inspection name", presence_name_edit_);
+    config_layout->addRow("Required object", presence_object_combo_);
+    config_layout->addRow("Reference image (taught)", presence_object_thumbnail_);
+    config_layout->addRow("Required state (optional)", presence_state_combo_);
+    config_layout->addRow("Similarity threshold (raw correlation)", presence_threshold_spin_);
+    config_layout->addRow("Acceptance tolerance X (from ROI centre)", presence_tolerance_x_spin_);
+    config_layout->addRow("Acceptance tolerance Y (from ROI centre)", presence_tolerance_y_spin_);
+    config_layout->addRow("Surrounding search margin X", presence_search_margin_x_spin_);
+    config_layout->addRow("Surrounding search margin Y", presence_search_margin_y_spin_);
+    config_layout->addRow(presence_enabled_check_);
+    config_layout->addRow(presence_draw_button_);
+    config_layout->addRow(place_object_button);
+    config_layout->addRow(presence_save_button_);
+    config_layout->addRow(presence_test_button_);
+    config_layout->addRow(test_complete_button);
+    config_layout->addRow(presence_delete_button_);
+    config_layout->addRow(presence_test_result_);
+    config_scroll->setWidget(config_panel);
+    workspace->addWidget(config_scroll, 2);
+    rules_layout->addLayout(workspace, 3);
+
+    presence_rules_table_ = new QTableWidget(rules_tab);
+    presence_rules_table_->setObjectName("presenceRulesTable");
+    presence_rules_table_->setColumnCount(9);
+    presence_rules_table_->setHorizontalHeaderLabels(
+        {"Inspection", "Taught object", "X", "Y", "Width", "Height",
+         "Threshold", "Tolerance X/Y", "Enabled"});
+    presence_rules_table_->horizontalHeader()->setStretchLastSection(true);
+    presence_rules_table_->setMaximumHeight(150);
+    presence_rules_table_->setSelectionBehavior(QAbstractItemView::SelectRows);
+    presence_rules_table_->setSelectionMode(QAbstractItemView::SingleSelection);
+    presence_rules_table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    presence_rules_table_->verticalHeader()->setVisible(false);
+    rules_layout->addWidget(presence_rules_table_, 1);
+
+    complete_recipe_results_table_ = new QTableWidget(rules_tab);
+    complete_recipe_results_table_->setObjectName("completeRecipeResultsTable");
+    complete_recipe_results_table_->setColumnCount(7);
+    complete_recipe_results_table_->setHorizontalHeaderLabels(
+        {"Inspection", "Object", "Similarity", "X / Y deviation", "Threshold",
+         "Result", "Reason"});
+    complete_recipe_results_table_->horizontalHeader()->setStretchLastSection(true);
+    complete_recipe_results_table_->setMaximumHeight(150);
+    complete_recipe_results_table_->setSelectionBehavior(QAbstractItemView::SelectRows);
+    complete_recipe_results_table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    rules_layout->addWidget(complete_recipe_results_table_, 1);
+
+    auto* advanced = new QTabWidget(rules_tab);
+    advanced->setMaximumHeight(220);
+    auto* advanced_tab = new QWidget(advanced);
+    auto* advanced_layout = new QVBoxLayout(advanced_tab);
+    rules_table_ = new QTableWidget(advanced_tab);
     rules_table_->setObjectName("inspectionRulesTable");
     rules_table_->setColumnCount(8);
     rules_table_->setHorizontalHeaderLabels(
@@ -1462,22 +1628,133 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     rules_table_->setSelectionMode(QAbstractItemView::SingleSelection);
     rules_table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     rules_table_->verticalHeader()->setVisible(false);
-    rules_layout->addWidget(rules_table_, 1);
-    auto* rule_actions = new QHBoxLayout();
-    auto* add_rule_button = new QPushButton("Add Rule", rules_tab);
+    advanced_layout->addWidget(rules_table_);
+    auto* legacy_actions = new QHBoxLayout();
+    auto* add_rule_button = new QPushButton("Add Advanced Rule", advanced_tab);
     add_rule_button->setObjectName("addRuleButton");
-    auto* edit_rule_button = new QPushButton("Edit Selected", rules_tab);
+    auto* edit_rule_button = new QPushButton("Edit Selected", advanced_tab);
     edit_rule_button->setObjectName("editRuleButton");
-    auto* remove_rule_button = new QPushButton("Remove Selected", rules_tab);
+    auto* remove_rule_button = new QPushButton("Remove Selected", advanced_tab);
     remove_rule_button->setObjectName("removeRuleButton");
-    auto* test_rule_button = new QPushButton("Test Selected Rule", rules_tab);
+    auto* test_rule_button = new QPushButton("Test Selected", advanced_tab);
     test_rule_button->setObjectName("testSelectedRuleButton");
-    rule_actions->addWidget(add_rule_button);
-    rule_actions->addWidget(edit_rule_button);
-    rule_actions->addWidget(remove_rule_button);
-    rule_actions->addWidget(test_rule_button);
-    rule_actions->addStretch();
-    rules_layout->addLayout(rule_actions);
+    legacy_actions->addWidget(add_rule_button);
+    legacy_actions->addWidget(edit_rule_button);
+    legacy_actions->addWidget(remove_rule_button);
+    legacy_actions->addWidget(test_rule_button);
+    legacy_actions->addStretch();
+    advanced_layout->addLayout(legacy_actions);
+    advanced->addTab(advanced_tab, "Advanced Generic Measurement Rules");
+    rules_layout->addWidget(advanced);
+
+    connect(load_rule_image_button, &QPushButton::clicked, this, &MainWindow::loadVisionImage);
+    connect(use_rule_live_button, &QPushButton::clicked, this, [this] {
+        if (recipe_rules_canvas_ && !latest_camera_image_.isNull()) {
+            recipe_rules_canvas_->setImage(latest_camera_image_);
+            recipe_rules_canvas_->setTeachMode(true);
+        }
+    });
+    connect(presence_draw_button_, &QPushButton::clicked, this, [this] {
+        if (recipe_rules_canvas_) {
+            recipe_rules_canvas_->clearSelection();
+            recipe_rules_canvas_->setTeachMode(true);
+            presence_test_result_->setText("Draw a rectangle for the fixed camera ROI.");
+        }
+    });
+    connect(place_object_button, &QPushButton::clicked, this, [this] {
+        const QString object_id = presence_object_combo_->currentData().toString();
+        if (object_id.isEmpty() || !recipe_rules_canvas_) {
+            presence_test_result_->setText("HOLD — select a taught object first.");
+            return;
+        }
+        const QString root = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
+                                 .filePath("object-references");
+        industrialvision::teaching::ReferenceStore store(root);
+        industrialvision::teaching::ObjectLoad loaded = store.load(object_id);
+        if (!loaded.ok || loaded.definition.references.empty()) {
+            presence_test_result_->setText("ERROR — taught object reference is unavailable.");
+            return;
+        }
+        const cv::Rect first = loaded.definition.references.front().roi;
+        const cv::Mat first_crop = loaded.definition.references.front().crop;
+        QRect footprint(first.x, first.y,
+                        first_crop.cols > 0 ? first_crop.cols : first.width,
+                        first_crop.rows > 0 ? first_crop.rows : first.height);
+        if (footprint.width() <= 0 || footprint.height() <= 0) {
+            footprint = QRect(0, 0, 100, 80);
+        }
+        const QRect current = recipe_rules_canvas_->selection();
+        const QImage image = recipe_rules_canvas_->image();
+        QPoint center = current.isEmpty() && !image.isNull()
+                            ? QPoint(image.width() / 2, image.height() / 2)
+                            : QPoint(current.center());
+        QRect placed = footprint;
+        placed.moveCenter(center);
+        placed = placed.intersected(QRect(0, 0, image.width(), image.height()));
+        if (placed.width() > 0 && placed.height() > 0) {
+            recipe_rules_canvas_->setSelectionRect(placed);
+            recipe_rules_canvas_->setTeachMode(true);
+            presence_test_result_->setText(QString("Native reference footprint placed: %1×%2 px")
+                                               .arg(placed.width()).arg(placed.height()));
+        }
+    });
+    const auto mark_dirty = [this] {
+        if (!presence_loading_) {
+            markPresenceDirty(true);
+        }
+    };
+    connect(presence_name_edit_, &QLineEdit::textEdited, this, mark_dirty);
+    connect(presence_threshold_spin_, qOverload<double>(&QDoubleSpinBox::valueChanged), this, mark_dirty);
+    for (QSpinBox* spin : {presence_tolerance_x_spin_, presence_tolerance_y_spin_,
+                           presence_search_margin_x_spin_, presence_search_margin_y_spin_}) {
+        connect(spin, qOverload<int>(&QSpinBox::valueChanged), this, mark_dirty);
+    }
+    connect(presence_enabled_check_, &QCheckBox::toggled, this, mark_dirty);
+    connect(presence_state_combo_, qOverload<int>(&QComboBox::activated), this, mark_dirty);
+    connect(presence_object_combo_, qOverload<int>(&QComboBox::activated), this, [this, mark_dirty](int) {
+        pending_required_state_id_.clear();
+        populatePresenceStates();
+        mark_dirty();
+    });
+    connect(recipe_rules_canvas_, &industrialvision::ui::ImageSelectionCanvas::selectionChanged, this,
+            [mark_dirty](const QRect&) { mark_dirty(); });
+    connect(add_inspection_button, &QPushButton::clicked, this, [this] {
+        presence_creating_new_ = true;
+        presence_rules_table_->clearSelection();
+        presence_rules_table_->setCurrentCell(-1, -1);
+        recipe_rules_canvas_->clearSelection();
+        recipe_rules_canvas_->setTeachMode(true);
+        presence_name_edit_->clear();
+        pending_required_state_id_.clear();
+        populatePresenceStates();
+        markPresenceDirty(true);
+        presence_test_result_->setText("New inspection: pick the taught object, then draw the ROI or press "
+                                       "Place Taught Object, then Save Rule.");
+    });
+    connect(presence_save_button_, &QPushButton::clicked, this,
+            &MainWindow::savePresenceRuleFromVisualEditor);
+    connect(presence_test_button_, &QPushButton::clicked, this,
+            &MainWindow::testSelectedPresenceRule);
+    connect(test_complete_button, &QPushButton::clicked, this,
+            &MainWindow::testCompleteRecipe);
+    connect(presence_delete_button_, &QPushButton::clicked, this,
+            &MainWindow::removePresenceRule);
+    connect(recipe_rules_canvas_, &industrialvision::ui::ImageSelectionCanvas::selectionChanged,
+            this, [this](const QRect& selection) {
+                if (presence_test_result_ && !selection.isEmpty()) {
+                    presence_test_result_->setText(QString("Fixed ROI: x=%1 y=%2 %3×%4 px")
+                                                       .arg(selection.x()).arg(selection.y())
+                                                       .arg(selection.width()).arg(selection.height()));
+                }
+            });
+    connect(presence_object_combo_, qOverload<int>(&QComboBox::currentIndexChanged),
+            this, [this](int) { refreshRecipeRulesVisual(); });
+    connect(presence_rules_table_, &QTableWidget::itemSelectionChanged, this, [this] {
+        if (presence_rules_table_->currentRow() >= 0) {
+            presence_creating_new_ = false;
+        }
+        refreshRecipeRulesVisual();
+    });
     connect(add_rule_button, &QPushButton::clicked, this, &MainWindow::addRule);
     connect(edit_rule_button, &QPushButton::clicked, this, &MainWindow::editRule);
     connect(remove_rule_button, &QPushButton::clicked, this, &MainWindow::removeRule);
@@ -1655,6 +1932,7 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
                 latest_camera_image_ = image;
                 last_camera_sequence_ = sequence;
                 last_camera_timestamp_ns_ = timestamp_ns;
+                last_camera_frame_received_ = std::chrono::steady_clock::now();
                 if (camera_preview_ && !production_frame_frozen_) {
                     updateProductionPreview();
                     camera_status_->setText(
@@ -1669,6 +1947,7 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
                     selected_vision_image_.isNull()) {
                     scheduleVisionUpdate();
                 }
+
             });
     connect(camera_capture_, &camera::CameraManager::captureError,
             this, [this](const QString& message) {
@@ -1860,10 +2139,13 @@ void MainWindow::refreshProductionRecipes() {
     production_recipe_selector_->clear();
     for (std::size_t i = 0; i < recipe_rows_.size(); ++i) {
         const auto& recipe = recipe_rows_[i];
-        const QString label = QString("%1  •  v%2  •  %3 rules")
+        const auto enabled_presence = static_cast<std::size_t>(std::count_if(
+            recipe.presence_rules.begin(), recipe.presence_rules.end(),
+            [](const inspection::PresenceRule& rule) { return rule.enabled; }));
+        const QString label = QString("%1  •  v%2  •  %3 inspections")
             .arg(QString::fromStdString(recipe.recipe_id),
                  QString::fromStdString(recipe.version))
-            .arg(recipe.rules.size());
+            .arg(recipe.rules.size() + enabled_presence);
         production_recipe_selector_->addItem(label, static_cast<int>(i));
     }
     if (!recipe_rows_.empty()) {
@@ -1914,12 +2196,516 @@ void MainWindow::refreshHistory() {
     }
 }
 
+void MainWindow::refreshPresenceRules() {
+    if (!presence_rules_table_ || !engineer_recipe_selector_) {
+        return;
+    }
+    presence_rules_table_->setRowCount(0);
+    const int recipe_index = engineer_recipe_selector_->currentData().toInt();
+    if (recipe_index < 0 || static_cast<std::size_t>(recipe_index) >= recipe_rows_.size()) {
+        return;
+    }
+    const auto& recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
+    presence_rules_table_->setRowCount(static_cast<int>(recipe.presence_rules.size()));
+    for (std::size_t i = 0; i < recipe.presence_rules.size(); ++i) {
+        const auto& rule = recipe.presence_rules[i];
+        const int row = static_cast<int>(i);
+        presence_rules_table_->setItem(row, 0,
+            new QTableWidgetItem(rule.display_name.empty()
+                                     ? QString::fromStdString(rule.id)
+                                     : QString::fromStdString(rule.display_name)));
+        presence_rules_table_->setItem(row, 1,
+            new QTableWidgetItem(rule.object_name.empty()
+                                     ? QString::fromStdString(rule.object_id)
+                                     : QString::fromStdString(rule.object_name)));
+        presence_rules_table_->setItem(row, 2, centeredItem(QString::number(rule.x)));
+        presence_rules_table_->setItem(row, 3, centeredItem(QString::number(rule.y)));
+        presence_rules_table_->setItem(row, 4, centeredItem(QString::number(rule.width)));
+        presence_rules_table_->setItem(row, 5, centeredItem(QString::number(rule.height)));
+        presence_rules_table_->setItem(row, 6,
+            centeredItem(QString::number(rule.threshold, 'f', 2)));
+        presence_rules_table_->setItem(row, 7,
+            centeredItem(QString("%1 / %2").arg(rule.tolerance_x).arg(rule.tolerance_y)));
+        presence_rules_table_->setItem(row, 8, centeredItem(rule.enabled ? "Yes" : "No"));
+    }
+    refreshRecipeRulesVisual();
+}
+
+void MainWindow::refreshRecipeRulesVisual() {
+    if (!recipe_rules_canvas_ || !presence_object_combo_ || !presence_rules_table_) {
+        return;
+    }
+    struct LoadingGuard {
+        bool& flag;
+        explicit LoadingGuard(bool& f) : flag(f) { flag = true; }
+        ~LoadingGuard() { flag = false; }
+    } loading_guard(presence_loading_);
+
+    const QImage source = !selected_vision_image_.isNull()
+                              ? selected_vision_image_
+                              : latest_camera_image_;
+    if (!source.isNull() && (recipe_rules_canvas_->image().isNull() ||
+                             recipe_rules_canvas_->image().size() != source.size())) {
+        recipe_rules_canvas_->setImage(source);
+        recipe_rules_canvas_->setTeachMode(true);
+    }
+
+    const QString root = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
+                             .filePath("object-references");
+    industrialvision::teaching::ReferenceStore store(root);
+    const auto listing = store.list();
+
+    const QString previous_object = presence_object_combo_->currentData().toString();
+    const int previous_row = presence_rules_table_->currentRow();
+    {
+        const QSignalBlocker blocker(presence_object_combo_);
+        presence_object_combo_->clear();
+        for (const auto& object : listing.objects) {
+            presence_object_combo_->addItem(QStringLiteral("%1 — %2 references")
+                                                .arg(object.name)
+                                                .arg(object.reference_count),
+                                            object.id);
+        }
+        int selected_object = -1;
+        if (previous_object.isEmpty() && previous_row >= 0 && engineer_recipe_selector_) {
+            const int recipe_index = engineer_recipe_selector_->currentData().toInt();
+            if (recipe_index >= 0 && static_cast<std::size_t>(recipe_index) < recipe_rows_.size()) {
+                const auto& recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
+                if (static_cast<std::size_t>(previous_row) < recipe.presence_rules.size()) {
+                    selected_object = presence_object_combo_->findData(
+                        QString::fromStdString(recipe.presence_rules[static_cast<std::size_t>(previous_row)].object_id));
+                }
+            }
+        } else {
+            selected_object = presence_object_combo_->findData(previous_object);
+        }
+        if (selected_object >= 0) {
+            presence_object_combo_->setCurrentIndex(selected_object);
+        }
+    }
+
+    const int recipe_index = engineer_recipe_selector_ ? engineer_recipe_selector_->currentData().toInt() : -1;
+    if (recipe_index < 0 || static_cast<std::size_t>(recipe_index) >= recipe_rows_.size()) {
+        presence_object_thumbnail_->setText("Select a recipe");
+        return;
+    }
+    const auto& recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
+
+    std::vector<industrialvision::ui::ImageSelectionCanvas::Marker> markers;
+    for (std::size_t i = 0; i < recipe.presence_rules.size(); ++i) {
+        const auto& rule = recipe.presence_rules[i];
+        markers.push_back({{rule.x, rule.y, rule.width, rule.height},
+                           i == static_cast<std::size_t>(presence_rules_table_->currentRow())
+                               ? QColor("#00e5ff")
+                               : QColor(rule.enabled ? "#78dba5" : "#8fa3b8"),
+                           QString::fromStdString(rule.display_name), false, {}});
+    }
+    recipe_rules_canvas_->setMarkers(markers);
+
+    if (!pending_select_rule_id_.empty()) {
+        for (std::size_t i = 0; i < recipe.presence_rules.size(); ++i) {
+            if (recipe.presence_rules[i].id == pending_select_rule_id_) {
+                pending_select_rule_id_.clear();
+                presence_creating_new_ = false;
+                presence_rules_table_->selectRow(static_cast<int>(i));
+                return;
+            }
+        }
+        pending_select_rule_id_.clear();
+    }
+    if (presence_rules_table_->currentRow() < 0 && !recipe.presence_rules.empty() && !presence_creating_new_) {
+        presence_rules_table_->selectRow(0);
+        return;
+    }
+    const int row = presence_rules_table_->currentRow();
+    if (row >= 0 && static_cast<std::size_t>(row) < recipe.presence_rules.size()) {
+        const auto& rule = recipe.presence_rules[static_cast<std::size_t>(row)];
+        const QSignalBlocker name_blocker(presence_name_edit_);
+        const QSignalBlocker threshold_blocker(presence_threshold_spin_);
+        const QSignalBlocker tolerance_x_blocker(presence_tolerance_x_spin_);
+        const QSignalBlocker tolerance_y_blocker(presence_tolerance_y_spin_);
+        const QSignalBlocker search_margin_x_blocker(presence_search_margin_x_spin_);
+        const QSignalBlocker search_margin_y_blocker(presence_search_margin_y_spin_);
+        const QSignalBlocker enabled_blocker(presence_enabled_check_);
+        presence_name_edit_->setText(QString::fromStdString(rule.display_name));
+        presence_threshold_spin_->setValue(rule.threshold);
+        presence_tolerance_x_spin_->setValue(rule.tolerance_x);
+        presence_tolerance_y_spin_->setValue(rule.tolerance_y);
+        presence_search_margin_x_spin_->setValue(rule.search_margin_x >= 0
+                                                     ? rule.search_margin_x
+                                                     : rule.tolerance_x);
+        presence_search_margin_y_spin_->setValue(rule.search_margin_y >= 0
+                                                     ? rule.search_margin_y
+                                                     : rule.tolerance_y);
+        presence_enabled_check_->setChecked(rule.enabled);
+        const int object_index = presence_object_combo_->findData(QString::fromStdString(rule.object_id));
+        if (object_index >= 0) {
+            presence_object_combo_->setCurrentIndex(object_index);
+        } else {
+            presence_object_combo_->setCurrentIndex(-1);
+            presence_test_result_->setText("The taught object reference is missing or deleted. Reassign another object.");
+        }
+        recipe_rules_canvas_->setSelectionRect({rule.x, rule.y, rule.width, rule.height});
+        pending_required_state_id_ = QString::fromStdString(rule.required_state_id);
+        markPresenceDirty(false);
+    }
+    populatePresenceStates();
+
+    const QString object_id = presence_object_combo_->currentData().toString();
+    if (object_id.isEmpty()) {
+        presence_object_thumbnail_->setText("No object selected");
+    } else {
+        industrialvision::teaching::ObjectLoad loaded = store.load(object_id);
+        if (!loaded.ok || loaded.definition.references.empty()) {
+            presence_object_thumbnail_->setText("Object reference unavailable");
+        } else {
+            const auto& reference = loaded.definition.references.front();
+            QString error;
+            cv::Mat source = store.loadImage(object_id, reference.source_file, &error);
+            if (!source.empty()) {
+                cv::Mat rgb;
+                cv::cvtColor(source, rgb, cv::COLOR_BGR2RGB);
+                QImage thumbnail(rgb.data, rgb.cols, rgb.rows,
+                                 static_cast<int>(rgb.step), QImage::Format_RGB888);
+                presence_object_thumbnail_->setPixmap(
+                    QPixmap::fromImage(thumbnail.copy()).scaled(
+                        presence_object_thumbnail_->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+            } else {
+                presence_object_thumbnail_->setText(error.isEmpty()
+                                                        ? "No preview available"
+                                                        : error);
+            }
+        }
+    }
+}
+
+inspection::RecipeInspectionResult MainWindow::evaluatePresenceRules(
+    const inspection::RecipeVersion& recipe, const cv::Mat& bgr) const {
+    const QString root = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
+                             .filePath("object-references");
+    return inspection::evaluateRecipe(recipe, bgr, root);
+}
+
+void MainWindow::savePresenceRuleFromVisualEditor() {
+    const int recipe_index = engineer_recipe_selector_ ? engineer_recipe_selector_->currentData().toInt() : -1;
+    if (recipe_index < 0 || static_cast<std::size_t>(recipe_index) >= recipe_rows_.size()) {
+        QMessageBox::information(this, "Select a recipe", "Select a recipe version before saving a presence rule.");
+        return;
+    }
+    if (!recipe_rules_canvas_ || recipe_rules_canvas_->selection().isEmpty()) {
+        QMessageBox::information(this, "Draw an inspection ROI",
+                                 "Draw or select a fixed camera ROI before saving the rule.");
+        return;
+    }
+    const QString name = presence_name_edit_->text().trimmed();
+    if (name.isEmpty()) {
+        QMessageBox::warning(this, "Inspection name required", "Enter a name for this presence rule.");
+        return;
+    }
+    const QString object_id = presence_object_combo_->currentData().toString();
+    if (object_id.isEmpty()) {
+        QMessageBox::warning(this, "Object required", "Select a taught object for this ROI.");
+        return;
+    }
+
+    const QString root = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
+                             .filePath("object-references");
+    industrialvision::teaching::ReferenceStore store(root);
+    industrialvision::teaching::ObjectLoad loaded = store.load(object_id);
+    if (!loaded.ok || loaded.definition.references.empty()) {
+        QMessageBox::warning(this, "Object unavailable",
+                             QString("Cannot load taught object: %1").arg(loaded.error));
+        return;
+    }
+
+    const QRect selection = recipe_rules_canvas_->selection();
+
+    auto& recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
+    inspection::PresenceRule rule;
+    const int row = (!presence_creating_new_ && presence_rules_table_) ? presence_rules_table_->currentRow() : -1;
+    if (row >= 0 && static_cast<std::size_t>(row) < recipe.presence_rules.size()) {
+        rule = recipe.presence_rules[static_cast<std::size_t>(row)];
+    } else {
+        rule.id = QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
+    }
+    pending_select_rule_id_ = rule.id;
+    rule.display_name = name.toStdString();
+    rule.object_id = object_id.toStdString();
+    rule.object_name = loaded.definition.name.toStdString();
+    rule.x = selection.x();
+    rule.y = selection.y();
+    rule.width = selection.width();
+    rule.height = selection.height();
+    rule.threshold = presence_threshold_spin_->value();
+    rule.tolerance_x = presence_tolerance_x_spin_->value();
+    rule.tolerance_y = presence_tolerance_y_spin_->value();
+    rule.search_margin_x = presence_search_margin_x_spin_->value();
+    rule.search_margin_y = presence_search_margin_y_spin_->value();
+    rule.enabled = presence_enabled_check_->isChecked();
+    rule.required_state_id = presence_state_combo_->currentData().toString().toStdString();
+    rule.required_state_name = rule.required_state_id.empty() ? std::string{}
+                                                              : presence_state_combo_->currentText().toStdString();
+
+    if (row >= 0 && static_cast<std::size_t>(row) < recipe.presence_rules.size()) {
+        recipe.presence_rules[static_cast<std::size_t>(row)] = std::move(rule);
+    } else {
+        recipe.presence_rules.push_back(std::move(rule));
+    }
+    saveEngineerRecipe(std::move(recipe));
+    markPresenceDirty(false);
+    presence_test_result_->setText("Rule saved in a new immutable recipe version.");
+}
+
+void MainWindow::testSelectedPresenceRule() {
+    if (!recipe_rules_canvas_ || !presence_rules_table_) {
+        return;
+    }
+    const QImage source = !selected_vision_image_.isNull()
+                              ? selected_vision_image_
+                              : latest_camera_image_;
+    if (source.isNull()) {
+        presence_test_result_->setText("HOLD — load an image or freeze a live frame.");
+        return;
+    }
+
+    QRect selection = recipe_rules_canvas_->selection();
+    const int recipe_index = engineer_recipe_selector_ ? engineer_recipe_selector_->currentData().toInt() : -1;
+    if (recipe_index < 0 || static_cast<std::size_t>(recipe_index) >= recipe_rows_.size()) {
+        presence_test_result_->setText("ERROR — select a recipe first.");
+        return;
+    }
+
+    inspection::PresenceRule draft;
+    const int row = presence_rules_table_->currentRow();
+    auto& recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
+    if (row >= 0 && static_cast<std::size_t>(row) < recipe.presence_rules.size()) {
+        draft = recipe.presence_rules[static_cast<std::size_t>(row)];
+        if (selection.isEmpty()) {
+            selection = QRect(draft.x, draft.y, draft.width, draft.height);
+            recipe_rules_canvas_->setSelectionRect(selection);
+        }
+    }
+
+    if (selection.isEmpty()) {
+        presence_test_result_->setText("HOLD — draw or select an inspection ROI.");
+        return;
+    }
+    const QString object_id = presence_object_combo_->currentData().toString();
+    if (object_id.isEmpty()) {
+        presence_test_result_->setText("HOLD — select a taught object.");
+        return;
+    }
+
+    draft.id = draft.id.empty() ? QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString() : draft.id;
+    draft.display_name = presence_name_edit_->text().trimmed().isEmpty()
+                             ? (draft.display_name.empty() ? draft.id : draft.display_name)
+                             : presence_name_edit_->text().trimmed().toStdString();
+    draft.object_id = object_id.toStdString();
+    draft.x = selection.x();
+    draft.y = selection.y();
+    draft.width = selection.width();
+    draft.height = selection.height();
+    draft.threshold = presence_threshold_spin_->value();
+    draft.tolerance_x = presence_tolerance_x_spin_->value();
+    draft.tolerance_y = presence_tolerance_y_spin_->value();
+    draft.search_margin_x = presence_search_margin_x_spin_->value();
+    draft.search_margin_y = presence_search_margin_y_spin_->value();
+    draft.enabled = true;
+    draft.required_state_id = presence_state_combo_->currentData().toString().toStdString();
+    draft.required_state_name = draft.required_state_id.empty() ? std::string{}
+                                                                : presence_state_combo_->currentText().toStdString();
+    draft.object_name = presence_object_combo_->currentText().section(" — ", 0, 0).toStdString();
+
+    try {
+        const cv::Mat bgr = camera::OpenCvFrameConverter::toBgr(
+            source.convertToFormat(QImage::Format_RGB888));
+        inspection::RecipeVersion test_recipe = recipe;
+        test_recipe.presence_rules = {draft};
+        const auto evaluation = evaluatePresenceRules(test_recipe, bgr);
+        if (evaluation.presence_results.empty()) {
+            presence_test_result_->setText("HOLD — no presence rule was evaluated.");
+            return;
+        }
+        const auto& result = evaluation.presence_results.front();
+        const QString status =
+            result.outcome == inspection::InspectionOutcome::Pass ? "PASS" :
+            result.outcome == inspection::InspectionOutcome::Fail ? "FAIL" :
+            result.outcome == inspection::InspectionOutcome::Hold ? "HOLD" : "ERROR";
+        presence_test_result_->setText(
+            QString("Inspection: %1\nRequired object: %2 (reference %3, %4×%5 px)\n"
+                    "Result: %6\nSimilarity: %7 (raw correlation) / required %8\n"
+                    "Position deviation from ROI centre: X %9 px, Y %10 px — allowed ±%11 / ±%12 px\n"
+                    "Search area: %13×%14 at (%15,%16), margin ±%17 / ±%18 px\n"
+                    "State: required %19, recognized %20\n"
+                    "Reason: %21\nProcessing time: %22 ms")
+                .arg(QString::fromStdString(result.rule_name))
+                .arg(QString::fromStdString(result.object_name.empty() ? result.object_id : result.object_name),
+                     QString::fromStdString(result.reference_label.empty() ? "n/a" : result.reference_label))
+                .arg(result.reference_width).arg(result.reference_height)
+                .arg(status)
+                .arg(result.similarity, 0, 'f', 3)
+                .arg(result.required_threshold, 0, 'f', 3)
+                .arg(result.offset_x).arg(result.offset_y)
+                .arg(result.tolerance_x).arg(result.tolerance_y)
+                .arg(result.search_width).arg(result.search_height)
+                .arg(result.search_x).arg(result.search_y)
+                .arg(result.search_margin_x).arg(result.search_margin_y)
+                .arg(result.required_state.empty() ? QStringLiteral("none") : QString::fromStdString(result.required_state))
+                .arg(result.recognized_state.empty() ? QStringLiteral("n/a") : QString::fromStdString(result.recognized_state))
+                .arg(QString::fromStdString(result.reason))
+                .arg(result.elapsed_ms, 0, 'f', 0));
+
+        std::vector<industrialvision::ui::ImageSelectionCanvas::Marker> markers;
+        markers.push_back({{draft.x, draft.y, draft.width, draft.height},
+                           status == "PASS" ? QColor("#78dba5") :
+                           status == "FAIL" ? QColor("#ff8b7a") :
+                           status == "HOLD" ? QColor("#f6c75b") : QColor("#aab4c0"),
+                           QString("%1 — %2").arg(QString::fromStdString(draft.display_name), status),
+                           false, {}});
+        if (result.search_width > 0) {
+            markers.push_back({{result.search_x, result.search_y, result.search_width, result.search_height},
+                               QColor("#8fa3b8"), "Search area", true, {}});
+        }
+        if (result.detected_width > 0 && result.detected_height > 0) {
+            markers.push_back({{result.detected_x, result.detected_y,
+                                result.detected_width, result.detected_height},
+                               QColor("#4db7ff"), "Detected footprint", true, {}});
+        }
+        recipe_rules_canvas_->setMarkers(markers);
+    } catch (const std::exception& error) {
+        presence_test_result_->setText(QString("ERROR — %1").arg(QString::fromUtf8(error.what())));
+    }
+}
+
+void MainWindow::markPresenceDirty(bool dirty) {
+    if (!presence_dirty_label_) {
+        return;
+    }
+    presence_dirty_label_->setText(dirty ? QStringLiteral("● Unsaved changes — press Save Rule to create a new recipe version")
+                                         : QStringLiteral("Saved"));
+    presence_dirty_label_->setStyleSheet(dirty ? "color:#f6c75b;font-weight:600;" : "color:#78dba5;");
+}
+
+void MainWindow::populatePresenceStates() {
+    if (!presence_state_combo_ || !presence_object_combo_) {
+        return;
+    }
+    const QSignalBlocker blocker(presence_state_combo_);
+    presence_state_combo_->clear();
+    presence_state_combo_->addItem("(no state required)", QString());
+    const QString object_id = presence_object_combo_->currentData().toString();
+    if (!object_id.isEmpty()) {
+        const QString root = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
+                                 .filePath("object-references");
+        const auto loaded = industrialvision::teaching::ReferenceStore(root).load(object_id);
+        if (loaded.ok) {
+            for (const auto& state : loaded.definition.states) {
+                presence_state_combo_->addItem(state.name, state.id);
+            }
+        }
+    }
+    const int index = presence_state_combo_->findData(pending_required_state_id_);
+    presence_state_combo_->setCurrentIndex(index >= 0 ? index : 0);
+}
+
+void MainWindow::testCompleteRecipe() {
+    if (!complete_recipe_results_table_) {
+        return;
+    }
+    complete_recipe_results_table_->setRowCount(0);
+    const QImage source = !selected_vision_image_.isNull()
+                              ? selected_vision_image_
+                              : latest_camera_image_;
+    if (source.isNull()) {
+        presence_test_result_->setText("HOLD — load an image or freeze a live frame.");
+        return;
+    }
+    const int recipe_index = engineer_recipe_selector_ ? engineer_recipe_selector_->currentData().toInt() : -1;
+    if (recipe_index < 0 || static_cast<std::size_t>(recipe_index) >= recipe_rows_.size()) {
+        presence_test_result_->setText("ERROR — select a recipe first.");
+        return;
+    }
+
+    try {
+        const cv::Mat bgr = camera::OpenCvFrameConverter::toBgr(
+            source.convertToFormat(QImage::Format_RGB888));
+        const auto evaluation = evaluatePresenceRules(
+            recipe_rows_[static_cast<std::size_t>(recipe_index)], bgr);
+
+        std::vector<industrialvision::ui::ImageSelectionCanvas::Marker> markers;
+        for (const auto& rule_result : evaluation.presence_results) {
+            const int row = complete_recipe_results_table_->rowCount();
+            complete_recipe_results_table_->insertRow(row);
+            const QString outcome =
+                rule_result.outcome == inspection::InspectionOutcome::Pass ? "PASS" :
+                rule_result.outcome == inspection::InspectionOutcome::Fail ? "FAIL" :
+                rule_result.outcome == inspection::InspectionOutcome::Hold ? "HOLD" : "ERROR";
+            const QColor color =
+                outcome == "PASS" ? QColor("#78dba5") :
+                outcome == "FAIL" ? QColor("#ff8b7a") :
+                outcome == "HOLD" ? QColor("#f6c75b") : QColor("#aab4c0");
+            complete_recipe_results_table_->setItem(row, 0,
+                new QTableWidgetItem(QString::fromStdString(rule_result.rule_name)));
+            complete_recipe_results_table_->setItem(row, 1,
+                new QTableWidgetItem(QString::fromStdString(
+                    rule_result.object_name.empty() ? rule_result.object_id : rule_result.object_name)));
+            complete_recipe_results_table_->setItem(row, 2,
+                centeredItem(rule_result.similarity >= 0
+                                 ? QString::number(rule_result.similarity, 'f', 3)
+                                 : "N/A"));
+            complete_recipe_results_table_->setItem(row, 3,
+                centeredItem(QString("%1 / %2 px")
+                                 .arg(rule_result.offset_x)
+                                 .arg(rule_result.offset_y)));
+            complete_recipe_results_table_->setItem(row, 4,
+                centeredItem(rule_result.required_threshold >= 0
+                                 ? QString::number(rule_result.required_threshold, 'f', 3)
+                                 : "N/A"));
+            complete_recipe_results_table_->setItem(row, 5, centeredItem(outcome));
+            complete_recipe_results_table_->setItem(row, 6,
+                new QTableWidgetItem(QString::fromStdString(rule_result.reason)));
+
+            markers.push_back({{rule_result.x, rule_result.y, rule_result.width, rule_result.height},
+                               color,
+                               QString("%1 — %2").arg(QString::fromStdString(rule_result.rule_name), outcome),
+                               false, {}});
+            if (rule_result.detected_width > 0 && rule_result.detected_height > 0) {
+                markers.push_back({{rule_result.detected_x, rule_result.detected_y,
+                                    rule_result.detected_width, rule_result.detected_height},
+                                   QColor("#4db7ff"), "Detected", true, {}});
+            }
+        }
+        if (recipe_rules_canvas_) {
+            recipe_rules_canvas_->setMarkers(markers);
+        }
+
+        const QString overall =
+            evaluation.overall == inspection::InspectionOutcome::Pass ? "PASS" :
+            evaluation.overall == inspection::InspectionOutcome::Fail ? "FAIL" :
+            evaluation.overall == inspection::InspectionOutcome::Hold ? "HOLD" : "ERROR";
+        presence_test_result_->setText(
+            QString("Complete recipe: %1 — %2 enabled, %3 evaluated, "
+                    "%4 PASS, %5 FAIL, %6 HOLD, %7 ERROR — %8 ms")
+                .arg(overall)
+                .arg(evaluation.enabled_rule_count)
+                .arg(evaluation.evaluated_rule_count)
+                .arg(evaluation.pass_count)
+                .arg(evaluation.fail_count)
+                .arg(evaluation.hold_count)
+                .arg(evaluation.error_count)
+                .arg(evaluation.elapsed_ms, 0, 'f', 1));
+    } catch (const std::exception& error) {
+        presence_test_result_->setText(QString("ERROR — %1").arg(QString::fromUtf8(error.what())));
+    }
+}
+
 void MainWindow::refreshEngineerRecipes() {
     if (!engineer_recipe_selector_ || !rules_table_) {
         return;
     }
     const int recipe_index = engineer_recipe_selector_->currentData().toInt();
     rules_table_->setRowCount(0);
+    refreshPresenceRules();
     if (recipe_index < 0 || static_cast<std::size_t>(recipe_index) >= recipe_rows_.size()) {
         refreshObjectDefinitions();
         return;
@@ -2375,6 +3161,30 @@ void MainWindow::zoomToSelectedObject() {
     vision_preview_->zoomTo(QRect(blob.x, blob.y, blob.width, blob.height));
 }
 
+void MainWindow::refreshProductionRuleSummary() {
+    if (!production_recipe_summary_ || !production_recipe_selector_) {
+        return;
+    }
+    const int index = production_recipe_selector_->currentData().toInt();
+    if (production_recipe_selector_->currentIndex() < 0 || index < 0 ||
+        static_cast<std::size_t>(index) >= recipe_rows_.size()) {
+        production_recipe_summary_->setText("No active inspection recipe");
+        return;
+    }
+    const auto& recipe = recipe_rows_[static_cast<std::size_t>(index)];
+    std::size_t enabled = 0;
+    for (const auto& rule : recipe.presence_rules) {
+        enabled += rule.enabled ? 1 : 0;
+    }
+    const QString readiness = enabled + recipe.rules.size() == 0
+                                  ? QStringLiteral("NOT READY — no enabled inspections")
+                                  : QStringLiteral("READY");
+    production_recipe_summary_->setText(
+        QString("Active recipe: %1 v%2 — %3 object inspection(s) enabled, %4 advanced measurement rule(s) — %5")
+            .arg(QString::fromStdString(recipe.recipe_id), QString::fromStdString(recipe.version))
+            .arg(enabled).arg(recipe.rules.size()).arg(readiness));
+}
+
 void MainWindow::updateProductionPreview() {
     if (!camera_preview_ || latest_camera_image_.isNull() || production_frame_frozen_) {
         return;
@@ -2390,6 +3200,17 @@ void MainWindow::updateProductionPreview() {
         if (roi_visible && !config.rois.empty()) {
             drawRoiOverlay(preview, config.rois.front(),
                            QString::fromStdString(recipe.product_name));
+        }
+        for (const auto& presence_rule : recipe.presence_rules) {
+            if (!presence_rule.enabled) {
+                continue;
+            }
+            drawRoiOverlay(preview,
+                           vision::ROI{presence_rule.x, presence_rule.y,
+                                       presence_rule.width, presence_rule.height, true},
+                           QString("%1 • %2")
+                               .arg(QString::fromStdString(presence_rule.display_name),
+                                    QString::fromStdString(presence_rule.object_name)));
         }
     }
     camera_preview_->setFrame(preview);
@@ -3439,6 +4260,226 @@ void MainWindow::saveEngineerRecipe(inspection::RecipeVersion recipe) {
     }
 }
 
+void MainWindow::addPresenceRule() {
+    const int recipe_index = engineer_recipe_selector_
+                                 ? engineer_recipe_selector_->currentData().toInt()
+                                 : -1;
+    if (recipe_index < 0 || static_cast<std::size_t>(recipe_index) >= recipe_rows_.size()) {
+        QMessageBox::information(this, "Select a recipe",
+                                 "Select a recipe version before adding a presence rule.");
+        return;
+    }
+    const QString root =
+        QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
+            .filePath("object-references");
+    industrialvision::teaching::ReferenceStore store(root);
+    const auto listing = store.list();
+    if (listing.objects.empty()) {
+        QMessageBox::information(this, "No taught objects",
+                                 "Teach and save at least one object before adding a presence rule.");
+        return;
+    }
+
+    editPresenceRule();
+}
+
+void MainWindow::editPresenceRule() {
+    const int recipe_index = engineer_recipe_selector_
+                                 ? engineer_recipe_selector_->currentData().toInt()
+                                 : -1;
+    if (recipe_index < 0 || static_cast<std::size_t>(recipe_index) >= recipe_rows_.size()) {
+        QMessageBox::information(this, "Select a recipe",
+                                 "Select a recipe version before editing presence rules.");
+        return;
+    }
+    const QString root =
+        QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
+            .filePath("object-references");
+    industrialvision::teaching::ReferenceStore store(root);
+    const auto listing = store.list();
+    if (listing.objects.empty()) {
+        QMessageBox::information(this, "No taught objects",
+                                 "Teach and save at least one object before adding a presence rule.");
+        return;
+    }
+
+    auto& recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
+    const int selected_row = presence_rules_table_ ? presence_rules_table_->currentRow() : -1;
+    const bool editing = selected_row >= 0 &&
+                         static_cast<std::size_t>(selected_row) < recipe.presence_rules.size();
+    inspection::PresenceRule current;
+    if (editing) {
+        current = recipe.presence_rules[static_cast<std::size_t>(selected_row)];
+    } else {
+        current.id = QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
+    }
+
+    QDialog dialog(this);
+    dialog.setWindowTitle(editing ? "Edit Presence Rule" : "Add Presence Rule");
+    dialog.setObjectName("presenceRuleDialog");
+    auto* form = new QFormLayout(&dialog);
+    auto* name = new QLineEdit(&dialog);
+    name->setObjectName("presenceRuleName");
+    name->setText(QString::fromStdString(editing ? current.display_name : ""));
+    auto* object = new QComboBox(&dialog);
+    object->setObjectName("presenceRuleObject");
+    int selected_object = -1;
+    for (std::size_t i = 0; i < listing.objects.size(); ++i) {
+        const auto& summary = listing.objects[i];
+        object->addItem(QStringLiteral("%1 — %2 references")
+                            .arg(summary.name)
+                            .arg(summary.reference_count),
+                        summary.id);
+        if (summary.id == QString::fromStdString(current.object_id) ||
+            (summary.name == QString::fromStdString(current.object_name))) {
+            selected_object = static_cast<int>(i);
+        }
+    }
+    if (selected_object >= 0) {
+        object->setCurrentIndex(selected_object);
+    }
+    auto* x = new QSpinBox(&dialog);
+    x->setObjectName("presenceRuleX");
+    x->setRange(-100000, 100000);
+    x->setValue(current.x);
+    auto* y = new QSpinBox(&dialog);
+    y->setObjectName("presenceRuleY");
+    y->setRange(-100000, 100000);
+    y->setValue(current.y);
+    auto* width = new QSpinBox(&dialog);
+    width->setObjectName("presenceRuleWidth");
+    width->setRange(1, 100000);
+    width->setValue(editing ? current.width : 100);
+    auto* height = new QSpinBox(&dialog);
+    height->setObjectName("presenceRuleHeight");
+    height->setRange(1, 100000);
+    height->setValue(editing ? current.height : 80);
+    auto* threshold = new QDoubleSpinBox(&dialog);
+    threshold->setObjectName("presenceRuleThreshold");
+    threshold->setRange(0.10, 0.99);
+    threshold->setDecimals(2);
+    threshold->setSingleStep(0.01);
+    threshold->setValue(editing ? current.threshold : 0.80);
+    auto* tolerance_x = new QSpinBox(&dialog);
+    tolerance_x->setObjectName("presenceRuleToleranceX");
+    tolerance_x->setRange(0, 10000);
+    tolerance_x->setValue(editing ? current.tolerance_x : 20);
+    auto* tolerance_y = new QSpinBox(&dialog);
+    tolerance_y->setObjectName("presenceRuleToleranceY");
+    tolerance_y->setRange(0, 10000);
+    tolerance_y->setValue(editing ? current.tolerance_y : 20);
+    auto* search_margin_x = new QSpinBox(&dialog);
+    search_margin_x->setObjectName("presenceRuleSearchMarginX");
+    search_margin_x->setRange(0, 10000);
+    search_margin_x->setValue(editing
+                                    ? (current.search_margin_x >= 0 ? current.search_margin_x : current.tolerance_x)
+                                    : 40);
+    auto* search_margin_y = new QSpinBox(&dialog);
+    search_margin_y->setObjectName("presenceRuleSearchMarginY");
+    search_margin_y->setRange(0, 10000);
+    search_margin_y->setValue(editing
+                                    ? (current.search_margin_y >= 0 ? current.search_margin_y : current.tolerance_y)
+                                    : 40);
+    auto* enabled = new QCheckBox("Enabled", &dialog);
+    enabled->setObjectName("presenceRuleEnabled");
+    enabled->setChecked(editing ? current.enabled : true);
+    form->addRow("Display name", name);
+    form->addRow("Taught object", object);
+    form->addRow("Expected X", x);
+    form->addRow("Expected Y", y);
+    form->addRow("Width", width);
+    form->addRow("Height", height);
+    form->addRow("Similarity threshold", threshold);
+    form->addRow("Tolerance X", tolerance_x);
+    form->addRow("Tolerance Y", tolerance_y);
+    form->addRow("Search Margin X", search_margin_x);
+    form->addRow("Search Margin Y", search_margin_y);
+    form->addRow(enabled);
+    auto* buttons = new QDialogButtonBox(
+        QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+    if (name->text().trimmed().isEmpty()) {
+        QMessageBox::warning(this, "Presence rule not saved",
+                             "A display name is required.");
+        return;
+    }
+    const QString object_id = object->currentData().toString();
+    const QString object_name = object->currentText().section(" — ", 0, 0);
+    if (object_id.isEmpty()) {
+        QMessageBox::warning(this, "Presence rule not saved",
+                             "Select an existing taught object.");
+        return;
+    }
+    industrialvision::teaching::ObjectLoad loaded = store.load(object_id);
+    if (!loaded.ok) {
+        QMessageBox::warning(this, "Presence rule not saved",
+                             QString("Cannot load taught object: %1").arg(loaded.error));
+        return;
+    }
+    current.id = editing ? current.id
+                         : QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
+    current.display_name = name->text().trimmed().toStdString();
+    current.object_id = object_id.toStdString();
+    current.object_name = object_name.toStdString();
+    current.x = x->value();
+    current.y = y->value();
+    current.width = width->value();
+    current.height = height->value();
+    current.threshold = threshold->value();
+    current.tolerance_x = tolerance_x->value();
+    current.tolerance_y = tolerance_y->value();
+    current.search_margin_x = search_margin_x->value();
+    current.search_margin_y = search_margin_y->value();
+    current.enabled = enabled->isChecked();
+    if (editing) {
+        recipe.presence_rules[static_cast<std::size_t>(selected_row)] = current;
+    } else {
+        for (const auto& existing : recipe.presence_rules) {
+            if (existing.id == current.id) {
+                QMessageBox::warning(this, "Presence rule not saved",
+                                     "Presence rule ID already exists.");
+                return;
+            }
+        }
+        recipe.presence_rules.push_back(std::move(current));
+    }
+    saveEngineerRecipe(std::move(recipe));
+    refreshPresenceRules();
+}
+
+void MainWindow::removePresenceRule() {
+    const int recipe_index = engineer_recipe_selector_
+                                 ? engineer_recipe_selector_->currentData().toInt()
+                                 : -1;
+    const int row = presence_rules_table_ ? presence_rules_table_->currentRow() : -1;
+    if (recipe_index < 0 || static_cast<std::size_t>(recipe_index) >= recipe_rows_.size() ||
+        row < 0) {
+        QMessageBox::information(this, "Select presence rule",
+                                 "Select a presence rule row to remove.");
+        return;
+    }
+    auto& recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
+    if (static_cast<std::size_t>(row) >= recipe.presence_rules.size()) {
+        return;
+    }
+    const auto& rule = recipe.presence_rules[static_cast<std::size_t>(row)];
+    QMessageBox confirmation(QMessageBox::Warning, "Remove Presence Rule",
+                             QString("Remove presence rule '%1'?")
+                                 .arg(QString::fromStdString(rule.display_name)),
+                             QMessageBox::Yes | QMessageBox::Cancel, this);
+    if (confirmation.exec() != QMessageBox::Yes) {
+        return;
+    }
+    recipe.presence_rules.erase(recipe.presence_rules.begin() + row);
+    saveEngineerRecipe(std::move(recipe));
+    refreshPresenceRules();
+}
+
 void MainWindow::addRule() {
     const int index = engineer_recipe_selector_ ? engineer_recipe_selector_->currentData().toInt() : -1;
     if (index < 0 || static_cast<std::size_t>(index) >= recipe_rows_.size()) {
@@ -3519,6 +4560,10 @@ void MainWindow::loadVisionImage() {
         return;
     }
     selected_vision_image_ = image;
+    if (recipe_rules_canvas_) {
+        recipe_rules_canvas_->setImage(image);
+        recipe_rules_canvas_->setTeachMode(true);
+    }
     preview_click_mode_ = PreviewClickMode::SelectObject;
     displayed_blobs_.clear();
     has_selected_vision_blob_ = false;
@@ -3715,7 +4760,7 @@ void MainWindow::runVisionTest() {
             const auto& recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
             inspection::RuleSet rules{recipe.rule_operator, recipe.rules};
             const auto evaluations = rules.evaluateEach(result.measurements);
-            const bool passed = rules.evaluateEveryRule(result.measurements);
+            bool passed = rules.evaluateEveryRule(result.measurements);
             summary += QString("  •  Recipe rules: %1")
                            .arg(passed ? QStringLiteral("PASS") : QStringLiteral("FAIL"));
             for (std::size_t i = 0; i < evaluations.size() &&
@@ -3797,6 +4842,16 @@ void MainWindow::runSelectedRuleTest() {
 }
 
 void MainWindow::runProductionInspection() {
+    if (inspection_in_progress_) {
+        return;  // one inspection per scan event
+    }
+    struct BusyGuard {
+        bool& flag;
+        explicit BusyGuard(bool& f) : flag(f) { flag = true; }
+        ~BusyGuard() { flag = false; }
+    } busy_guard(inspection_in_progress_);
+
+    const auto total_started = std::chrono::steady_clock::now();
     const QString barcode = barcode_input_->text().trimmed();
     if (barcode.isEmpty()) {
         production_result_->setText("SCAN REQUIRED  •  Scan or enter a serial number before running the test.");
@@ -3804,52 +4859,121 @@ void MainWindow::runProductionInspection() {
         return;
     }
     const int recipe_index = production_recipe_selector_->currentData().toInt();
-    if (recipe_index < 0 || static_cast<std::size_t>(recipe_index) >= recipe_rows_.size()) {
-        production_result_->setText("RECIPE REQUIRED  •  Create a recipe and inspection rules in Engineer Lab.");
+    if (production_recipe_selector_->currentIndex() < 0 || recipe_index < 0 ||
+        static_cast<std::size_t>(recipe_index) >= recipe_rows_.size()) {
+        production_result_->setText("No active inspection recipe  •  Create and save a recipe in Engineer Lab.");
         return;
     }
     if (latest_camera_image_.isNull()) {
-        production_result_->setText("IMAGE REQUIRED  •  Start the camera or load a test image in Engineer Lab.");
+        production_result_->setText("ERROR  •  IMAGE REQUIRED  •  No camera frame is available; start the camera or load a test image.");
         return;
+    }
+    // Age is measured from receipt: the camera timestamp uses a different clock per backend.
+    if (camera_capture_ && camera_capture_->isRunning() &&
+        last_camera_frame_received_ != std::chrono::steady_clock::time_point{}) {
+        const auto age = std::chrono::steady_clock::now() - last_camera_frame_received_;
+        if (age > std::chrono::seconds(3)) {
+            production_result_->setText(QString("ERROR  •  STALE FRAME  •  The newest camera frame is %1 s old; no inspection was performed.")
+                                            .arg(std::chrono::duration<double>(age).count(), 0, 'f', 1));
+            return;
+        }
     }
     if (!result_repository_) {
         production_result_->setText("HISTORY STORAGE UNAVAILABLE  •  Cannot safely record this test run.");
         return;
     }
 
-    const auto& recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
+    // One frame is captured here and used for every rule; later live frames cannot replace it.
+    const QImage frozen_frame = latest_camera_image_.copy();
+    const inspection::RecipeVersion recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
+    const double capture_ms = std::chrono::duration<double, std::milli>(
+                                  std::chrono::steady_clock::now() - total_started).count();
     try {
-        const cv::Mat bgr = camera::OpenCvFrameConverter::toBgr(
-            latest_camera_image_.convertToFormat(QImage::Format_RGB888));
-        const vision::PipelineConfig config = pipelineConfigForRecipe(recipe);
-        const vision::VisionPipeline pipeline;
-        const auto result = pipeline.process(bgr, config);
-        if (result.diagnostic != "ok") {
-            production_result_->setText(
-                QString("TEST ERROR  •  %1").arg(QString::fromStdString(result.diagnostic)));
-            return;
-        }
+        const cv::Mat bgr = camera::OpenCvFrameConverter::toBgr(frozen_frame.convertToFormat(QImage::Format_RGB888));
+        const inspection::RecipeInspectionResult presence = evaluatePresenceRules(recipe, bgr);
 
-        const inspection::RuleSet rules{recipe.rule_operator, recipe.rules};
-        const auto each_rule = rules.evaluateEach(result.measurements);
-        const bool passed = rules.evaluateEveryRule(result.measurements);
-        const std::size_t passed_rules = static_cast<std::size_t>(
+        // Legacy measurement rules run only when the recipe has them, and never drive the primary overlay.
+        const bool has_legacy_rules = !recipe.rules.empty();
+        vision::VisionPipelineResult legacy;
+        std::vector<bool> each_rule;
+        bool legacy_passed = true;
+        if (has_legacy_rules) {
+            legacy = vision::VisionPipeline().process(bgr, pipelineConfigForRecipe(recipe));
+            if (legacy.diagnostic != "ok") {
+                production_result_->setText(
+                    QString("ERROR  •  Legacy measurement rules could not run: %1")
+                        .arg(QString::fromStdString(legacy.diagnostic)));
+                return;
+            }
+            const inspection::RuleSet rules{recipe.rule_operator, recipe.rules};
+            each_rule = rules.evaluateEach(legacy.measurements);
+            legacy_passed = rules.evaluateEveryRule(legacy.measurements);
+        }
+        const std::size_t legacy_passed_count = static_cast<std::size_t>(
             std::count(each_rule.begin(), each_rule.end(), true));
-        const double score = each_rule.empty()
-                                 ? 0.0
-                                 : 100.0 * static_cast<double>(passed_rules) /
-                                       static_cast<double>(each_rule.size());
-        const QString test_status = passed ? "TEST PASS" : "TEST FAIL";
-        const QString timestamp = QDateTime::currentDateTime().toString(Qt::ISODate);
+
+        const bool has_presence = presence.enabled_rule_count > 0;
+        // ERROR > FAIL > HOLD > PASS. A recipe with nothing to evaluate is recorded as HOLD, never PASS.
+        inspection::InspectionOutcome overall = inspection::InspectionOutcome::Hold;
+        if (has_presence) {
+            overall = presence.overall;
+            if (has_legacy_rules && !legacy_passed && overall == inspection::InspectionOutcome::Pass) {
+                overall = inspection::InspectionOutcome::Fail;
+            }
+        } else if (has_legacy_rules) {
+            overall = legacy_passed ? inspection::InspectionOutcome::Pass : inspection::InspectionOutcome::Fail;
+        }
+        const QString test_status = overall == inspection::InspectionOutcome::Pass ? "TEST PASS" :
+                                    overall == inspection::InspectionOutcome::Fail ? "TEST FAIL" :
+                                    overall == inspection::InspectionOutcome::Hold ? "UNKNOWN/HOLD" :
+                                                                                     "UNKNOWN/HOLD  •  ERROR";
+        const bool passed = overall == inspection::InspectionOutcome::Pass;
+        const bool is_hold = overall == inspection::InspectionOutcome::Hold ||
+                             overall == inspection::InspectionOutcome::Error;
+        const double score = has_presence && presence.enabled_rule_count > 0
+                                 ? 100.0 * static_cast<double>(presence.pass_count) /
+                                       static_cast<double>(presence.enabled_rule_count)
+                                 : (each_rule.empty() ? 0.0
+                                                      : 100.0 * static_cast<double>(legacy_passed_count) /
+                                                            static_cast<double>(each_rule.size()));
+
+        // Primary overlay: the real frame plus only the configured inspections and their results.
+        cv::Mat canvas = bgr.clone();
+        const auto outcome_color = [](inspection::InspectionOutcome o) {
+            switch (o) {
+            case inspection::InspectionOutcome::Pass:  return cv::Scalar(100, 200, 80);
+            case inspection::InspectionOutcome::Fail:  return cv::Scalar(60, 60, 235);
+            case inspection::InspectionOutcome::Hold:  return cv::Scalar(40, 190, 245);
+            default:                                    return cv::Scalar(160, 160, 160);
+            }
+        };
+        const int thickness = std::max(2, bgr.cols / 640);
+        const double font_scale = std::max(0.5, bgr.cols / 1920.0 * 0.9);
+        for (const auto& r : presence.presence_results) {
+            const cv::Scalar color = outcome_color(r.outcome);
+            cv::rectangle(canvas, cv::Rect(r.x, r.y, r.width, r.height), color, thickness);
+            if (r.detected_width > 0 && r.detected_height > 0) {
+                cv::rectangle(canvas, cv::Rect(r.detected_x, r.detected_y, r.detected_width, r.detected_height),
+                              color, std::max(1, thickness - 1), cv::LINE_AA);
+            }
+            const std::string label = r.rule_name + " | " + (r.object_name.empty() ? r.object_id : r.object_name) +
+                                      " | " + inspection::outcomeLabel(r.outcome);
+            const int label_y = r.y > 24 ? r.y - 8 : r.y + r.height + 22;
+            cv::putText(canvas, label, cv::Point(r.x, label_y), cv::FONT_HERSHEY_SIMPLEX, font_scale,
+                        cv::Scalar(0, 0, 0), thickness + 2, cv::LINE_AA);
+            cv::putText(canvas, label, cv::Point(r.x, label_y), cv::FONT_HERSHEY_SIMPLEX, font_scale, color,
+                        thickness, cv::LINE_AA);
+        }
         QImage annotated = addInspectionOverlay(
-            bgrToImage(result.overlay), barcode,
-            timestamp + "  •  " + QString::fromStdString(recipe.recipe_id) +
+            bgrToImage(canvas), barcode,
+            QDateTime::currentDateTime().toString(Qt::ISODate) + "  •  " + QString::fromStdString(recipe.recipe_id) +
                 " v" + QString::fromStdString(recipe.version),
             "ENGINEERING TEST  •  " + test_status);
-        if (recipeParameter(recipe, "vision.roi.visible", 1) != 0 && !config.rois.empty()) {
-            drawRoiOverlay(annotated, config.rois.front(),
-                           QString("%1 • %2")
-                               .arg(QString::fromStdString(recipe.product_name), barcode));
+        // A configured processing ROI is an engineer-defined region, so it stays visible; contours do not.
+        const vision::PipelineConfig legacy_config = pipelineConfigForRecipe(recipe);
+        if (recipeParameter(recipe, "vision.roi.visible", 1) != 0 && !legacy_config.rois.empty()) {
+            drawRoiOverlay(annotated, legacy_config.rois.front(),
+                           QString("%1 • %2").arg(QString::fromStdString(recipe.product_name), barcode));
         }
 
         if (inspection_image_directory_.isEmpty()) {
@@ -3857,71 +4981,82 @@ void MainWindow::runProductionInspection() {
             return;
         }
         if (!QDir().mkpath(inspection_image_directory_)) {
-            production_result_->setText(
-                QString("IMAGE SAVE FAILED  •  Cannot create image folder: %1")
-                    .arg(inspection_image_directory_));
+            production_result_->setText(QString("IMAGE SAVE FAILED  •  Cannot create image folder: %1")
+                                            .arg(inspection_image_directory_));
             return;
         }
         const std::string inspection_id = QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
-        const QString image_path = QDir(inspection_image_directory_).filePath(
-            QString("inspection_%1.png").arg(QString::fromStdString(inspection_id)));
+        const QString stem = QDir(inspection_image_directory_).filePath(
+            QString("inspection_%1").arg(QString::fromStdString(inspection_id)));
+        const QString image_path = stem + ".png";
+        const QString original_path = stem + "_original.png";
+        const QString json_path = stem + ".json";
+        if (!bgrToImage(bgr).save(original_path, "PNG")) {
+            production_result_->setText(
+                QString("IMAGE SAVE FAILED  •  Could not save original evidence to %1").arg(original_path));
+            return;
+        }
         if (!annotated.save(image_path, "PNG")) {
             production_result_->setText(
                 QString("IMAGE SAVE FAILED  •  Could not save the inspection image to %1").arg(image_path));
             return;
         }
+        const double total_ms = std::chrono::duration<double, std::milli>(
+                                    std::chrono::steady_clock::now() - total_started).count();
+        {
+            QFile json_file(json_path);
+            const std::string json = inspection::inspectionEvidenceJson(
+                presence, barcode.toStdString(), "engineering-test", inspection_id, capture_ms, total_ms);
+            if (!json_file.open(QIODevice::WriteOnly | QIODevice::Truncate) ||
+                json_file.write(json.data(), static_cast<qint64>(json.size())) != static_cast<qint64>(json.size())) {
+                production_result_->setText(
+                    QString("EVIDENCE SAVE FAILED  •  Could not write per-rule evidence to %1; the result is not traceable.")
+                        .arg(json_path));
+                return;
+            }
+        }
 
-        QString notes = QString("Engineering test only; not production-qualified. Tool=%1; contours=%2; rules=%3/%4")
-                            .arg(QString::fromStdString(result.algorithm))
-                            .arg(result.blobs.size())
-                            .arg(passed_rules)
-                            .arg(each_rule.size());
-        notes += QString("; image=%1").arg(image_path);
-        if (recipe.rules.empty()) {
-            notes += "; no rules configured";
+        QString notes = QString("Engineering test only; not production-qualified. overall=%1; mode=engineering-test; "
+                                "image=%2; original_image=%3; evidence_json=%4; "
+                                "presence_enabled=%5; presence_evaluated=%6; presence_pass=%7; presence_fail=%8; "
+                                "presence_hold=%9; presence_error=%10; legacy_rules=%11/%12; total_ms=%13")
+                            .arg(inspection::outcomeLabel(overall), image_path, original_path, json_path)
+                            .arg(presence.enabled_rule_count).arg(presence.evaluated_rule_count)
+                            .arg(presence.pass_count).arg(presence.fail_count).arg(presence.hold_count)
+                            .arg(presence.error_count).arg(legacy_passed_count).arg(each_rule.size())
+                            .arg(total_ms, 0, 'f', 0);
+        QStringList table_diagnostics;
+        for (const auto& r : presence.presence_results) {
+            notes += QString("; [%1 %2 obj=%3 ref=%4 score=%5/%6 offset=%7,%8 reason=%9]")
+                         .arg(QString::fromStdString(r.rule_name), inspection::outcomeLabel(r.outcome),
+                              QString::fromStdString(r.object_id), QString::fromStdString(r.reference_id))
+                         .arg(r.similarity, 0, 'f', 3).arg(r.required_threshold, 0, 'f', 3)
+                         .arg(r.offset_x).arg(r.offset_y)
+                         .arg(QString::fromStdString(r.reason));
+            table_diagnostics << QString("%1: reference %2 (%3x%4), expected ROI (%5,%6,%7x%8), search (%9,%10,%11x%12), "
+                                         "detected (%13,%14,%15x%16), score %17, threshold %18, offset (%19,%20), %21 ms")
+                                     .arg(QString::fromStdString(r.rule_name),
+                                          QString::fromStdString(r.reference_label))
+                                     .arg(r.reference_width).arg(r.reference_height)
+                                     .arg(r.x).arg(r.y).arg(r.width).arg(r.height)
+                                     .arg(r.search_x).arg(r.search_y).arg(r.search_width).arg(r.search_height)
+                                     .arg(r.detected_x).arg(r.detected_y).arg(r.detected_width).arg(r.detected_height)
+                                     .arg(r.similarity, 0, 'f', 3).arg(r.required_threshold, 0, 'f', 3)
+                                     .arg(r.offset_x).arg(r.offset_y).arg(r.elapsed_ms, 0, 'f', 0);
         }
-        for (const auto& profile : recipe.object_profiles) {
-            const auto count = result.measurements.find("object|" + profile.name + "|count");
-            notes += QString("; %1=%2").arg(QString::fromStdString(profile.name))
-                          .arg(count == result.measurements.end()
-                                   ? QStringLiteral("unavailable")
-                                   : QString::number(static_cast<int>(count->second)));
-        }
-        for (std::size_t i = 0; i < recipe.rules.size(); ++i) {
+        for (std::size_t i = 0; i < recipe.rules.size() && i < each_rule.size(); ++i) {
             const auto& rule = recipe.rules[i];
-            const auto measurement = result.measurements.find(rule.metric);
-            notes += QString("; [%1] %2 %3 %4 ±%5; actual %6")
-                         .arg(each_rule[i] ? "PASS" : "FAIL",
-                              measurementDescription(rule.metric),
+            const auto measurement = legacy.measurements.find(rule.metric);
+            notes += QString("; [legacy %1 %2 %3 %4 ±%5; actual %6]")
+                         .arg(each_rule[i] ? "PASS" : "FAIL", measurementDescription(rule.metric),
                               QString::fromStdString(rule.comparator))
-                         .arg(rule.value, 0, 'g', 8)
-                         .arg(rule.tolerance, 0, 'g', 8)
-                         .arg(measurement == result.measurements.end()
-                                  ? QStringLiteral("missing")
-                                  : QString::number(measurement->second, 'g', 8));
-            if (!each_rule[i]) {
-                notes += QString("; defect[%1]=%2")
-                             .arg(QString::fromStdString(rule.id),
-                                  QString::fromStdString(rule.defect_message));
-            }
-        }
-        QString failure_summary;
-        if (recipe.rules.empty()) {
-            failure_summary = "No inspection rules configured";
-        } else if (passed) {
-            failure_summary = "All inspection checks passed";
-        } else {
-            QStringList defects;
-            for (std::size_t i = 0; i < recipe.rules.size(); ++i) {
-                if (!each_rule[i]) {
-                    defects.push_back(QString::fromStdString(recipe.rules[i].defect_message));
-                }
-            }
-            failure_summary = defects.join(" • ");
+                         .arg(rule.value, 0, 'g', 8).arg(rule.tolerance, 0, 'g', 8)
+                         .arg(measurement == legacy.measurements.end() ? QStringLiteral("missing")
+                                                                       : QString::number(measurement->second, 'g', 8));
         }
         if (!result_repository_->createResult(
-                inspection_id, recipe.recipe_id, recipe.product_id, recipe.product_name,
-                passed, score, passed ? "TEST_PASS" : "TEST_FAIL", notes.toStdString(),
+                inspection_id, recipe.recipe_id, recipe.product_id, recipe.product_name, passed, score,
+                is_hold ? "UNKNOWN_HOLD" : (passed ? "TEST_PASS" : "TEST_FAIL"), notes.toStdString(),
                 barcode.toStdString(), recipe.version)) {
             production_result_->setText(
                 QString("HISTORY WRITE FAILED  •  %1\nImage saved: %2")
@@ -3929,21 +5064,55 @@ void MainWindow::runProductionInspection() {
             return;
         }
 
+        production_rules_table_->setRowCount(0);
+        for (const auto& r : presence.presence_results) {
+            const int row = production_rules_table_->rowCount();
+            production_rules_table_->insertRow(row);
+            const QColor cell_color =
+                r.outcome == inspection::InspectionOutcome::Pass ? QColor("#78dba5") :
+                r.outcome == inspection::InspectionOutcome::Fail ? QColor("#ff8b7a") :
+                r.outcome == inspection::InspectionOutcome::Hold ? QColor("#f6c75b") : QColor("#aab4c0");
+            const auto text_item = [](const QString& text) { return new QTableWidgetItem(text); };
+            production_rules_table_->setItem(row, 0, text_item(QString::fromStdString(r.rule_name)));
+            production_rules_table_->setItem(row, 1, text_item(QString::fromStdString(
+                r.object_name.empty() ? r.object_id : r.object_name)));
+            production_rules_table_->setItem(row, 2, centeredItem(r.similarity >= 0
+                                                                      ? QString::number(r.similarity, 'f', 3) : "n/a"));
+            production_rules_table_->setItem(row, 3, centeredItem(
+                r.detected_width > 0 ? QString("%1, %2 px (±%3 / ±%4)").arg(r.offset_x).arg(r.offset_y)
+                                           .arg(r.tolerance_x).arg(r.tolerance_y)
+                                     : QStringLiteral("n/a")));
+            production_rules_table_->setItem(row, 4, centeredItem(r.required_state.empty()
+                ? QStringLiteral("—") : QString::fromStdString(r.required_state)));
+            production_rules_table_->setItem(row, 5, centeredItem(r.recognized_state.empty()
+                ? QStringLiteral("—") : QString::fromStdString(r.recognized_state)));
+            auto* outcome_item = centeredItem(inspection::outcomeLabel(r.outcome));
+            outcome_item->setForeground(cell_color);
+            production_rules_table_->setItem(row, 6, outcome_item);
+            production_rules_table_->setItem(row, 7, text_item(QString::fromStdString(r.reason)));
+        }
+        production_diagnostics_->setText(table_diagnostics.isEmpty() ? QStringLiteral("No object inspections were evaluated.")
+                                                                      : table_diagnostics.join("\n"));
+
         inspected_camera_image_ = annotated;
         production_frame_frozen_ = true;
         camera_preview_->setFrame(inspected_camera_image_);
         production_result_->setText(
-            QString("%1  •  %2  •  %3 objects  •  %4 rules passed\n%5\nImage saved: %6")
-                .arg(test_status, barcode)
-                .arg(result.blobs.size())
-                .arg(passed_rules)
-                .arg(failure_summary)
+            QString("%1  •  %2  •  Recipe %3 v%4  •  %5 ms\n"
+                    "Object inspections: %6 enabled / %7 evaluated — %8 PASS, %9 FAIL, %10 HOLD, %11 ERROR\n"
+                    "Advanced measurement rules: %12 of %13 passed\nImage saved: %14")
+                .arg(test_status, barcode, QString::fromStdString(recipe.recipe_id),
+                     QString::fromStdString(recipe.version))
+                .arg(total_ms, 0, 'f', 0)
+                .arg(presence.enabled_rule_count).arg(presence.evaluated_rule_count).arg(presence.pass_count)
+                .arg(presence.fail_count).arg(presence.hold_count).arg(presence.error_count)
+                .arg(legacy_passed_count).arg(each_rule.size())
                 .arg(image_path));
         refreshHistory();
         barcode_input_->clear();
         barcode_input_->setFocus();
     } catch (const std::exception& error) {
-        production_result_->setText(QString("TEST ERROR  •  %1").arg(QString::fromUtf8(error.what())));
+        production_result_->setText(QString("ERROR  •  %1").arg(QString::fromUtf8(error.what())));
     }
 }
 
@@ -3995,7 +5164,15 @@ void MainWindow::refreshCameraDevices() {
         }
         camera_device_selector_->setCurrentIndex(selected_index);
     }
-    selectCameraDevice(camera_device_selector_->currentIndex());
+
+    // Refresh is discovery, not a request to restart the active stream.
+    // Re-selecting the same device can stop and release libcamera resources while
+    // callbacks are still being delivered, so leave a running camera untouched.
+    if (!camera_capture_->isRunning() ||
+        camera_capture_->selectedCamera() !=
+            camera_device_selector_->currentData().toString().toStdString()) {
+        selectCameraDevice(camera_device_selector_->currentIndex());
+    }
     updateDiagnostics();
 }
 
@@ -4323,8 +5500,8 @@ void MainWindow::archiveSelectedRecipe() {
     const std::string recipe_id = recipe_rows_[static_cast<std::size_t>(row)].recipe_id;
     QMessageBox confirmation(QMessageBox::Warning,
                              "Delete Recipe",
-                             QString("Hide recipe '%1' and all its versions from the active library? "
-                                     "Saved inspection history and recipe versions will be retained.")
+                             QString("Permanently delete recipe '%1' and all of its versions from the library? "
+                                     "Saved inspection history will be retained.")
                                  .arg(QString::fromStdString(recipe_id)),
                              QMessageBox::Yes | QMessageBox::Cancel,
                              this);
@@ -4333,7 +5510,7 @@ void MainWindow::archiveSelectedRecipe() {
     if (confirmation.exec() != QMessageBox::Yes) {
         return;
     }
-    if (!recipe_repository_->archiveRecipe(recipe_id)) {
+    if (!recipe_repository_->deleteRecipe(recipe_id)) {
         QMessageBox::critical(this, "Recipe deletion failed", QString::fromStdString(database_->lastError()));
         return;
     }
@@ -4346,7 +5523,7 @@ void MainWindow::archiveSelectedRecipe() {
         recipe_rows_.end());
     refreshRecipes();
     recipe_notice_->setText(
-        QString("Recipe %1 and its versions are hidden from active lists; saved history is retained.")
+        QString("Recipe %1 and all of its versions are deleted; saved inspection history is retained.")
             .arg(QString::fromStdString(recipe_id)));
 }
 

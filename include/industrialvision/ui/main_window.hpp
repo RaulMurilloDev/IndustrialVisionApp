@@ -5,9 +5,11 @@
 #include <QPoint>
 #include <QString>
 
+#include <chrono>
 #include <memory>
 #include <string>
 #include <vector>
+#include <opencv2/core.hpp>
 
 #include "industrialvision/camera/camera_manager.hpp"
 #include "industrialvision/database/database_manager.hpp"
@@ -33,6 +35,7 @@ namespace industrialvision::ui {
 class CameraPreview;
 class VisionPreview;
 class TeachingPage;
+class ImageSelectionCanvas;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -81,6 +84,16 @@ private:
     void saveVisionSettings();
     void editRule();
     void removeRule();
+    void addPresenceRule();
+    void editPresenceRule();
+    void removePresenceRule();
+    void refreshPresenceRules();
+    void refreshRecipeRulesVisual();
+    void savePresenceRuleFromVisualEditor();
+    void testSelectedPresenceRule();
+    void testCompleteRecipe();
+    inspection::RecipeInspectionResult evaluatePresenceRules(
+        const inspection::RecipeVersion& recipe, const cv::Mat& bgr) const;
     void addRule();
     void loadVisionImage();
     void runVisionTest();
@@ -111,6 +124,36 @@ private:
     QTableWidget* objects_table_ = nullptr;
     QTableWidget* object_profiles_table_ = nullptr;
     QTableWidget* named_regions_table_ = nullptr;
+    QTableWidget* presence_rules_table_ = nullptr;
+    industrialvision::ui::ImageSelectionCanvas* recipe_rules_canvas_ = nullptr;
+    QLineEdit* presence_name_edit_ = nullptr;
+    QComboBox* presence_object_combo_ = nullptr;
+    QDoubleSpinBox* presence_threshold_spin_ = nullptr;
+    QSpinBox* presence_tolerance_x_spin_ = nullptr;
+    QSpinBox* presence_tolerance_y_spin_ = nullptr;
+    QSpinBox* presence_search_margin_x_spin_ = nullptr;
+    QSpinBox* presence_search_margin_y_spin_ = nullptr;
+    QCheckBox* presence_enabled_check_ = nullptr;
+    QComboBox* presence_state_combo_ = nullptr;
+    QLabel* presence_dirty_label_ = nullptr;
+    bool presence_loading_ = false;
+    bool presence_creating_new_ = false;
+    std::string pending_select_rule_id_;
+    bool inspection_in_progress_ = false;
+    void markPresenceDirty(bool dirty);
+    void populatePresenceStates();
+    QString pending_required_state_id_;
+    void refreshProductionRuleSummary();
+    QLabel* production_recipe_summary_ = nullptr;
+    QTableWidget* production_rules_table_ = nullptr;
+    QLabel* production_diagnostics_ = nullptr;
+    QLabel* presence_object_thumbnail_ = nullptr;
+    QLabel* presence_test_result_ = nullptr;
+    QTableWidget* complete_recipe_results_table_ = nullptr;
+    QPushButton* presence_draw_button_ = nullptr;
+    QPushButton* presence_save_button_ = nullptr;
+    QPushButton* presence_test_button_ = nullptr;
+    QPushButton* presence_delete_button_ = nullptr;
     QLabel* recipe_notice_ = nullptr;
     QLabel* vision_result_ = nullptr;
     VisionPreview* vision_preview_ = nullptr;
@@ -199,6 +242,7 @@ private:
     bool production_frame_frozen_ = false;
     quint64 last_camera_sequence_ = 0;
     qint64 last_camera_timestamp_ns_ = 0;
+    std::chrono::steady_clock::time_point last_camera_frame_received_{};
     camera::CameraManager* camera_capture_ = nullptr;
     std::unique_ptr<database::DatabaseManager> database_;
     std::unique_ptr<database::RecipeRepository> recipe_repository_;

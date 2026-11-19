@@ -367,4 +367,14 @@ CMakeFiles/industrialvision_teaching.dir/src/teaching/object_recognizer.cpp.o: \
  /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/template_recognizer.hpp \
  /usr/include/c++/14/chrono /usr/include/c++/14/set \
  /usr/include/c++/14/bits/stl_tree.h /usr/include/c++/14/bits/stl_set.h \
- /usr/include/c++/14/bits/stl_multiset.h
+ /usr/include/c++/14/bits/stl_multiset.h \
+ /usr/include/opencv4/opencv2/imgproc.hpp \
+ /usr/include/opencv4/opencv2/imgproc/segmentation.hpp \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/roi_geometry.hpp \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QPointF \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qpoint.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QRectF \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QSize \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qsize.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/QSizeF \
+ /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/state_recognizer.hpp

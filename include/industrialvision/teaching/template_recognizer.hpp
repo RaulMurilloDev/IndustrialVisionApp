@@ -15,7 +15,7 @@ struct RecognitionConfig {
     std::string method = kTemplateMatchingMethod;
     // PROVISIONAL: raw correlation coefficient, not a probability. Not validated
     // against production data.
-    double match_threshold = 0.80;
+    double match_threshold = 0.70;
     // A distinct competing peak within this margin of the best score makes the result UNCERTAIN.
     double ambiguity_margin = 0.05;
     // Templates with a gray-level standard deviation below this are rejected.
@@ -39,6 +39,8 @@ struct RecognitionResult {
     double competitor_score = 0.0;
     double elapsed_ms = 0.0;
     std::string message;
+    double winning_angle = 0.0;
+    double winning_scale = 1.0;
 };
 
 // Returns an error message when the template cannot be used for matching.
@@ -46,5 +48,8 @@ std::string checkTemplate(const cv::Mat& reference_crop, const RecognitionConfig
 
 RecognitionResult recognizeTemplate(const cv::Mat& reference_crop, const cv::Mat& scene,
                                     const RecognitionConfig& config);
+// Pre-converted overload used by the reference cache and coarse-to-fine matcher.
+RecognitionResult recognizeTemplateGray(const cv::Mat& reference_gray, const cv::Mat& scene_gray,
+                                        const RecognitionConfig& config);
 
 }  // namespace industrialvision::teaching

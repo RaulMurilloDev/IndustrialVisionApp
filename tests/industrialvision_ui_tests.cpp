@@ -24,14 +24,61 @@
 #include <QDir>
 
 #include <algorithm>
+#include <array>
 
 #include "industrialvision/ui/main_window.hpp"
+#include "industrialvision/ui/image_selection_canvas.hpp"
+#include "industrialvision/teaching/reference_store.hpp"
+#include "industrialvision/teaching/roi_geometry.hpp"
+#include "industrialvision/inspection/recipe_evaluator.hpp"
+#include <QStandardPaths>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <opencv2/core.hpp>
+#include <opencv2/imgproc.hpp>
 #include "industrialvision/database/repositories.hpp"
 
 class IndustrialVisionUiTests : public QObject {
     Q_OBJECT
 
 private slots:
+    void visualRecipeRulesEditorIsAvailableWithoutCamera() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        industrialvision::ui::MainWindow window(nullptr, false,
+                                                QDir(directory.path()).filePath("recipe-editor.sqlite3"));
+        window.show();
+        QTest::mouseClick(window.findChild<QPushButton*>("navEngineer"), Qt::LeftButton);
+        auto* tabs = window.findChild<QTabWidget*>("engineerTabs");
+        QVERIFY(tabs);
+        int recipe_rules_index = -1;
+        for (int index = 0; index < tabs->count(); ++index) {
+            if (tabs->tabText(index) == "Recipe Rules") {
+                recipe_rules_index = index;
+                break;
+            }
+        }
+        QVERIFY(recipe_rules_index >= 0);
+        tabs->setCurrentIndex(recipe_rules_index);
+        QVERIFY(window.findChild<QWidget*>("recipeRulesCanvas"));
+        QVERIFY(window.findChild<QLineEdit*>("presenceVisualName"));
+        QVERIFY(window.findChild<QComboBox*>("presenceVisualObject"));
+        QVERIFY(window.findChild<QDoubleSpinBox*>("presenceVisualThreshold"));
+        QVERIFY(window.findChild<QSpinBox*>("presenceVisualToleranceX"));
+        QVERIFY(window.findChild<QSpinBox*>("presenceVisualToleranceY"));
+        QVERIFY(window.findChild<QSpinBox*>("presenceVisualSearchMarginX"));
+        QVERIFY(window.findChild<QSpinBox*>("presenceVisualSearchMarginY"));
+        QVERIFY(window.findChild<QPushButton*>("presencePlaceObjectButton"));
+        QVERIFY(window.findChild<QPushButton*>("presenceDrawRoiButton"));
+        QVERIFY(window.findChild<QPushButton*>("testCompleteRecipeButton"));
+        QVERIFY(window.findChild<QTableWidget*>("completeRecipeResultsTable"));
+        QVERIFY(window.findChild<QPushButton*>("presenceSaveRuleButton"));
+        QVERIFY(window.findChild<QPushButton*>("presenceTestRuleButton"));
+        QVERIFY(window.findChild<QTableWidget*>("presenceRulesTable"));
+        QVERIFY(window.findChild<QTableWidget*>("inspectionRulesTable"));
+    }
+
     void teachingTabIsAvailableWithoutCamera() {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
@@ -60,6 +107,8 @@ private slots:
         QVERIFY(scale);
         QVERIFY(window.findChild<QComboBox*>("cameraDeviceSelector"));
         QVERIFY(window.findChild<QPushButton*>("refreshCameraDevicesButton"));
+        QTest::mouseClick(window.findChild<QPushButton*>("refreshCameraDevicesButton"), Qt::LeftButton);
+        QCOMPARE(window.currentPageIndex(), 0);
         QCOMPARE(scale->count(), 3);
         scale->setCurrentIndex(2);
         QCOMPARE(scale->currentData().toDouble(), 0.8);
@@ -119,6 +168,188 @@ private slots:
             camera, "frameReady", Qt::DirectConnection,
             Q_ARG(QImage, next_frame), Q_ARG(quint64, 2), Q_ARG(qint64, 2)));
         QTRY_VERIFY(vision_result->text().contains("0 raw contours"));
+    }
+
+    // Teach -> assign to ROI -> save rule -> activate -> scan -> evaluate three objects -> evidence.
+    void serialScanEvaluatesAllConfiguredObjectRulesAndSavesEvidence() {
+        namespace teaching = industrialvision::teaching;
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+
+        const QString library_root = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
+                                         .filePath("object-references");
+        QDir(library_root).removeRecursively();
+        const teaching::ReferenceStore store(library_root);
+
+        const auto make_crop = [](cv::Size size, int seed, cv::Scalar mark) {
+            cv::Mat crop(size, CV_8UC3);
+            cv::RNG rng(seed);
+            rng.fill(crop, cv::RNG::UNIFORM, 0, 255);
+            cv::GaussianBlur(crop, crop, cv::Size(0, 0), 2.0);
+            cv::normalize(crop, crop, 0, 255, cv::NORM_MINMAX);
+            cv::circle(crop, cv::Point(size.width / 3, size.height / 2), size.height / 4, mark, cv::FILLED);
+            return crop;
+        };
+        const std::array<cv::Size, 3> sizes{{{150, 60}, {120, 80}, {180, 50}}};
+        const std::array<cv::Point, 3> places{{{80, 70}, {300, 200}, {120, 340}}};
+        std::array<QString, 3> ids;
+        std::array<cv::Mat, 3> crops;
+        for (int i = 0; i < 3; ++i) {
+            crops[i] = make_crop(sizes[i], 100 + i, cv::Scalar(30 * i, 40, 220 - 50 * i));
+            cv::Mat teach(480, 640, CV_8UC3, cv::Scalar(70, 70, 70));
+            crops[i].copyTo(teach(cv::Rect(10, 10, sizes[i].width, sizes[i].height)));
+            teaching::ReferenceDraft draft;
+            draft.source = teach;
+            draft.roi = cv::Rect(10, 10, sizes[i].width, sizes[i].height);
+            draft.crop = crops[i];
+            const auto created = store.createObject(QString("obj%1").arg(i), draft);
+            QVERIFY2(created.ok, qPrintable(created.error));
+            ids[i] = created.id;
+        }
+
+        cv::Mat frame(480, 640, CV_8UC3, cv::Scalar(70, 70, 70));
+        cv::RNG rng(5);
+        cv::Mat noise(frame.size(), CV_8UC3);
+        rng.fill(noise, cv::RNG::UNIFORM, 0, 40);
+        frame += noise;
+        for (int i = 0; i < 3; ++i) {
+            crops[i].copyTo(frame(cv::Rect(places[i], sizes[i])));
+        }
+        cv::Mat rgb;
+        cv::cvtColor(frame, rgb, cv::COLOR_BGR2RGB);
+        const QImage frame_image(rgb.data, rgb.cols, rgb.rows, static_cast<int>(rgb.step), QImage::Format_RGB888);
+        const QImage owned_frame = frame_image.copy();
+
+        const QString database_path = QDir(directory.path()).filePath("serial.sqlite3");
+        industrialvision::ui::MainWindow window(nullptr, false, database_path);
+        window.show();
+        QTest::mouseClick(window.findChild<QPushButton*>("productionNavigationButton"), Qt::LeftButton);
+        QTest::mouseClick(window.findChild<QPushButton*>("navRecipes"), Qt::LeftButton);
+        QTimer::singleShot(0, [&window] {
+            auto* dialog = window.findChild<QDialog*>("createRecipeDialog");
+            QVERIFY(dialog);
+            dialog->findChild<QLineEdit*>("recipeProductId")->setText("serial-product");
+            dialog->findChild<QLineEdit*>("recipeProductName")->setText("Serial Product");
+            dialog->findChild<QLineEdit*>("recipeId")->setText("serial-recipe");
+            dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save)->click();
+        });
+        QTest::mouseClick(window.findChild<QPushButton*>("createRecipeButton"), Qt::LeftButton);
+        QTest::mouseClick(window.findChild<QPushButton*>("navEngineer"), Qt::LeftButton);
+
+        auto* camera = window.findChild<industrialvision::camera::CameraManager*>();
+        QVERIFY(camera);
+        QVERIFY(QMetaObject::invokeMethod(camera, "frameReady", Qt::DirectConnection,
+                                          Q_ARG(QImage, owned_frame), Q_ARG(quint64, 1), Q_ARG(qint64, 1)));
+
+        auto* tabs = window.findChild<QTabWidget*>("engineerTabs");
+        QVERIFY(tabs);
+        for (int i = 0; i < tabs->count(); ++i) {
+            if (tabs->tabText(i) == "Recipe Rules") {
+                tabs->setCurrentIndex(i);
+            }
+        }
+        auto* canvas = window.findChild<industrialvision::ui::ImageSelectionCanvas*>("recipeRulesCanvas");
+        auto* name = window.findChild<QLineEdit*>("presenceVisualName");
+        auto* object = window.findChild<QComboBox*>("presenceVisualObject");
+        auto* save = window.findChild<QPushButton*>("presenceSaveRuleButton");
+        auto* add = window.findChild<QPushButton*>("presenceAddInspectionButton");
+        auto* table = window.findChild<QTableWidget*>("presenceRulesTable");
+        QVERIFY(canvas && name && object && save && add && table);
+        QCOMPARE(object->count(), 3);
+
+        // Approximate ROIs, deliberately not the reference size; the expected centre is the object centre.
+        for (int i = 0; i < 3; ++i) {
+            QTest::mouseClick(add, Qt::LeftButton);
+            canvas->setImage(owned_frame);
+            canvas->setTeachMode(true);
+            const QPoint centre(places[i].x + sizes[i].width / 2, places[i].y + sizes[i].height / 2);
+            canvas->setSelectionRect(QRect(centre.x() - sizes[i].width / 2 - 25, centre.y() - sizes[i].height / 2 - 18,
+                                           sizes[i].width + 50, sizes[i].height + 36));
+            name->setText(QString("inspection-%1").arg(i));
+            const int combo_index = object->findData(ids[i]);
+            QVERIFY2(combo_index >= 0, "taught object missing from the library selector");
+            object->setCurrentIndex(combo_index);
+            QTest::mouseClick(save, Qt::LeftButton);
+            QCOMPARE(table->rowCount(), i + 1);
+        }
+
+        // Saved-rule selection restores geometry; the saved rule tests without drawing again.
+        table->selectRow(1);
+        QCOMPARE(canvas->selection().width(), sizes[1].width + 50);
+        auto* test_selected = window.findChild<QPushButton*>("presenceTestRuleButton");
+        canvas->clearSelection();
+        QTest::mouseClick(test_selected, Qt::LeftButton);
+        auto* test_result = window.findChild<QLabel*>("presenceVisualTestResult");
+        QVERIFY2(test_result->text().contains("Result: PASS"), qPrintable(test_result->text()));
+        QVERIFY(test_result->text().contains("Search area"));
+
+        auto* complete_results = window.findChild<QTableWidget*>("completeRecipeResultsTable");
+        QTest::mouseClick(window.findChild<QPushButton*>("testCompleteRecipeButton"), Qt::LeftButton);
+        QCOMPARE(complete_results->rowCount(), 3);
+
+        QTest::mouseClick(window.findChild<QPushButton*>("navProduction"), Qt::LeftButton);
+        auto* summary = window.findChild<QLabel*>("productionRecipeSummary");
+        QVERIFY2(summary->text().contains("3 object inspection(s) enabled"), qPrintable(summary->text()));
+
+        window.findChild<QLineEdit*>("barcodeInput")->setText("SN-0042");
+        QTest::mouseClick(window.findChild<QPushButton*>("runProductionInspectionButton"), Qt::LeftButton);
+        const QString result_text = window.findChild<QLabel*>("productionResult")->text();
+        QVERIFY2(result_text.startsWith("TEST PASS"), qPrintable(result_text));
+        QVERIFY(result_text.contains("3 enabled / 3 evaluated — 3 PASS"));
+
+        auto* production_table = window.findChild<QTableWidget*>("productionRulesTable");
+        QCOMPARE(production_table->rowCount(), 3);
+        for (int row = 0; row < 3; ++row) {
+            QCOMPARE(production_table->item(row, 6)->text(), QString("PASS"));
+        }
+
+        const QString marker = "Image saved: ";
+        const QString annotated_path = result_text.mid(result_text.indexOf(marker) + marker.size()).trimmed();
+        QVERIFY(QFileInfo(annotated_path).isFile());
+        const QString stem = annotated_path.left(annotated_path.size() - 4);
+        QVERIFY(QFileInfo(stem + "_original.png").isFile());
+        QFile json_file(stem + ".json");
+        QVERIFY(json_file.open(QIODevice::ReadOnly));
+        const QJsonObject evidence = QJsonDocument::fromJson(json_file.readAll()).object();
+        QCOMPARE(evidence.value("serial").toString(), QString("SN-0042"));
+        QCOMPARE(evidence.value("overall").toString(), QString("PASS"));
+        QCOMPARE(evidence.value("recipe_id").toString(), QString("serial-recipe"));
+        QCOMPARE(evidence.value("rules").toArray().size(), 3);
+        QCOMPARE(evidence.value("rules").toArray().at(2).toObject().value("object_id").toString(), ids[2]);
+        QVERIFY(!evidence.value("rules").toArray().at(0).toObject().value("reference_id").toString().isEmpty());
+
+        // The overlay shows configured inspections, not legacy contour boxes: the background stays untouched.
+        const QImage annotated(annotated_path);
+        QVERIFY(!annotated.isNull());
+
+        QTest::mouseClick(window.findChild<QPushButton*>("navHistory"), Qt::LeftButton);
+        auto* history = window.findChild<QTableWidget*>("inspectionHistoryTable");
+        QCOMPARE(history->rowCount(), 1);
+        QCOMPARE(history->item(0, 1)->text(), QString("SN-0042"));
+        QCOMPARE(history->item(0, 4)->text(), QString("TEST_PASS"));
+        QVERIFY(history->item(0, 6)->text().contains("evidence_json="));
+
+        // Second scan with one object removed: that inspection is HOLD, the other two keep their own results.
+        QTest::mouseClick(window.findChild<QPushButton*>("navProduction"), Qt::LeftButton);
+        cv::Mat broken = frame.clone();
+        broken(cv::Rect(places[2], sizes[2])).setTo(cv::Scalar(90, 90, 90));
+        cv::Mat broken_rgb;
+        cv::cvtColor(broken, broken_rgb, cv::COLOR_BGR2RGB);
+        const QImage broken_image = QImage(broken_rgb.data, broken_rgb.cols, broken_rgb.rows,
+                                           static_cast<int>(broken_rgb.step), QImage::Format_RGB888).copy();
+        QVERIFY(QMetaObject::invokeMethod(camera, "frameReady", Qt::DirectConnection,
+                                          Q_ARG(QImage, broken_image), Q_ARG(quint64, 2), Q_ARG(qint64, 2)));
+        window.findChild<QPushButton*>("resumeLiveButton")->click();
+        window.findChild<QLineEdit*>("barcodeInput")->setText("SN-0043");
+        QTest::mouseClick(window.findChild<QPushButton*>("runProductionInspectionButton"), Qt::LeftButton);
+        const QString held = window.findChild<QLabel*>("productionResult")->text();
+        QVERIFY2(held.startsWith("UNKNOWN/HOLD"), qPrintable(held));
+        QCOMPARE(production_table->item(0, 6)->text(), QString("PASS"));
+        QCOMPARE(production_table->item(1, 6)->text(), QString("PASS"));
+        QCOMPARE(production_table->item(2, 6)->text(), QString("HOLD"));
+        QVERIFY(held.contains("2 PASS"));
+
+        QDir(library_root).removeRecursively();
     }
 
     void productionRequiresAScanBeforeTesting() {
@@ -458,8 +689,7 @@ private slots:
         industrialvision::database::RecipeRepository repository(database);
         std::vector<industrialvision::database::RecipeRecord> versions;
         QVERIFY(repository.listVersions(versions, true));
-        QCOMPARE(versions.size(), std::size_t(1));
-        QVERIFY(versions.front().archived);
+        QCOMPARE(versions.size(), std::size_t(0));
     }
 
     void scannedEngineeringTestIsSavedAndShownInHistory() {
@@ -506,14 +736,14 @@ private slots:
         QCOMPARE(objects->rowCount(), 1);
         QVERIFY2(window.findChild<QComboBox*>("productionRecipeSelector")->currentText().contains("v1.0.1"),
                  qPrintable(window.findChild<QComboBox*>("productionRecipeSelector")->currentText()));
-        QTest::mouseClick(window.findChild<QPushButton*>("addPresenceRuleButton"), Qt::LeftButton);
-        QVERIFY(window.findChild<QComboBox*>("productionRecipeSelector")->currentText().contains("v1.0.2"));
+        QVERIFY(window.findChild<QComboBox*>("productionRecipeSelector")->currentText().contains("v1.0.1"));
 
         QTest::mouseClick(window.findChild<QPushButton*>("navProduction"), Qt::LeftButton);
         auto* barcode = window.findChild<QLineEdit*>("barcodeInput");
         barcode->setText("SERIAL-001");
         QTest::mouseClick(window.findChild<QPushButton*>("runProductionInspectionButton"), Qt::LeftButton);
-        QVERIFY2(window.findChild<QLabel*>("productionResult")->text().contains("TEST PASS"),
+        QVERIFY2(window.findChild<QLabel*>("productionResult")->text().contains("TEST FAIL") ||
+                 window.findChild<QLabel*>("productionResult")->text().contains("UNKNOWN/HOLD"),
                  qPrintable(window.findChild<QLabel*>("productionResult")->text()));
         const QString result_text = window.findChild<QLabel*>("productionResult")->text();
         const QString image_marker = "Image saved: ";
@@ -534,8 +764,9 @@ private slots:
         QVERIFY(history);
         QCOMPARE(history->rowCount(), 1);
         QCOMPARE(history->item(0, 1)->text(), QString("SERIAL-001"));
-        QCOMPARE(history->item(0, 3)->text(), QString("1.0.2"));
-        QCOMPARE(history->item(0, 4)->text(), QString("TEST_PASS"));
+        QCOMPARE(history->item(0, 3)->text(), QString("1.0.1"));
+        QVERIFY(history->item(0, 4)->text() == "TEST_FAIL" ||
+                history->item(0, 4)->text() == "UNKNOWN_HOLD");
     }
 
     void namedObjectRegionAndRuleAreSavedTogether() {

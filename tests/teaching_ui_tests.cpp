@@ -360,13 +360,14 @@ private slots:
             QCOMPARE(w.state_list->count(), 2);
             QVERIFY(w.summary->text().contains("4 state examples"));
 
-            // A wrongly sized State ROI is rejected with an explanation; nothing is saved.
+            // A State ROI may extend beyond the object (e.g. an opened part) but must overlap it.
+            // A selection with no overlap is rejected and nothing is stored.
             QVERIFY(page.loadImageFile(open1));
             w.draw(ts::deviceRoi({200, 100}));
             QVERIFY(page.setObjectRoiFromSelection());
-            w.canvas->setSelectionRect(QRect(300, 130, 50, 28));
+            w.canvas->setSelectionRect(QRect(20, 20, 50, 28));
             QVERIFY(!page.addStateExample());
-            QVERIFY2(w.state_status->text().contains("36×28"), qPrintable(w.state_status->text()));
+            QVERIFY2(w.state_status->text().contains("overlap the object"), qPrintable(w.state_status->text()));
             QCOMPARE(w.state_list->count(), 2);
 
             // Deleting asks for confirmation; "No" keeps the example, "Yes" removes only that one.
@@ -517,6 +518,9 @@ private slots:
         QVERIFY(!page.removeReferenceExample(w.reference_list->item(0)->data(Qt::UserRole).toString(), true));
         QVERIFY(w.reference_status->text().contains("at least one"));
         QCOMPARE(w.objects->count(), 1);
+        QVERIFY(page.removeObject(true));
+        QCOMPARE(w.objects->count(), 0);
+        QVERIFY(w.summary->text().contains("No object selected"));
     }
 
     void staleRecognitionResultIsDiscarded() {

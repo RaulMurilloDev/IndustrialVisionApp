@@ -65,6 +65,32 @@ private slots:
         QCOMPARE(bgr.at<cv::Vec3b>(0, 1)[2], static_cast<uchar>(0));
     }
 
+    // libcamera aborts the process when a second CameraManager exists, so enumeration while streaming must reuse it.
+    void enumeratingWhileTheCameraStreamsDoesNotAbort() {
+        industrialvision::camera::CameraManager capture;
+        QString error;
+        const auto devices = capture.enumerate(&error);
+        if (devices.empty() || std::none_of(devices.begin(), devices.end(), [](const auto& device) {
+                return device.id.find("imx477") != std::string::npos;
+            })) {
+            QSKIP("No libcamera sensor available to stream.");
+        }
+        industrialvision::camera::CameraSettings settings;
+        settings.camera_id = "imx477";
+        settings.capture_resolution = {640, 480};
+        if (!capture.start(settings, &error)) {
+            QSKIP(qPrintable(QString("Camera capture unavailable: %1").arg(error)));
+        }
+        for (int i = 0; i < 5; ++i) {
+            QString refresh_error;
+            const auto again = capture.enumerate(&refresh_error);
+            QVERIFY(!again.empty());
+            QVERIFY(capture.isRunning());
+        }
+        capture.stop();
+        QVERIFY(!capture.isRunning());
+    }
+
     void enumeratesDetectedCamera() {
         industrialvision::camera::CameraManager capture;
         QString error;

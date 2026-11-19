@@ -109,28 +109,14 @@ QString validateStateExampleGeometry(const ObjectDefinition& definition, const Q
     if (state_roi.width() < kMinimumStateRoiSize || state_roi.height() < kMinimumStateRoiSize) {
         return QStringLiteral("The State ROI is too small (minimum %1×%1 px).").arg(kMinimumStateRoiSize);
     }
-    if (!object_roi.contains(state_roi)) {
-        return QStringLiteral("The State ROI must lie completely inside the object ROI.");
+    if (!object_roi.intersects(state_roi)) {
+        return QStringLiteral("The State ROI must overlap the object ROI.");
     }
+    // State examples may differ slightly in framing, size and State ROI position. The stored
+    // State ROI is an engineering hint; recognition uses a configurable search margin and
+    // native-size crops. The old fixed-size/fixed-position rule incorrectly discarded useful examples.
     if (!definition.has_state_roi) {
         return {};
-    }
-    const QRect defined = toQRect(definition.state_roi);
-    const QRect relative = relativeToObject(state_roi, object_roi);
-    if (relative.size() != defined.size()) {
-        return QStringLiteral("The State ROI must be %1×%2 px like the object's defined State ROI "
-                              "(drag it to move instead of resizing, or reset the State ROI).")
-            .arg(defined.width())
-            .arg(defined.height());
-    }
-    const int tolerance = definition.state.search_margin_px;
-    if (std::abs(relative.x() - defined.x()) > tolerance || std::abs(relative.y() - defined.y()) > tolerance) {
-        return QStringLiteral("The State ROI lies %1,%2 px from the defined State ROI position; the allowed "
-                              "tolerance is ±%3 px. Redraw the object ROI the same way as for the other "
-                              "examples, or reset the State ROI.")
-            .arg(relative.x() - defined.x())
-            .arg(relative.y() - defined.y())
-            .arg(tolerance);
     }
     return {};
 }

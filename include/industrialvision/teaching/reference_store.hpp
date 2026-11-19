@@ -59,6 +59,8 @@ public:
 
     StoreResult createObject(const QString& name, const ReferenceDraft& first_reference,
                              const RecognitionConfig& recognition = {}) const;
+    // Permanently removes the object folder and every reference/state/example in it.
+    StoreResult removeObject(const QString& object_id) const;
 
     StoreResult addReference(const QString& object_id, const ReferenceDraft& draft) const;
     // An object keeps at least one reference; the parent object is never deleted by this call.
@@ -75,6 +77,7 @@ public:
 
     StoreResult updateConfig(const QString& object_id, const RecognitionConfig& recognition,
                              const StateConfig& state) const;
+    StoreResult updateFixtureConfig(const QString& object_id, const FixtureConfig& fixture) const;
 
 private:
     StoreResult commit(ObjectDefinition& definition) const;

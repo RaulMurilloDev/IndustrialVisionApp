@@ -122,6 +122,7 @@ RecognitionResult recognizeTemplate(const cv::Mat& reference_crop, const cv::Mat
             !(config.ambiguity_margin >= 0.0)) {
             return failure("Invalid recognition configuration.");
         }
+
         if (const std::string template_error = checkTemplate(reference_crop, config);
             !template_error.empty()) {
             return failure(template_error);
@@ -198,6 +199,65 @@ RecognitionResult recognizeTemplate(const cv::Mat& reference_crop, const cv::Mat
     } catch (const std::exception& exception) {
         return failure(std::string("Recognition failed: ") + exception.what(), elapsed());
     }
+}
+
+RecognitionResult recognizeTemplateGray(const cv::Mat& reference_gray, const cv::Mat& scene_gray,
+                                        const RecognitionConfig& config) {
+    const auto started = std::chrono::steady_clock::now();
+    RecognitionResult result;
+    if (reference_gray.empty() || scene_gray.empty() ||
+        reference_gray.cols > scene_gray.cols || reference_gray.rows > scene_gray.rows) {
+        result.status = RecognitionStatus::Error;
+        result.message = "Invalid preprocessed template or scene.";
+        return result;
+    }
+    try {
+        cv::Mat scores;
+        cv::matchTemplate(scene_gray, reference_gray, scores, cv::TM_CCOEFF_NORMED);
+        cv::patchNaNs(scores, kMaskedScore);
+        scores = cv::max(cv::min(scores, 1.0), static_cast<double>(kMaskedScore));
+        double best_score = 0.0;
+        cv::Point best_location;
+        cv::minMaxLoc(scores, nullptr, &best_score, nullptr, &best_location);
+        result.score = best_score;
+        if (best_score <= kMaskedScore) {
+            result.status = RecognitionStatus::NoMatch;
+            result.message = "The preprocessed search image has no comparable region.";
+            return result;
+        }
+        result.has_candidate = true;
+        result.candidate = cv::Rect(best_location, reference_gray.size());
+        cv::Mat remaining = scores.clone();
+        const int half_width = std::max(1, reference_gray.cols / 2);
+        const int half_height = std::max(1, reference_gray.rows / 2);
+        const cv::Rect same_object(best_location.x - half_width + 1,
+                                   best_location.y - half_height + 1,
+                                   2 * half_width - 1, 2 * half_height - 1);
+        remaining(same_object & cv::Rect(0, 0, remaining.cols, remaining.rows)).setTo(kMaskedScore);
+        double second_score = 0.0;
+        cv::Point second_location;
+        cv::minMaxLoc(remaining, nullptr, &second_score, nullptr, &second_location);
+        if (second_score > kMaskedScore) {
+            result.has_competitor = true;
+            result.competitor = cv::Rect(second_location, reference_gray.size());
+            result.competitor_score = second_score;
+        }
+        if (best_score < config.match_threshold) {
+            result.status = RecognitionStatus::NoMatch;
+        } else if (result.has_competitor &&
+                   (second_score >= config.match_threshold ||
+                    best_score - second_score < config.ambiguity_margin)) {
+            result.status = RecognitionStatus::Uncertain;
+        } else {
+            result.status = RecognitionStatus::Match;
+        }
+    } catch (const cv::Exception& exception) {
+        result.status = RecognitionStatus::Error;
+        result.message = std::string("OpenCV error: ") + exception.what();
+    }
+    result.elapsed_ms =
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
+    return result;
 }
 
 }  // namespace industrialvision::teaching

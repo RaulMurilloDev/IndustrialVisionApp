@@ -11,6 +11,7 @@ industrialvision_teaching_autogen/timestamp: \
 	/home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/template_recognizer.hpp \
 	/home/demo/Desktop/OpenVisionInspector/include/industrialvision/ui/image_selection_canvas.hpp \
 	/home/demo/Desktop/OpenVisionInspector/include/industrialvision/ui/teaching_page.hpp \
+	/home/demo/Desktop/OpenVisionInspector/src/inspection/recipe_evaluator.cpp \
 	/home/demo/Desktop/OpenVisionInspector/src/teaching/image_selection_canvas.cpp \
 	/home/demo/Desktop/OpenVisionInspector/src/teaching/object_recognizer.cpp \
 	/home/demo/Desktop/OpenVisionInspector/src/teaching/object_reference.cpp \

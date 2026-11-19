@@ -1018,6 +1018,30 @@ src/camera_manager.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_camera.dir/build.make CMakeFiles/industrialvision_camera.dir/src/camera_manager.cpp.s
 .PHONY : src/camera_manager.cpp.s
 
+src/inspection/recipe_evaluator.o: src/inspection/recipe_evaluator.cpp.o
+.PHONY : src/inspection/recipe_evaluator.o
+
+# target to build an object file
+src/inspection/recipe_evaluator.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.o
+.PHONY : src/inspection/recipe_evaluator.cpp.o
+
+src/inspection/recipe_evaluator.i: src/inspection/recipe_evaluator.cpp.i
+.PHONY : src/inspection/recipe_evaluator.i
+
+# target to preprocess a source file
+src/inspection/recipe_evaluator.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.i
+.PHONY : src/inspection/recipe_evaluator.cpp.i
+
+src/inspection/recipe_evaluator.s: src/inspection/recipe_evaluator.cpp.s
+.PHONY : src/inspection/recipe_evaluator.s
+
+# target to generate assembly for a file
+src/inspection/recipe_evaluator.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/industrialvision_teaching.dir/build.make CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.s
+.PHONY : src/inspection/recipe_evaluator.cpp.s
+
 src/main.o: src/main.cpp.o
 .PHONY : src/main.o
 
@@ -1469,6 +1493,9 @@ help:
 	@echo "... src/camera_manager.o"
 	@echo "... src/camera_manager.i"
 	@echo "... src/camera_manager.s"
+	@echo "... src/inspection/recipe_evaluator.o"
+	@echo "... src/inspection/recipe_evaluator.i"
+	@echo "... src/inspection/recipe_evaluator.s"
 	@echo "... src/main.o"
 	@echo "... src/main.i"
 	@echo "... src/main.s"

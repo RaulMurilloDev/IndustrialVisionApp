@@ -366,7 +366,8 @@ CMakeFiles/industrialvision_teaching.dir/src/teaching/state_recognizer.cpp.o: \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qsize.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qpoint.h \
  /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/template_recognizer.hpp \
- /usr/include/c++/14/chrono \
+ /usr/include/c++/14/chrono /usr/include/opencv4/opencv2/imgproc.hpp \
+ /usr/include/opencv4/opencv2/imgproc/segmentation.hpp \
  /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/roi_geometry.hpp \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/QPointF \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qpoint.h \

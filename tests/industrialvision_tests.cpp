@@ -490,6 +490,40 @@ int main() {
     }
 
     {
+        industrialvision::inspection::RecipeVersion presence_recipe;
+        presence_recipe.product_id = "prod-presence";
+        presence_recipe.product_name = "Presence Assembly";
+        presence_recipe.recipe_id = "presence-recipe";
+        presence_recipe.version = "1.0.0";
+        industrialvision::inspection::PresenceRule rule;
+        rule.id = "presence-a";
+        rule.display_name = "CPA presence";
+        rule.object_id = "2f9b811d-37b7-4333-b152-12878e49eb38";
+        rule.object_name = "door";
+        rule.x = 300;
+        rule.y = 200;
+        rule.width = 100;
+        rule.height = 80;
+        rule.threshold = 0.80;
+        rule.tolerance_x = 20;
+        rule.tolerance_y = 20;
+        rule.enabled = true;
+        presence_recipe.presence_rules.push_back(rule);
+        const std::string presence_json = presence_recipe.exportJson();
+        const auto restored = industrialvision::inspection::RecipeManager().importRecipeJson(presence_json);
+        assert(restored.has_value());
+        assert(restored->presence_rules.size() == 1);
+        assert(restored->presence_rules[0].id == "presence-a");
+        assert(restored->presence_rules[0].x == 300);
+        assert(restored->presence_rules[0].y == 200);
+        assert(restored->presence_rules[0].width == 100);
+        assert(restored->presence_rules[0].height == 80);
+        assert(restored->presence_rules[0].threshold == 0.80);
+        assert(restored->presence_rules[0].tolerance_x == 20);
+        assert(restored->presence_rules[0].tolerance_y == 20);
+    }
+
+    {
         industrialvision::production::ResultManager result_manager;
         const auto result = result_manager.createResult("inspection-002", "recipe-02", "prod-02", "Harness Clip", true, 0.94, {"Dimension within tolerance"});
         assert(result.inspection_id == "inspection-002");

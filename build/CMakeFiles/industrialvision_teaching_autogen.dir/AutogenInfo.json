@@ -394,6 +394,11 @@
 	"SOURCES" : 
 	[
 		[
+			"/home/demo/Desktop/OpenVisionInspector/src/inspection/recipe_evaluator.cpp",
+			"Mu",
+			null
+		],
+		[
 			"/home/demo/Desktop/OpenVisionInspector/src/teaching/image_selection_canvas.cpp",
 			"Mu",
 			null

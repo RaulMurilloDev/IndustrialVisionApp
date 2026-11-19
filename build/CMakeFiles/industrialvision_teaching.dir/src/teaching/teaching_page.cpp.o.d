@@ -469,11 +469,23 @@ CMakeFiles/industrialvision_teaching.dir/src/teaching/teaching_page.cpp.o: \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qcheckbox.h \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qabstractbutton.h \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qwidget.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QApplication \
+ /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qapplication.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qcoreapplication.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qcoreevent.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qeventloop.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qnativeinterface.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qcoreapplication_platform.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtGui/qguiapplication.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtGui/qinputmethod.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtCore/qlocale.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtGui/qguiapplication_platform.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtGui/QClipboard \
+ /usr/include/aarch64-linux-gnu/qt6/QtGui/qclipboard.h \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QComboBox \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qcombobox.h \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qabstractitemdelegate.h \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qstyleoption.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qlocale.h \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qabstractspinbox.h \
  /usr/include/aarch64-linux-gnu/qt6/QtGui/qvalidator.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qregularexpression.h \
@@ -526,15 +538,12 @@ CMakeFiles/industrialvision_teaching.dir/src/teaching/teaching_page.cpp.o: \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qboxlayout.h \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qlayout.h \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qgridlayout.h \
+ /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QGridLayout \
+ /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qgridlayout.h \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QHBoxLayout \
  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qboxlayout.h \
  /usr/include/aarch64-linux-gnu/qt6/QtGui/QImageReader \
  /usr/include/aarch64-linux-gnu/qt6/QtGui/qimagereader.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qcoreapplication.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qcoreevent.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qeventloop.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qnativeinterface.h \
- /usr/include/aarch64-linux-gnu/qt6/QtCore/qcoreapplication_platform.h \
  /usr/include/aarch64-linux-gnu/qt6/QtGui/qimageiohandler.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qplugin.h \
  /usr/include/aarch64-linux-gnu/qt6/QtCore/qpointer.h \

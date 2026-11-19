@@ -85,6 +85,7 @@ The application window opens before camera discovery starts. It searches for lib
 6. Click **Calibrate Physical Scale**, enter the known distance and unit, then click both ends of that distance in the preview. Calibrate using a reference in the same plane and camera setup as the inspected object.
 7. Select a detected object and click **Mark Landmark**. Choose its saved object type, name the point, and click the point in the preview. Repeat for other landmarks. The app stores a small grayscale template and searches for it inside each matching object. In **Recipe Rules → Add Rule**, choose landmark found counts or the mean distance between two landmarks across matches; distance rules are available in pixels and, after calibration, the chosen unit.
 8. In **Recipe Rules**, add other readable conditions as needed. A full-containment count includes an object only when **100% of its bounding box** is inside the region; e.g. set the count target to `>= 2`. The minimum object-pixel coverage is the lowest percentage inside the region across detections; e.g. `>= 80` requires every detected object to have at least 80% of its pixels there. Use a count/presence rule with coverage when the object must exist. Choose the recipe's AND/OR logic and review each condition's test feedback.
+   Named regions and landmark rules here apply to segmented object types, not Object Teaching state recognition. Taught-object presence rules currently use a separate fixed-position fixture window and do not provide a named-region/required-state/landmark chain.
 9. Return to **Production**, select the intended recipe version, and scan/enter a serial. Press Enter or click **Run Engineering Test**.
 10. Review the annotated image and `TEST PASS` / `TEST FAIL` outcome. When **Show ROI overlay** is enabled, the ROI displays the product label during live preview and the product label plus scanned serial on the saved inspection image. The PNG is saved under `AppDataLocation/inspection-images/`; its full path is shown in the result and recorded with the rule details in **Inspection History**.
 
@@ -109,7 +110,7 @@ Select the object, open another image, **Teach Object**, draw the object and cli
 
 1. **Object States** tab → name a state (`OPEN`, `CLOSED`, `ENGAGED`, … any names) and click **Add State**. Add at least two.
 2. Open an image showing the object in one state, **Teach Object**, draw the object ROI and click **1. Set Object ROI**. Then draw (or move) the **State ROI** around the feature that changes — e.g. the latch — and, with the state selected, click **2. Add State Example**. You choose the state label explicitly; the app never assigns it. Repeat with other images, at least twice per state.
-3. The first example defines the State ROI, stored **relative to the object ROI's top-left corner** (not in camera coordinates). Later examples must use the same State ROI size and sit within the alignment tolerance of its position; after **Set Object ROI** the State ROI is proposed at the expected position. **Reset State ROI…** deletes all state examples so a different region can be defined. **Draw the object ROI the same way every time** (same framing of the physical object) because the State ROI is positioned relative to it.
+3. The first example defines the State ROI, stored **relative to the object ROI's top-left corner** (not in camera coordinates). The state ROI must overlap the object ROI, but may extend beyond it to include an open or enlarged feature; it must fit inside the image. Later examples may differ in size and position. After **Set Object ROI** the first State ROI is proposed at the expected position. **Reset State ROI…** deletes all state examples so a different region can be defined. Draw the object ROI consistently around the stable part of the object.
 4. **Test Recognition** now shows the object result, the reference that produced it, the predicted state, the raw score of every state and the final state result (`CLOSED`, `OPEN`, `UNKNOWN` or `ERROR`). **Show diagnostics** adds per-reference scores, the competing candidate and the state alignment window.
 
 **Storage and migration.** Objects live in `AppDataLocation/object-references/<object-uuid>/`:
@@ -125,9 +126,62 @@ All parts are addressed by stable UUIDs, not display names. Folders are assemble
 
 **Object recognition with several references.** The current single-template matcher (`cv::matchTemplate`, `TM_CCOEFF_NORMED`, grayscale) runs once per reference. Candidate peaks whose rectangles overlap by at least 40 % (intersection over union) are consolidated as the same physical object, so references of different sizes do not produce several boxes for one object. The consolidated candidate keeps the **raw score of the best reference** (scores are never averaged) and names that reference. `MATCH`: the best candidate reaches the threshold and no spatially distinct candidate does. `UNCERTAIN`: a distinct candidate from any reference also reaches the threshold or lies within the 0.05 margin of the best score (both boxes are shown). `NO MATCH` / `ERROR` as before; a reference that is larger than the search image is skipped and reported, not fatal. The default threshold of 0.80 and the margin are **provisional**, raw correlation values, not probabilities.
 
-**State recognition (classical baseline).** Only when the object result is `MATCH`: (1) the relative State ROI is translated to the located object's top-left corner (translation only); if it falls outside the image the state is `UNKNOWN`; (2) every example crop of every state is matched at its native size (no stretching) inside the State ROI grown by ±12 px, and the best correlation is that example's score; (3) a state's score is the **maximum over its examples**; (4) the best state is reported only if its score is ≥ 0.80 **and** exceeds the runner-up by ≥ 0.05, otherwise `UNKNOWN`. A state result requires examples for at least two states, otherwise it is `ERROR` (not configured). The 0.80 / 0.05 / ±12 px values are provisional, stored per object, editable under **Criteria**, and are not calibrated probabilities.
+**State recognition (classical baseline).** Only when the object result is `MATCH`, the State ROI is mapped using the detected pose; if it falls outside the image the state is `UNKNOWN`. With a valid pose, the search image is aligned to the object's reference orientation and scale before comparing the state examples. A state's score is the **maximum over its examples**. The best state must meet the configured minimum similarity and separation from the runner-up, otherwise it is `UNKNOWN`. Examples must be provided for at least two states. The thresholds and alignment tolerance are provisional, editable under **Criteria**, and are not calibrated probabilities.
 
-**Limitations.** Everything is classical template matching: no rotation or scale invariance, a similar camera distance, orientation and stable lighting are required, similar-looking objects or repeated patterns can score high (reported as `UNCERTAIN` when the peaks are distinct), and occlusion or perspective change lowers scores. The State ROI is mapped by translation only, so it cannot follow a rotated or re-scaled object; manual framing differences larger than the alignment tolerance misalign it. States whose region is flat (little texture, e.g. "MISSING" on a plain background) cannot be taught because normalized correlation is undefined there. Taking the maximum over examples favours the state with more or more varied examples. If the changing feature is a large part of the object, references of the other state may score lower on the object itself — teach references in both states. One successful test is not production validation.
+**Limitations.** This is classical template matching, not general rotation, scale or perspective invariance. Pose alignment depends on a correct object match and is provisional; similar-looking objects or repeated patterns can score high, while occlusion and lighting changes can lower scores. State crops should cover the same physical feature in each example, including its full range of motion. Flat regions cannot be taught because normalized correlation is undefined there. Taking the maximum over examples favours the state with more or more varied examples. If the changing feature is a large part of the object, teach object references in both states. Validate against representative positive and negative images before relying on any result.
+
+## Fixture-Based Fixed-ROI Inspection
+
+Fixture mode is deterministic and local: no full-image object detection is used.
+
+1. In **Engineer Lab → Object Teaching → Object States**, select an object and draw a fixed-size ROI in the image.
+2. Click **Use Selected ROI as Fixture**, enter the positional tolerance X/Y and click **Enable Fixture Search**.
+3. Select a state if the object has a required physical state. The required state is stored with the object.
+4. Every reference crop must exactly match the fixture width and height. A mismatch is reported and is not silently resized.
+
+Recognition evaluates only:
+
+```text
+x in [expected_x - tolerance_x, expected_x + tolerance_x]
+y in [expected_y - tolerance_y, expected_y + tolerance_y]
+```
+
+All integer top-left positions are covered; the candidate size is always the exact fixture width and height. If the best match lands at a tolerance boundary and improves at the immediately adjacent out-of-window position, it is held as UNKNOWN rather than accepted. Objects elsewhere in the image do not influence the result. The final result includes expected ROI, detected ROI, x/y offset, fixed candidate size, raw score, required/detected state and PASS/FAIL/UNKNOWN/HOLD decision.
+
+When a State ROI is configured, fixture presence matching excludes that region from the object template. This keeps the object detectable when a feature such as a latch or marking is missing; the excluded region is then evaluated separately as PRESENT/GOOD/WRONG/MISSING state evidence.
+
+- PASS: object confidently matches and required state is confirmed.
+- FAIL: object matches but the detected state differs.
+- UNKNOWN/HOLD: object missing, ambiguous, outside the window, or state not reliable.
+- ERROR: invalid ROI, mismatch or processing failure.
+
+For serial-number-triggered Production inspection, a taught object is evaluated when a recipe object profile has the same name. Fixture decisions can override legacy recipe PASS/FAIL as `FAIL` or `UNKNOWN/HOLD`; legacy image capture and evidence saving remain in use.
+
+## MVP 4: Recognition Performance and Alignment
+
+Recognition uses cached decoded grayscale templates and a coarse-to-fine search:
+
+- Reference grayscale/coarse representations are cached per object and reused until reference signatures change.
+- The scene is preprocessed once.
+- An enlarged local region is searched after a coarse 25%-scale location pass.
+- Limited ±15°, ±10° and ±5° rotation variants are evaluated for object localization.
+- ±5% and ±10% scale variants are available in the baseline matcher.
+- The result includes a reusable 2×3 similarity/pose matrix, center, tentative scale and validity. Rotation is reported as unvalidated until geometric consistency can be established reliably.
+- The Engineering UI can show or copy preprocessing, reference, localization and total timings.
+- Heavy recognition runs on the existing Qt worker thread and blocks no repeated concurrent test.
+
+No speedup is claimed for the old 15-second real-photo baseline until it is measured here. The deterministic benchmark suite currently measures, on this repository's Raspberry Pi class environment:
+
+- Synthetic 640×480 scene.
+- Fifteen synthetic reference examples.
+- Release build.
+- Uncached median: approximately 3527 ms.
+- Cached coarse-to-fine median: approximately 501 ms.
+- Measured speedup: approximately 7.0×.
+
+This benchmark is not a real-CPA accuracy result and is not a desktop or Raspberry Pi Zero 2 W production guarantee.
+
+State ROIs remain relative to the object. State comparisons use the detected pose when available, the configured alignment tolerance, and native example crop sizes. Robustness to rotation and scale requires validation on representative images.
 
 ## Run Tests
 

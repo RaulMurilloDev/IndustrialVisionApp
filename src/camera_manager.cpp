@@ -248,6 +248,26 @@ public:
         return camera_id_;
     }
 
+    // libcamera aborts the process if a second CameraManager exists, so reuse the live one while streaming.
+    bool enumerateLibcamera(std::vector<CameraDevice>& devices, QString& error) const {
+        if (manager_) {
+            for (const auto& camera : manager_->cameras()) {
+                devices.push_back({camera->id(), camera->id()});
+            }
+            return true;
+        }
+        libcamera::CameraManager temporary;
+        if (temporary.start() != 0) {
+            error = "libcamera could not start the camera manager";
+            return false;
+        }
+        for (const auto& camera : temporary.cameras()) {
+            devices.push_back({camera->id(), camera->id()});
+        }
+        temporary.stop();
+        return true;
+    }
+
 private:
     bool startV4l2(const CameraSettings& settings, QString* error_message) {
         if (settings.capture_resolution.width <= 0 ||
@@ -501,19 +521,9 @@ CameraManager::CameraManager(QObject* parent)
 CameraManager::~CameraManager() = default;
 
 std::vector<CameraDevice> CameraManager::enumerate(QString* error_message) const {
-    libcamera::CameraManager manager;
     std::vector<CameraDevice> camera_ids;
     QString libcamera_error;
-    if (manager.start() == 0) {
-        auto cameras = manager.cameras();
-        for (const auto& camera : cameras) {
-            camera_ids.push_back({camera->id(), camera->id()});
-        }
-        cameras.clear();
-        manager.stop();
-    } else {
-        libcamera_error = "libcamera could not start the camera manager";
-    }
+    impl_->enumerateLibcamera(camera_ids, libcamera_error);
 
     std::error_code directory_error;
     std::filesystem::directory_iterator entry("/dev", directory_error);
@@ -625,6 +635,8 @@ bool CameraManager::start(const CameraSettings& settings, QString* error_message
 
 void CameraManager::stop() {
     impl_->stop();
+    selected_camera_.clear();
+    settings_.camera_id.clear();
 }
 
 bool CameraManager::isRunning() const {

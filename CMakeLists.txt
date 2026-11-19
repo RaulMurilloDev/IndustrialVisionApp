@@ -46,6 +46,7 @@ add_library(industrialvision_teaching STATIC
     src/teaching/template_recognizer.cpp
     src/teaching/object_recognizer.cpp
     src/teaching/state_recognizer.cpp
+    src/inspection/recipe_evaluator.cpp
     src/teaching/object_reference.cpp
     src/teaching/reference_store.cpp
     src/teaching/image_selection_canvas.cpp

@@ -1,0 +1,2 @@
+/usr/bin/ar qc libindustrialvision_camera.a CMakeFiles/industrialvision_camera.dir/industrialvision_camera_autogen/mocs_compilation.cpp.o CMakeFiles/industrialvision_camera.dir/src/camera_manager.cpp.o
+/usr/bin/ranlib libindustrialvision_camera.a

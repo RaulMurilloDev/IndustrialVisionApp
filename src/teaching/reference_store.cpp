@@ -264,6 +264,15 @@ QByteArray metadataJson(const ObjectDefinition& definition) {
         {"references", references},
         {"states", states},
     };
+    if (definition.fixture.enabled) {
+        root.insert("fixture", QJsonObject{
+            {"enabled", true},
+            {"expected_roi", rectToJson(definition.fixture.expected_roi)},
+            {"tolerance_x", definition.fixture.tolerance_x},
+            {"tolerance_y", definition.fixture.tolerance_y},
+            {"required_state_id", definition.fixture.required_state_id},
+            {"required_state_name", definition.fixture.required_state_name}});
+    }
     if (definition.has_state_roi) {
         root.insert("state_roi", rectToJson(definition.state_roi));
     }
@@ -405,8 +414,8 @@ QString parseReferences(const QDir& directory, const QJsonObject& root, ObjectDe
 QString parseStates(const QDir& directory, const QJsonObject& root, ObjectDefinition& definition,
                     QSet<QString>& ids) {
     if (root.contains("state_roi")) {
-        if (!readRect(root, "state_roi", definition.state_roi) || definition.state_roi.x < 0 ||
-            definition.state_roi.y < 0 || definition.state_roi.width < kMinimumStateRoiSize ||
+        if (!readRect(root, "state_roi", definition.state_roi) ||
+            definition.state_roi.width < kMinimumStateRoiSize ||
             definition.state_roi.height < kMinimumStateRoiSize) {
             return QStringLiteral("Invalid State ROI");
         }
@@ -454,11 +463,8 @@ QString parseStates(const QDir& directory, const QJsonObject& root, ObjectDefini
             const QRect state_roi = toQRect(example.state_roi);
             if (validateRoi(object_roi, image_size) != RoiValidation::Ok ||
                 validateRoi(state_roi, image_size, kMinimumStateRoiSize) != RoiValidation::Ok ||
-                !object_roi.contains(state_roi)) {
+                !object_roi.intersects(state_roi)) {
                 return QStringLiteral("State example ROI is invalid or inconsistent");
-            }
-            if (!definition.has_state_roi || relativeToObject(state_roi, object_roi).size() != toQRect(definition.state_roi).size()) {
-                return QStringLiteral("State example does not match the object's State ROI");
             }
             if (const QString error = checkSourceHeader(directory.filePath(example.source_file), example.source_size);
                 !error.isEmpty()) {
@@ -467,9 +473,6 @@ QString parseStates(const QDir& directory, const QJsonObject& root, ObjectDefini
             if (const QString error = loadCrop(directory, example.crop_file, example.crop_hash, example.crop);
                 !error.isEmpty()) {
                 return error;
-            }
-            if (example.crop.size() != example.state_roi.size()) {
-                return QStringLiteral("State example crop size does not match its State ROI");
             }
             if (const std::string quality = checkTemplate(example.crop, definition.recognition); !quality.empty()) {
                 return QString::fromStdString(quality);
@@ -523,6 +526,25 @@ ObjectLoad loadFromDirectory(const QDir& directory, const QString& expected_id) 
     }
     if (const QString error = parseStateConfig(root, definition.state); !error.isEmpty()) {
         return loadFailure(error);
+    }
+    const QJsonObject fixture = root.value("fixture").toObject();
+    if (!fixture.isEmpty()) {
+        definition.fixture.enabled = fixture.value("enabled").toBool();
+        if (!readRect(fixture, "expected_roi", definition.fixture.expected_roi) ||
+            !readInt(fixture, "tolerance_x", definition.fixture.tolerance_x) ||
+            !readInt(fixture, "tolerance_y", definition.fixture.tolerance_y)) {
+            return loadFailure(QStringLiteral("Incomplete fixture configuration"));
+        }
+        definition.fixture.required_state_id =
+            fixture.value("required_state_id").toString();
+        definition.fixture.required_state_name =
+            fixture.value("required_state_name").toString();
+        if (definition.fixture.tolerance_x < 0 ||
+            definition.fixture.tolerance_y < 0 ||
+            definition.fixture.expected_roi.width <= 0 ||
+            definition.fixture.expected_roi.height <= 0) {
+            return loadFailure(QStringLiteral("Invalid fixture ROI or tolerance"));
+        }
     }
     QSet<QString> ids{definition.id};
     if (const QString error = parseReferences(directory, root, definition, ids); !error.isEmpty()) {
@@ -766,6 +788,21 @@ StoreResult ReferenceStore::createObject(const QString& name, const ReferenceDra
     return success(definition.id);
 }
 
+StoreResult ReferenceStore::removeObject(const QString& object_id) const {
+    if (!isValidId(object_id)) {
+        return failure(QStringLiteral("Invalid object id."));
+    }
+    const ObjectLoad loaded = load(object_id);
+    if (!loaded.ok) {
+        return failure(QStringLiteral("Cannot delete object: %1").arg(loaded.error));
+    }
+    QDir object_directory(directoryFor(object_id));
+    if (!object_directory.removeRecursively()) {
+        return failure(QStringLiteral("Cannot remove the object folder."));
+    }
+    return success(object_id);
+}
+
 StoreResult ReferenceStore::addReference(const QString& object_id, const ReferenceDraft& draft) const {
     QString placed;
     QString new_id;
@@ -888,8 +925,8 @@ StoreResult ReferenceStore::addStateExample(const QString& object_id, const QStr
         const QRect object_roi = toQRect(draft.object_roi);
         const QRect state_roi = toQRect(draft.state_roi);
         const QRect image_rect(0, 0, draft.source.cols, draft.source.rows);
-        if (!image_rect.contains(object_roi) || !object_roi.contains(state_roi)) {
-            return QStringLiteral("The State ROI must lie inside the object ROI and the image.");
+        if (!image_rect.contains(object_roi) || !image_rect.contains(state_roi) || !object_roi.intersects(state_roi)) {
+            return QStringLiteral("Both ROIs must lie inside the image, and the State ROI must overlap the object ROI.");
         }
         if (const QString error = validateStateExampleGeometry(definition, object_roi, state_roi); !error.isEmpty()) {
             return error;
@@ -991,6 +1028,24 @@ StoreResult ReferenceStore::updateConfig(const QString& object_id, const Recogni
     return modify(object_id, [&](ObjectDefinition& definition) -> QString {
         definition.recognition = recognition;
         definition.state = state;
+        return {};
+    });
+}
+
+StoreResult ReferenceStore::updateFixtureConfig(const QString& object_id,
+                                                const FixtureConfig& fixture) const {
+    if (fixture.tolerance_x < 0 || fixture.tolerance_y < 0 ||
+        fixture.search_margin_x < -1 || fixture.search_margin_y < -1 ||
+        fixture.expected_roi.width <= 0 || fixture.expected_roi.height <= 0) {
+        return failure(QStringLiteral("Invalid fixture ROI or tolerance."));
+    }
+    return modify(object_id, [&](ObjectDefinition& definition) -> QString {
+        if (!fixture.required_state_id.isEmpty() &&
+            !findState(definition, fixture.required_state_id)) {
+            return QStringLiteral("Required state no longer exists.");
+        }
+        definition.fixture = fixture;
+        definition.fixture.enabled = true;
         return {};
     });
 }

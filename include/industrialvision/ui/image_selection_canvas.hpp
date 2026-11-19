@@ -24,6 +24,7 @@ public:
         QColor color;
         QString label;
         bool dashed = false;
+        std::vector<QPointF> corners; // optional rotated quadrilateral in image pixels
     };
 
     explicit ImageSelectionCanvas(QWidget* parent = nullptr);

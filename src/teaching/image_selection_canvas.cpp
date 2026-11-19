@@ -222,7 +222,15 @@ void ImageSelectionCanvas::paintEvent(QPaintEvent*) {
         painter.setPen(pen);
         painter.setBrush(Qt::NoBrush);
         const QRectF box = transform.toWidgetRect(marker.rect);
-        painter.drawRect(box);
+        if (marker.corners.size() == 4) {
+            QPolygonF polygon;
+            for (const QPointF& corner : marker.corners) {
+                polygon << transform.toWidgetPoint(corner);
+            }
+            painter.drawPolygon(polygon);
+        } else {
+            painter.drawRect(box);
+        }
         if (!marker.label.isEmpty()) {
             const QFontMetrics metrics(painter.font());
             const QRectF label_box(box.left(), std::max(0.0, box.top() - metrics.height() - 4),

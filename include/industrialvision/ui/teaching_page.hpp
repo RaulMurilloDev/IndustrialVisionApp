@@ -49,6 +49,7 @@ public:
     bool saveReference();  // creates a NEW object from the current selection
     bool addReferenceExample();
     bool removeReferenceExample(const QString& reference_id, bool confirmed = false);
+    bool removeObject(bool confirmed = false);
 
     // Object states.
     bool addState(const QString& name);
@@ -58,6 +59,8 @@ public:
     bool removeStateExample(const QString& example_id, bool confirmed = false);
     bool resetStateRoi(bool confirmed = false);
     bool applyCriteria();
+    bool applyFixtureConfig();
+    bool setFixtureRoiFromSelection();
 
     // Starts the (CPU-heavy) matching on a worker thread; the result is shown when it finishes.
     // Invalid input and "teaching image" cases are reported immediately without a worker.
@@ -66,6 +69,7 @@ public:
 
     const teaching::ObjectRecognitionResult& lastResult() const { return last_result_; }
     const teaching::StateResult& lastStateResult() const { return last_state_result_; }
+    const teaching::FixtureResult& lastFixtureResult() const { return last_fixture_result_; }
     const teaching::ObjectDefinition* currentObject() const { return has_current_ ? &current_ : nullptr; }
 
 signals:
@@ -97,6 +101,7 @@ private:
     bool confirm(const QString& title, const QString& text);
     void showReferenceViewer();
     void showStateExampleViewer();
+    void copyDiagnostics();
     void showViewer(const QString& title, const cv::Mat& image, const std::vector<QRect>& solid,
                     const std::vector<QRect>& dashed);
 
@@ -107,6 +112,8 @@ private:
     QRect pending_object_roi_;  // object ROI chosen for the next state example
     teaching::ObjectRecognitionResult last_result_;
     teaching::StateResult last_state_result_;
+    teaching::FixtureResult last_fixture_result_;
+    teaching::RecognitionCache recognition_cache_;
     bool has_tested_ = false;
     bool busy_ = false;
     quint64 run_serial_ = 0;      // bumped whenever displayed results become invalid
@@ -141,6 +148,12 @@ private:
     QDoubleSpinBox* state_similarity_spin_ = nullptr;
     QDoubleSpinBox* state_separation_spin_ = nullptr;
     QSpinBox* state_margin_spin_ = nullptr;
+    QSpinBox* fixture_x_ = nullptr;
+    QSpinBox* fixture_y_ = nullptr;
+    QSpinBox* fixture_width_ = nullptr;
+    QSpinBox* fixture_height_ = nullptr;
+    QSpinBox* fixture_tolerance_x_ = nullptr;
+    QSpinBox* fixture_tolerance_y_ = nullptr;
 };
 
 }  // namespace industrialvision::ui

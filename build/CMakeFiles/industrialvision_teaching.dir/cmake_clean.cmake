@@ -4,6 +4,8 @@ file(REMOVE_RECURSE
   "industrialvision_teaching_autogen"
   "CMakeFiles/industrialvision_teaching.dir/industrialvision_teaching_autogen/mocs_compilation.cpp.o"
   "CMakeFiles/industrialvision_teaching.dir/industrialvision_teaching_autogen/mocs_compilation.cpp.o.d"
+  "CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.o"
+  "CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.o.d"
   "CMakeFiles/industrialvision_teaching.dir/src/teaching/image_selection_canvas.cpp.o"
   "CMakeFiles/industrialvision_teaching.dir/src/teaching/image_selection_canvas.cpp.o.d"
   "CMakeFiles/industrialvision_teaching.dir/src/teaching/object_recognizer.cpp.o"
