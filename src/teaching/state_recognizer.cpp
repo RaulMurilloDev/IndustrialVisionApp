@@ -37,6 +37,109 @@ bool stateRecognitionConfigured(const ObjectDefinition& definition) {
     return definition.has_state_roi && populatedStateCount(definition) >= 2;
 }
 
+StateResult evaluateStateInWindow(const ObjectDefinition& definition,
+                                  const cv::Mat& scene_bgr,
+                                  const cv::Rect& search_window) {
+    const auto started = std::chrono::steady_clock::now();
+    StateResult result;
+    result.object_located = false;
+    result.has_roi = search_window.area() > 0;
+    result.roi_in_scene = search_window;
+    result.search_window = search_window;
+
+    const auto finish = [&](StateResult& value) {
+        value.elapsed_ms =
+            std::chrono::duration<double, std::milli>(
+                std::chrono::steady_clock::now() - started).count();
+        return value;
+    };
+    if (!stateRecognitionConfigured(definition)) {
+        result.status = StateStatus::Error;
+        result.message = "State recognition is not configured: define a State ROI and teach examples for at least two states.";
+        return finish(result);
+    }
+    if (scene_bgr.empty() || scene_bgr.depth() != CV_8U ||
+        search_window.area() <= 0 ||
+        (search_window & cv::Rect(0, 0, scene_bgr.cols, scene_bgr.rows)).area() != search_window.area()) {
+        result.status = StateStatus::Error;
+        result.message = "Invalid fixed inspection state-search window.";
+        return finish(result);
+    }
+
+    cv::Mat window_pixels = scene_bgr(search_window);
+    RecognitionConfig matching = definition.recognition;
+    matching.match_threshold = 1.0;
+    std::string first_error;
+    for (const ObjectState& state : definition.states) {
+        if (state.examples.empty()) {
+            continue;
+        }
+        StateScore score;
+        score.state_id = state.id;
+        score.state_name = state.name;
+        for (const StateExample& example : state.examples) {
+            const RecognitionResult single = recognizeTemplate(example.crop, window_pixels, matching);
+            if (single.status == RecognitionStatus::Error) {
+                if (first_error.empty()) {
+                    first_error = example.label.toStdString() + ": " + single.message;
+                }
+                continue;
+            }
+            ++score.examples_evaluated;
+            if (single.score > score.score) {
+                score.score = single.score;
+                score.best_example_label = example.label;
+            }
+        }
+        if (score.examples_evaluated > 0) {
+            result.scores.push_back(std::move(score));
+        }
+    }
+    if (result.scores.empty()) {
+        result.status = StateStatus::Error;
+        result.message = first_error.empty()
+                             ? "No taught-state example could be evaluated."
+                             : first_error;
+        return finish(result);
+    }
+    std::stable_sort(result.scores.begin(), result.scores.end(),
+                     [](const StateScore& a, const StateScore& b) {
+                         return a.score > b.score;
+                     });
+    if (result.scores.size() < 2) {
+        result.status = StateStatus::Unknown;
+        result.message = "Only one taught state could be scored reliably.";
+        return finish(result);
+    }
+
+    const StateScore& best = result.scores[0];
+    const StateScore& runner_up = result.scores[1];
+    result.separation = best.score - runner_up.score;
+    if (best.score < definition.state.min_similarity) {
+        result.status = StateStatus::Unknown;
+        result.message = "Best taught-state similarity " + formatScore(best.score) +
+                         " (" + best.state_name.toStdString() +
+                         ") is below the validated minimum " +
+                         formatScore(definition.state.min_similarity) + ".";
+    } else if (result.separation < definition.state.min_separation) {
+        result.status = StateStatus::Unknown;
+        result.message = best.state_name.toStdString() + " (" + formatScore(best.score) +
+                         ") and " + runner_up.state_name.toStdString() + " (" +
+                         formatScore(runner_up.score) +
+                         ") are too similar to decide.";
+    } else {
+        result.status = StateStatus::Recognized;
+        result.state_id = best.state_id;
+        result.state_name = best.state_name;
+        result.message = best.state_name.toStdString() + " scored " +
+                         formatScore(best.score) + " against " +
+                         runner_up.state_name.toStdString() + " " +
+                         formatScore(runner_up.score) +
+                         " (separation " + formatScore(result.separation) + ").";
+    }
+    return finish(result);
+}
+
 StateResult evaluateState(const ObjectDefinition& definition, const ObjectRecognitionResult& object,
                           const cv::Mat& scene_bgr) {
     const auto started = std::chrono::steady_clock::now();

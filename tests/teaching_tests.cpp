@@ -1725,6 +1725,39 @@ private slots:
 
     // ---- state recognition ------------------------------------------------------------------------------
 
+    void fixedWindowStateFallbackUsesValidatedStateThresholds() {
+        QTemporaryDir directory;
+        const ReferenceStore store(QDir(directory.path()).filePath("refs"));
+        const ts::TaughtDevice taught = ts::teachDevice(store);
+        const ObjectDefinition definition = loadOk(store, taught.object_id);
+
+        const cv::Point closed_at(333, 222);
+        const cv::Mat closed_scene =
+            ts::sceneWithDevice(99, closed_at, true, 5.0, 2.0);
+        QRect closed_qrect = ts::latchRoi(closed_at).adjusted(-24, -24, 24, 24);
+        const cv::Rect closed_window =
+            cv::Rect(closed_qrect.x(), closed_qrect.y(),
+                     closed_qrect.width(), closed_qrect.height());
+        const StateResult closed =
+            evaluateStateInWindow(definition, closed_scene, closed_window);
+        QCOMPARE(closed.status, StateStatus::Recognized);
+        QCOMPARE(closed.state_name, QString("CLOSED"));
+        QCOMPARE(closed.object_located, false);
+        QVERIFY(closed.separation >= definition.state.min_separation);
+
+        const cv::Point open_at(80, 300);
+        const cv::Mat open_scene =
+            ts::sceneWithDevice(98, open_at, false, -5.0, 2.0);
+        QRect open_qrect = ts::latchRoi(open_at).adjusted(-24, -24, 24, 24);
+        const cv::Rect open_window =
+            cv::Rect(open_qrect.x(), open_qrect.y(),
+                     open_qrect.width(), open_qrect.height());
+        const StateResult open =
+            evaluateStateInWindow(definition, open_scene, open_window);
+        QCOMPARE(open.status, StateStatus::Recognized);
+        QCOMPARE(open.state_name, QString("OPEN"));
+    }
+
     void stateIsChosenFromControlledExamples() {
         QTemporaryDir directory;
         const ReferenceStore store(QDir(directory.path()).filePath("refs"));
@@ -1913,6 +1946,54 @@ private slots:
         QVERIFY(outside.has_roi);
         QVERIFY(outside.scores.empty());
         QVERIFY(QString::fromStdString(outside.message).contains("outside the image"));
+    }
+
+    void stateConditionsPersistAndLegacyStateRemainsCompatible() {
+        using industrialvision::inspection::PresenceRule;
+        using industrialvision::inspection::RecipeVersion;
+        using industrialvision::inspection::StateCondition;
+
+        PresenceRule rule;
+        rule.id = "state-rule";
+        rule.display_name = "Seal inspection";
+        rule.object_id = "seal";
+        rule.object_name = "seal_1";
+        rule.x = rule.y = 10;
+        rule.width = rule.height = 80;
+        rule.state_conditions = {
+            StateCondition{"good", "Good", "ACCEPT"},
+            StateCondition{"damaged", "Damaged", "REJECT"},
+            StateCondition{"missing", "Missing_Material", "IGNORE"}};
+
+        RecipeVersion recipe;
+        recipe.product_id = "seal-product";
+        recipe.product_name = "Seal Product";
+        recipe.recipe_id = "seal-recipe";
+        recipe.presence_rules.push_back(rule);
+        const QString json = QString::fromStdString(recipe.exportJson());
+        const RecipeVersion round_trip = RecipeVersion::importJson(json.toStdString());
+        QCOMPARE(round_trip.presence_rules.size(), std::size_t(1));
+        const auto& conditions = round_trip.presence_rules.front().state_conditions;
+        QCOMPARE(conditions.size(), std::size_t(3));
+        QCOMPARE(conditions[0].condition, std::string("ACCEPT"));
+        QCOMPARE(conditions[1].condition, std::string("REJECT"));
+        QCOMPARE(conditions[2].condition, std::string("IGNORE"));
+
+        QJsonDocument document = QJsonDocument::fromJson(json.toUtf8());
+        QJsonObject root = document.object();
+        QJsonArray presence = root.value("presence_rules").toArray();
+        QJsonObject legacy = presence[0].toObject();
+        legacy.remove("state_conditions");
+        legacy.insert("required_state_id", "good");
+        legacy.insert("required_state_name", "Good");
+        presence[0] = legacy;
+        root.insert("presence_rules", presence);
+        const RecipeVersion legacy_recipe =
+            RecipeVersion::importJson(QJsonDocument(root).toJson().toStdString());
+        const auto& migrated = legacy_recipe.presence_rules.front();
+        QCOMPARE(migrated.required_state_id, std::string("good"));
+        QCOMPARE(migrated.state_conditions.size(), std::size_t(1));
+        QCOMPARE(migrated.state_conditions.front().condition, std::string("ACCEPT"));
     }
 
     void stateRecognitionReportsConfigurationAndInputErrors() {

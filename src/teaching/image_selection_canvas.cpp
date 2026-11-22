@@ -6,6 +6,7 @@
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QWheelEvent>
 
 namespace industrialvision::ui {
 
@@ -22,11 +23,16 @@ ImageSelectionCanvas::ImageSelectionCanvas(QWidget* parent)
 }
 
 teaching::ImageViewTransform ImageSelectionCanvas::viewTransform() const {
-    return teaching::ImageViewTransform(QSizeF(size()), image_.size());
+    const QSizeF view_size(image_.width() / zoom_, image_.height() / zoom_);
+    return teaching::ImageViewTransform(QSizeF(size()), image_.size(), QRectF(view_origin_, view_size));
 }
 
 void ImageSelectionCanvas::setImage(const QImage& image) {
     image_ = image;
+    zoom_ = 1.0;
+    view_origin_ = {};
+    panning_ = false;
+    updateCursor();
     drag_mode_ = DragMode::None;
     markers_.clear();
     setSelection(QRect());
@@ -39,7 +45,7 @@ void ImageSelectionCanvas::setTeachMode(bool enabled) {
     }
     teach_mode_ = enabled;
     drag_mode_ = DragMode::None;
-    setCursor(enabled ? Qt::CrossCursor : Qt::ArrowCursor);
+    updateCursor();
     if (enabled) {
         markers_.clear();
     } else {
@@ -65,6 +71,63 @@ void ImageSelectionCanvas::setMarkers(std::vector<Marker> markers) {
 
 void ImageSelectionCanvas::clearMarkers() {
     markers_.clear();
+    update();
+}
+
+void ImageSelectionCanvas::setNavigationEnabled(bool enabled) {
+    navigation_enabled_ = enabled;
+    if (!enabled) {
+        setPanMode(false);
+        fitImage();
+    }
+}
+
+void ImageSelectionCanvas::setPanMode(bool enabled) {
+    pan_mode_ = navigation_enabled_ && enabled;
+    panning_ = false;
+    drag_mode_ = DragMode::None;
+    updateCursor();
+}
+
+void ImageSelectionCanvas::updateCursor() {
+    setCursor(panning_ ? Qt::ClosedHandCursor
+                      : pan_mode_ ? Qt::OpenHandCursor
+                                  : teach_mode_ ? Qt::CrossCursor : Qt::ArrowCursor);
+}
+
+void ImageSelectionCanvas::setZoom(double zoom, const QPointF& anchor) {
+    if (!navigation_enabled_ || image_.isNull()) {
+        return;
+    }
+    const auto old_transform = viewTransform();
+    if (!old_transform.isValid()) {
+        return;
+    }
+    const QPointF image_anchor = old_transform.toImagePoint(anchor, true);
+    const QRectF old_view = old_transform.viewRect();
+    const QPointF fraction((image_anchor.x() - old_view.x()) / old_view.width(),
+                           (image_anchor.y() - old_view.y()) / old_view.height());
+    zoom_ = std::clamp(zoom, 1.0, 16.0);
+    const QSizeF view_size(image_.width() / zoom_, image_.height() / zoom_);
+    view_origin_ = QPointF(
+        std::clamp(image_anchor.x() - fraction.x() * view_size.width(), 0.0,
+                   image_.width() - view_size.width()),
+        std::clamp(image_anchor.y() - fraction.y() * view_size.height(), 0.0,
+                   image_.height() - view_size.height()));
+    update();
+}
+
+void ImageSelectionCanvas::zoomIn() {
+    setZoom(zoom_ * 1.25, rect().center());
+}
+
+void ImageSelectionCanvas::zoomOut() {
+    setZoom(zoom_ / 1.25, rect().center());
+}
+
+void ImageSelectionCanvas::fitImage() {
+    zoom_ = 1.0;
+    view_origin_ = {};
     update();
 }
 
@@ -103,6 +166,19 @@ int ImageSelectionCanvas::hitTestEdges(const QPointF& widget_point) const {
 }
 
 void ImageSelectionCanvas::mousePressEvent(QMouseEvent* event) {
+    if (navigation_enabled_ && pan_mode_ && event->button() == Qt::LeftButton &&
+        !image_.isNull() && viewTransform().displayContains(event->position())) {
+        panning_ = true;
+        pan_anchor_ = event->position();
+        pan_start_view_ = viewTransform().viewRect();
+        updateCursor();
+        event->accept();
+        return;
+    }
+    if (pan_mode_) {
+        QWidget::mousePressEvent(event);
+        return;
+    }
     if (event->button() != Qt::LeftButton || !teach_mode_ || image_.isNull()) {
         QWidget::mousePressEvent(event);
         return;
@@ -172,6 +248,18 @@ void ImageSelectionCanvas::updateDrag(const QPointF& widget_point) {
 }
 
 void ImageSelectionCanvas::mouseMoveEvent(QMouseEvent* event) {
+    if (panning_) {
+        const double scale = viewTransform().scale();
+        const QPointF delta = (event->position() - pan_anchor_) / scale;
+        view_origin_ = QPointF(
+            std::clamp(pan_start_view_.x() - delta.x(), 0.0,
+                       image_.width() - pan_start_view_.width()),
+            std::clamp(pan_start_view_.y() - delta.y(), 0.0,
+                       image_.height() - pan_start_view_.height()));
+        update();
+        event->accept();
+        return;
+    }
     if (drag_mode_ == DragMode::None) {
         QWidget::mouseMoveEvent(event);
         return;
@@ -181,6 +269,12 @@ void ImageSelectionCanvas::mouseMoveEvent(QMouseEvent* event) {
 }
 
 void ImageSelectionCanvas::mouseReleaseEvent(QMouseEvent* event) {
+    if (panning_ && event->button() == Qt::LeftButton) {
+        panning_ = false;
+        updateCursor();
+        event->accept();
+        return;
+    }
     if (drag_mode_ == DragMode::None || event->button() != Qt::LeftButton) {
         QWidget::mouseReleaseEvent(event);
         return;
@@ -188,6 +282,16 @@ void ImageSelectionCanvas::mouseReleaseEvent(QMouseEvent* event) {
     updateDrag(event->position());
     drag_mode_ = DragMode::None;
     event->accept();
+}
+
+void ImageSelectionCanvas::wheelEvent(QWheelEvent* event) {
+    if (navigation_enabled_ && (event->modifiers() & Qt::ControlModifier) &&
+        !image_.isNull() && event->angleDelta().y() != 0) {
+        setZoom(zoom_ * std::pow(1.25, event->angleDelta().y() / 120.0), event->position());
+        event->accept();
+        return;
+    }
+    QWidget::wheelEvent(event);
 }
 
 void ImageSelectionCanvas::keyPressEvent(QKeyEvent* event) {
@@ -215,6 +319,7 @@ void ImageSelectionCanvas::paintEvent(QPaintEvent*) {
     painter.setRenderHint(QPainter::SmoothPixmapTransform);
     painter.drawImage(transform.displayRect(), image_, transform.viewRect());
 
+    painter.setClipRect(transform.displayRect());
     painter.setRenderHint(QPainter::Antialiasing, false);
     for (const Marker& marker : markers_) {
         QPen pen(marker.color, 3);

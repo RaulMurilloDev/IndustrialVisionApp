@@ -324,7 +324,6 @@
 		"QT_CORE_LIB",
 		"QT_GUI_LIB",
 		"QT_NETWORK_LIB",
-		"QT_NO_DEBUG",
 		"QT_TESTCASE_BUILDDIR=\"/home/demo/Desktop/OpenVisionInspector/build\"",
 		"QT_TESTCASE_SOURCEDIR=\"/home/demo/Desktop/OpenVisionInspector\"",
 		"QT_TESTLIB_LIB",
@@ -371,7 +370,7 @@
 	"MOC_PATH_PREFIX" : false,
 	"MOC_PREDEFS_CMD" : 
 	[
-		"/usr/bin/c++",
+		"/usr/bin/aarch64-linux-gnu-g++",
 		"-std=c++17",
 		"-dM",
 		"-E",

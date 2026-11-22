@@ -1,0 +1,158 @@
+[
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CORE_LIB -DQT_GUI_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_camera_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/libcamera -g -std=c++20 -o CMakeFiles/industrialvision_camera.dir/industrialvision_camera_autogen/mocs_compilation.cpp.o -c /home/demo/Desktop/OpenVisionInspector/build/industrialvision_camera_autogen/mocs_compilation.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/build/industrialvision_camera_autogen/mocs_compilation.cpp",
+  "output": "CMakeFiles/industrialvision_camera.dir/industrialvision_camera_autogen/mocs_compilation.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NO_KEYWORDS -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_camera_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/libcamera -g -std=c++20 -o CMakeFiles/industrialvision_camera.dir/src/camera_manager.cpp.o -c /home/demo/Desktop/OpenVisionInspector/src/camera_manager.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/src/camera_manager.cpp",
+  "output": "CMakeFiles/industrialvision_camera.dir/src/camera_manager.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_WIDGETS_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -g -std=c++17 -o CMakeFiles/industrialvision_teaching.dir/industrialvision_teaching_autogen/mocs_compilation.cpp.o -c /home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/mocs_compilation.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/mocs_compilation.cpp",
+  "output": "CMakeFiles/industrialvision_teaching.dir/industrialvision_teaching_autogen/mocs_compilation.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_WIDGETS_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -g -std=c++17 -o CMakeFiles/industrialvision_teaching.dir/src/teaching/roi_geometry.cpp.o -c /home/demo/Desktop/OpenVisionInspector/src/teaching/roi_geometry.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/src/teaching/roi_geometry.cpp",
+  "output": "CMakeFiles/industrialvision_teaching.dir/src/teaching/roi_geometry.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_WIDGETS_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -g -std=c++17 -o CMakeFiles/industrialvision_teaching.dir/src/teaching/template_recognizer.cpp.o -c /home/demo/Desktop/OpenVisionInspector/src/teaching/template_recognizer.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/src/teaching/template_recognizer.cpp",
+  "output": "CMakeFiles/industrialvision_teaching.dir/src/teaching/template_recognizer.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_WIDGETS_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -g -std=c++17 -o CMakeFiles/industrialvision_teaching.dir/src/teaching/object_recognizer.cpp.o -c /home/demo/Desktop/OpenVisionInspector/src/teaching/object_recognizer.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/src/teaching/object_recognizer.cpp",
+  "output": "CMakeFiles/industrialvision_teaching.dir/src/teaching/object_recognizer.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_WIDGETS_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -g -std=c++17 -o CMakeFiles/industrialvision_teaching.dir/src/teaching/state_recognizer.cpp.o -c /home/demo/Desktop/OpenVisionInspector/src/teaching/state_recognizer.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/src/teaching/state_recognizer.cpp",
+  "output": "CMakeFiles/industrialvision_teaching.dir/src/teaching/state_recognizer.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_WIDGETS_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -g -std=c++17 -o CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.o -c /home/demo/Desktop/OpenVisionInspector/src/inspection/recipe_evaluator.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/src/inspection/recipe_evaluator.cpp",
+  "output": "CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_WIDGETS_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -g -std=c++17 -o CMakeFiles/industrialvision_teaching.dir/src/teaching/object_reference.cpp.o -c /home/demo/Desktop/OpenVisionInspector/src/teaching/object_reference.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/src/teaching/object_reference.cpp",
+  "output": "CMakeFiles/industrialvision_teaching.dir/src/teaching/object_reference.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_WIDGETS_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -g -std=c++17 -o CMakeFiles/industrialvision_teaching.dir/src/teaching/reference_store.cpp.o -c /home/demo/Desktop/OpenVisionInspector/src/teaching/reference_store.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/src/teaching/reference_store.cpp",
+  "output": "CMakeFiles/industrialvision_teaching.dir/src/teaching/reference_store.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_WIDGETS_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -g -std=c++17 -o CMakeFiles/industrialvision_teaching.dir/src/teaching/image_selection_canvas.cpp.o -c /home/demo/Desktop/OpenVisionInspector/src/teaching/image_selection_canvas.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/src/teaching/image_selection_canvas.cpp",
+  "output": "CMakeFiles/industrialvision_teaching.dir/src/teaching/image_selection_canvas.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_WIDGETS_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -g -std=c++17 -o CMakeFiles/industrialvision_teaching.dir/src/teaching/teaching_page.cpp.o -c /home/demo/Desktop/OpenVisionInspector/src/teaching/teaching_page.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/src/teaching/teaching_page.cpp",
+  "output": "CMakeFiles/industrialvision_teaching.dir/src/teaching/teaching_page.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_WIDGETS_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_app_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork -isystem /usr/include/libcamera -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -g -std=c++17 -o CMakeFiles/industrialvision_app.dir/industrialvision_app_autogen/mocs_compilation.cpp.o -c /home/demo/Desktop/OpenVisionInspector/build/industrialvision_app_autogen/mocs_compilation.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/build/industrialvision_app_autogen/mocs_compilation.cpp",
+  "output": "CMakeFiles/industrialvision_app.dir/industrialvision_app_autogen/mocs_compilation.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_WIDGETS_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_app_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork -isystem /usr/include/libcamera -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -g -std=c++17 -o CMakeFiles/industrialvision_app.dir/src/main.cpp.o -c /home/demo/Desktop/OpenVisionInspector/src/main.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/src/main.cpp",
+  "output": "CMakeFiles/industrialvision_app.dir/src/main.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_WIDGETS_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_app_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork -isystem /usr/include/libcamera -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -g -std=c++17 -o CMakeFiles/industrialvision_app.dir/src/main_window.cpp.o -c /home/demo/Desktop/OpenVisionInspector/src/main_window.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/src/main_window.cpp",
+  "output": "CMakeFiles/industrialvision_app.dir/src/main_window.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_WIDGETS_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_tests_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork -isystem /usr/include/libcamera -g -std=c++17 -o CMakeFiles/industrialvision_tests.dir/industrialvision_tests_autogen/mocs_compilation.cpp.o -c /home/demo/Desktop/OpenVisionInspector/build/industrialvision_tests_autogen/mocs_compilation.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/build/industrialvision_tests_autogen/mocs_compilation.cpp",
+  "output": "CMakeFiles/industrialvision_tests.dir/industrialvision_tests_autogen/mocs_compilation.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_WIDGETS_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_tests_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork -isystem /usr/include/libcamera -g -std=c++17 -o CMakeFiles/industrialvision_tests.dir/tests/industrialvision_tests.cpp.o -c /home/demo/Desktop/OpenVisionInspector/tests/industrialvision_tests.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/tests/industrialvision_tests.cpp",
+  "output": "CMakeFiles/industrialvision_tests.dir/tests/industrialvision_tests.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_TESTCASE_BUILDDIR=\\\"/home/demo/Desktop/OpenVisionInspector/build\\\" -DQT_TESTCASE_SOURCEDIR=\\\"/home/demo/Desktop/OpenVisionInspector\\\" -DQT_TESTLIB_LIB -DQT_WIDGETS_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_ui_tests_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork -isystem /usr/include/libcamera -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtTest -g -std=c++17 -o CMakeFiles/industrialvision_ui_tests.dir/industrialvision_ui_tests_autogen/mocs_compilation.cpp.o -c /home/demo/Desktop/OpenVisionInspector/build/industrialvision_ui_tests_autogen/mocs_compilation.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/build/industrialvision_ui_tests_autogen/mocs_compilation.cpp",
+  "output": "CMakeFiles/industrialvision_ui_tests.dir/industrialvision_ui_tests_autogen/mocs_compilation.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_TESTCASE_BUILDDIR=\\\"/home/demo/Desktop/OpenVisionInspector/build\\\" -DQT_TESTCASE_SOURCEDIR=\\\"/home/demo/Desktop/OpenVisionInspector\\\" -DQT_TESTLIB_LIB -DQT_WIDGETS_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_ui_tests_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork -isystem /usr/include/libcamera -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtTest -g -std=c++17 -o CMakeFiles/industrialvision_ui_tests.dir/tests/industrialvision_ui_tests.cpp.o -c /home/demo/Desktop/OpenVisionInspector/tests/industrialvision_ui_tests.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/tests/industrialvision_ui_tests.cpp",
+  "output": "CMakeFiles/industrialvision_ui_tests.dir/tests/industrialvision_ui_tests.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_TESTCASE_BUILDDIR=\\\"/home/demo/Desktop/OpenVisionInspector/build\\\" -DQT_TESTCASE_SOURCEDIR=\\\"/home/demo/Desktop/OpenVisionInspector\\\" -DQT_TESTLIB_LIB -DQT_WIDGETS_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_ui_tests_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork -isystem /usr/include/libcamera -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtTest -g -std=c++17 -o CMakeFiles/industrialvision_ui_tests.dir/src/main_window.cpp.o -c /home/demo/Desktop/OpenVisionInspector/src/main_window.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/src/main_window.cpp",
+  "output": "CMakeFiles/industrialvision_ui_tests.dir/src/main_window.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_TESTCASE_BUILDDIR=\\\"/home/demo/Desktop/OpenVisionInspector/build\\\" -DQT_TESTCASE_SOURCEDIR=\\\"/home/demo/Desktop/OpenVisionInspector\\\" -DQT_TESTLIB_LIB -DQT_WIDGETS_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_tests_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtTest -g -std=c++17 -o CMakeFiles/industrialvision_teaching_tests.dir/industrialvision_teaching_tests_autogen/mocs_compilation.cpp.o -c /home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_tests_autogen/mocs_compilation.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_tests_autogen/mocs_compilation.cpp",
+  "output": "CMakeFiles/industrialvision_teaching_tests.dir/industrialvision_teaching_tests_autogen/mocs_compilation.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_TESTCASE_BUILDDIR=\\\"/home/demo/Desktop/OpenVisionInspector/build\\\" -DQT_TESTCASE_SOURCEDIR=\\\"/home/demo/Desktop/OpenVisionInspector\\\" -DQT_TESTLIB_LIB -DQT_WIDGETS_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_tests_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtTest -g -std=c++17 -o CMakeFiles/industrialvision_teaching_tests.dir/tests/teaching_tests.cpp.o -c /home/demo/Desktop/OpenVisionInspector/tests/teaching_tests.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/tests/teaching_tests.cpp",
+  "output": "CMakeFiles/industrialvision_teaching_tests.dir/tests/teaching_tests.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_TESTCASE_BUILDDIR=\\\"/home/demo/Desktop/OpenVisionInspector/build\\\" -DQT_TESTCASE_SOURCEDIR=\\\"/home/demo/Desktop/OpenVisionInspector\\\" -DQT_TESTLIB_LIB -DQT_WIDGETS_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_ui_tests_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtTest -g -std=c++17 -o CMakeFiles/industrialvision_teaching_ui_tests.dir/industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp.o -c /home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp",
+  "output": "CMakeFiles/industrialvision_teaching_ui_tests.dir/industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_TESTCASE_BUILDDIR=\\\"/home/demo/Desktop/OpenVisionInspector/build\\\" -DQT_TESTCASE_SOURCEDIR=\\\"/home/demo/Desktop/OpenVisionInspector\\\" -DQT_TESTLIB_LIB -DQT_WIDGETS_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_ui_tests_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtTest -g -std=c++17 -o CMakeFiles/industrialvision_teaching_ui_tests.dir/tests/teaching_ui_tests.cpp.o -c /home/demo/Desktop/OpenVisionInspector/tests/teaching_ui_tests.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/tests/teaching_ui_tests.cpp",
+  "output": "CMakeFiles/industrialvision_teaching_ui_tests.dir/tests/teaching_ui_tests.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CORE_LIB -DQT_GUI_LIB -DQT_TESTCASE_BUILDDIR=\\\"/home/demo/Desktop/OpenVisionInspector/build\\\" -DQT_TESTCASE_SOURCEDIR=\\\"/home/demo/Desktop/OpenVisionInspector\\\" -DQT_TESTLIB_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_camera_tests_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/libcamera -isystem /usr/include/aarch64-linux-gnu/qt6/QtTest -g -std=c++17 -o CMakeFiles/industrialvision_camera_tests.dir/industrialvision_camera_tests_autogen/mocs_compilation.cpp.o -c /home/demo/Desktop/OpenVisionInspector/build/industrialvision_camera_tests_autogen/mocs_compilation.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/build/industrialvision_camera_tests_autogen/mocs_compilation.cpp",
+  "output": "CMakeFiles/industrialvision_camera_tests.dir/industrialvision_camera_tests_autogen/mocs_compilation.cpp.o"
+},
+{
+  "directory": "/home/demo/Desktop/OpenVisionInspector/build",
+  "command": "/usr/bin/aarch64-linux-gnu-g++ -DQT_CORE_LIB -DQT_GUI_LIB -DQT_TESTCASE_BUILDDIR=\\\"/home/demo/Desktop/OpenVisionInspector/build\\\" -DQT_TESTCASE_SOURCEDIR=\\\"/home/demo/Desktop/OpenVisionInspector\\\" -DQT_TESTLIB_LIB -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_camera_tests_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/libcamera -isystem /usr/include/aarch64-linux-gnu/qt6/QtTest -g -std=c++17 -o CMakeFiles/industrialvision_camera_tests.dir/tests/camera_manager_tests.cpp.o -c /home/demo/Desktop/OpenVisionInspector/tests/camera_manager_tests.cpp",
+  "file": "/home/demo/Desktop/OpenVisionInspector/tests/camera_manager_tests.cpp",
+  "output": "CMakeFiles/industrialvision_camera_tests.dir/tests/camera_manager_tests.cpp.o"
+}
+]

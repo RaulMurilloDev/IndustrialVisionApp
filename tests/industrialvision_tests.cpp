@@ -490,6 +490,30 @@ int main() {
     }
 
     {
+        const std::string database_path = "/tmp/industrialvision_version_delete_test.db";
+        std::remove(database_path.c_str());
+        industrialvision::database::DatabaseManager database(database_path);
+        assert(database.open());
+        assert(database.initializeSchema());
+        industrialvision::database::RecipeRepository recipes(database);
+        assert(recipes.createRecipe("a", "p-a", "a", "1.0.0", "{\"v\":1}"));
+        assert(recipes.createRecipe("a", "p-a", "a", "1.0.1", "{\"v\":2}"));
+        assert(recipes.createRecipe("b", "p-b", "b", "1.0.0", "{\"v\":3}"));
+
+        assert(recipes.deleteRecipeVersion("a", "1.0.1"));
+        assert(database.queryCount("SELECT COUNT(*) FROM recipe_versions") == 2);
+        const auto remaining = recipes.findByRecipeId("a");
+        assert(remaining.has_value());
+        assert(remaining->version == "1.0.0");
+        assert(!recipes.deleteRecipeVersion("a", "9.9.9"));
+
+        assert(recipes.deleteRecipeVersion("a", "1.0.0"));
+        assert(!recipes.findByRecipeId("a").has_value());
+        assert(recipes.findByRecipeId("b").has_value());
+        assert(database.queryCount("SELECT COUNT(*) FROM recipe_versions") == 1);
+    }
+
+    {
         industrialvision::inspection::RecipeVersion presence_recipe;
         presence_recipe.product_id = "prod-presence";
         presence_recipe.product_name = "Presence Assembly";

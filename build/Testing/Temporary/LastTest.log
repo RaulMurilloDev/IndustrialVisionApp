@@ -1,18 +1,18 @@
-Start testing: Nov 18 20:03 MST
+Start testing: Nov 21 16:29 MST
 ----------------------------------------------------------
 1/5 Testing: industrialvision_tests
 1/5 Test: industrialvision_tests
 Command: "/home/demo/Desktop/OpenVisionInspector/build/industrialvision_tests"
 Directory: /home/demo/Desktop/OpenVisionInspector/build
-"industrialvision_tests" start time: Nov 18 20:03 MST
+"industrialvision_tests" start time: Nov 21 16:29 MST
 Output:
 ----------------------------------------------------------
 industrialvision_tests: OK
 <end of output>
-Test time =   0.62 sec
+Test time =   0.65 sec
 ----------------------------------------------------------
 Test Passed.
-"industrialvision_tests" end time: Nov 18 20:03 MST
+"industrialvision_tests" end time: Nov 21 16:29 MST
 "industrialvision_tests" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -20,7 +20,7 @@ Test Passed.
 2/5 Test: industrialvision_ui_tests
 Command: "/home/demo/Desktop/OpenVisionInspector/build/industrialvision_ui_tests"
 Directory: /home/demo/Desktop/OpenVisionInspector/build
-"industrialvision_ui_tests" start time: Nov 18 20:03 MST
+"industrialvision_ui_tests" start time: Nov 21 16:29 MST
 Output:
 ----------------------------------------------------------
 virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
@@ -45,16 +45,18 @@ virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) con
 ********* Start testing of IndustrialVisionUiTests *********
 Config: Using QtTest library 6.8.2, Qt 6.8.2 (arm64-little_endian-lp64 shared (dynamic) release build; by GCC 14.2.0), debian 13
 PASS   : IndustrialVisionUiTests::initTestCase()
+QDEBUG : IndustrialVisionUiTests::recipeRulesWorkspaceSupportsZoomPanAndSideControls() virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
+PASS   : IndustrialVisionUiTests::recipeRulesWorkspaceSupportsZoomPanAndSideControls()
 QDEBUG : IndustrialVisionUiTests::visualRecipeRulesEditorIsAvailableWithoutCamera() virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
 PASS   : IndustrialVisionUiTests::visualRecipeRulesEditorIsAvailableWithoutCamera()
 QDEBUG : IndustrialVisionUiTests::teachingTabIsAvailableWithoutCamera() virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
 PASS   : IndustrialVisionUiTests::teachingTabIsAvailableWithoutCamera()
 QDEBUG : IndustrialVisionUiTests::navigationChangesPages() virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
-[6:14:15.610009798] [32246]  INFO Camera camera_manager.cpp:340 libcamera v0.7.2+rpt20261009
-[6:14:15.618461415] [32262]  INFO RPI pisp.cpp:725 libpisp version v1.7.0 07-08-2026 (09:22:13)
-[6:14:15.683377443] [32262]  INFO IPAProxy ipa_proxy.cpp:184 Using tuning file /usr/share/libcamera/ipa/rpi/pisp/imx477.json
-[6:14:15.691061329] [32262]  INFO Camera camera_manager.cpp:223 Adding camera '/base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a' for pipeline handler rpi/pisp
-[6:14:15.691090607] [32262]  INFO RPI pisp.cpp:1186 Registered camera /base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a to CFE device /dev/media3 and ISP device /dev/media0 using PiSP variant BCM2712_D0
+[3:00:48.180332296] [7990]  INFO Camera camera_manager.cpp:340 libcamera v0.8.0+rpt20261104
+[3:00:48.189907269] [7998]  INFO RPI pisp.cpp:725 libpisp version v1.8.0 04-11-2026 (13:34:35)
+[3:00:48.256043612] [7998]  INFO IPAProxy ipa_proxy.cpp:184 Using tuning file /usr/share/libcamera/ipa/rpi/pisp/imx477.json
+[3:00:48.263174207] [7998]  INFO Camera camera_manager.cpp:223 Adding camera '/base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a' for pipeline handler rpi/pisp
+[3:00:48.263201911] [7998]  INFO RPI pisp.cpp:1186 Registered camera /base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a to CFE device /dev/media1 and ISP device /dev/media0 using PiSP variant BCM2712_D0
 PASS   : IndustrialVisionUiTests::navigationChangesPages()
 QDEBUG : IndustrialVisionUiTests::applyingObjectAsRoiKeepsLiveCameraSource() virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
 QWARN  : IndustrialVisionUiTests::applyingObjectAsRoiKeepsLiveCameraSource() This plugin does not support propagateSizeHints()
@@ -84,6 +86,25 @@ QDEBUG : IndustrialVisionUiTests::deletingRecipeHidesVersionsButRetainsHistory()
 QWARN  : IndustrialVisionUiTests::deletingRecipeHidesVersionsButRetainsHistory() This plugin does not support propagateSizeHints()
 QWARN  : IndustrialVisionUiTests::deletingRecipeHidesVersionsButRetainsHistory() This plugin does not support propagateSizeHints()
 PASS   : IndustrialVisionUiTests::deletingRecipeHidesVersionsButRetainsHistory()
+QDEBUG : IndustrialVisionUiTests::deletingCheckedRecipesKeepsOtherRecipes() virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
+QWARN  : IndustrialVisionUiTests::deletingCheckedRecipesKeepsOtherRecipes() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::deletingCheckedRecipesKeepsOtherRecipes() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::deletingCheckedRecipesKeepsOtherRecipes() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::deletingCheckedRecipesKeepsOtherRecipes() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::deletingCheckedRecipesKeepsOtherRecipes() This plugin does not support propagateSizeHints()
+PASS   : IndustrialVisionUiTests::deletingCheckedRecipesKeepsOtherRecipes()
+QDEBUG : IndustrialVisionUiTests::secondPartNumberMappingKeepsExistingMappingAndDuplicateRecipeIdIsRejected() virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
+QWARN  : IndustrialVisionUiTests::secondPartNumberMappingKeepsExistingMappingAndDuplicateRecipeIdIsRejected() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::secondPartNumberMappingKeepsExistingMappingAndDuplicateRecipeIdIsRejected() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::secondPartNumberMappingKeepsExistingMappingAndDuplicateRecipeIdIsRejected() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::secondPartNumberMappingKeepsExistingMappingAndDuplicateRecipeIdIsRejected() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::secondPartNumberMappingKeepsExistingMappingAndDuplicateRecipeIdIsRejected() This plugin does not support propagateSizeHints()
+PASS   : IndustrialVisionUiTests::secondPartNumberMappingKeepsExistingMappingAndDuplicateRecipeIdIsRejected()
+QDEBUG : IndustrialVisionUiTests::clonedInspectionGetsItsOwnPartNumberAndProductionSelectsIt() virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
+QWARN  : IndustrialVisionUiTests::clonedInspectionGetsItsOwnPartNumberAndProductionSelectsIt() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::clonedInspectionGetsItsOwnPartNumberAndProductionSelectsIt() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::clonedInspectionGetsItsOwnPartNumberAndProductionSelectsIt() This plugin does not support propagateSizeHints()
+PASS   : IndustrialVisionUiTests::clonedInspectionGetsItsOwnPartNumberAndProductionSelectsIt()
 QDEBUG : IndustrialVisionUiTests::scannedEngineeringTestIsSavedAndShownInHistory() virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
 QWARN  : IndustrialVisionUiTests::scannedEngineeringTestIsSavedAndShownInHistory() This plugin does not support propagateSizeHints()
 QWARN  : IndustrialVisionUiTests::scannedEngineeringTestIsSavedAndShownInHistory() This plugin does not support propagateSizeHints()
@@ -123,6 +144,7 @@ QWARN  : IndustrialVisionUiTests::engineerCanAddEditAndRemoveVersionedRules() Th
 QWARN  : IndustrialVisionUiTests::engineerCanAddEditAndRemoveVersionedRules() This plugin does not support propagateSizeHints()
 QWARN  : IndustrialVisionUiTests::engineerCanAddEditAndRemoveVersionedRules() This plugin does not support propagateSizeHints()
 QWARN  : IndustrialVisionUiTests::engineerCanAddEditAndRemoveVersionedRules() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::engineerCanAddEditAndRemoveVersionedRules() This plugin does not support propagateSizeHints()
 PASS   : IndustrialVisionUiTests::engineerCanAddEditAndRemoveVersionedRules()
 QDEBUG : IndustrialVisionUiTests::administratorCanManageLocalUsers() virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
 QWARN  : IndustrialVisionUiTests::administratorCanManageLocalUsers() This plugin does not support propagateSizeHints()
@@ -131,23 +153,27 @@ QWARN  : IndustrialVisionUiTests::administratorCanManageLocalUsers() This plugin
 PASS   : IndustrialVisionUiTests::administratorCanManageLocalUsers()
 QDEBUG : IndustrialVisionUiTests::productionPageShowsLiveCameraFrameWhenAvailable() virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
 SKIP   : IndustrialVisionUiTests::productionPageShowsLiveCameraFrameWhenAvailable() CAMERA UNAVAILABLE  •  Searching for CAM-0 or USB microscope…
-   Loc: [/home/demo/Desktop/OpenVisionInspector/tests/industrialvision_ui_tests.cpp(1267)]
+   Loc: [/home/demo/Desktop/OpenVisionInspector/tests/industrialvision_ui_tests.cpp(1575)]
+QDEBUG : IndustrialVisionUiTests::dynamicSerialPatternBuilderAndProductionValidation() virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
+QWARN  : IndustrialVisionUiTests::dynamicSerialPatternBuilderAndProductionValidation() This plugin does not support propagateSizeHints()
+QWARN  : IndustrialVisionUiTests::dynamicSerialPatternBuilderAndProductionValidation() This plugin does not support propagateSizeHints()
+PASS   : IndustrialVisionUiTests::dynamicSerialPatternBuilderAndProductionValidation()
 PASS   : IndustrialVisionUiTests::cleanupTestCase()
-Totals: 20 passed, 0 failed, 1 skipped, 0 blacklisted, 7644ms
+Totals: 25 passed, 0 failed, 1 skipped, 0 blacklisted, 11415ms
 ********* Finished testing of IndustrialVisionUiTests *********
 <end of output>
-Test time =   8.11 sec
+Test time =  11.94 sec
 ----------------------------------------------------------
 Test Passed.
-"industrialvision_ui_tests" end time: Nov 18 20:03 MST
-"industrialvision_ui_tests" time elapsed: 00:00:08
+"industrialvision_ui_tests" end time: Nov 21 16:30 MST
+"industrialvision_ui_tests" time elapsed: 00:00:11
 ----------------------------------------------------------
 
 3/5 Testing: industrialvision_teaching_tests
 3/5 Test: industrialvision_teaching_tests
 Command: "/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_tests"
 Directory: /home/demo/Desktop/OpenVisionInspector/build
-"industrialvision_teaching_tests" start time: Nov 18 20:03 MST
+"industrialvision_teaching_tests" start time: Nov 21 16:30 MST
 Output:
 ----------------------------------------------------------
 ********* Start testing of TeachingTests *********
@@ -206,14 +232,15 @@ PASS   : TeachingTests::overlappingCandidatesOfDifferentTemplateSizesAreConsolid
 PASS   : TeachingTests::competingMatchesAtDistinctLocationsAreUncertain()
 PASS   : TeachingTests::differentReferencesPointingAtDifferentPlacesAreAmbiguous()
 QINFO  : TeachingTests::referenceCacheReuseAndPose() cache pose status MATCH score 0.999901 candidate 310 270 candidate_count 1
-QINFO  : TeachingTests::referenceCacheReuseAndPose() cache first preprocess 0.028463 total 67.0855 reference 66.615
+QINFO  : TeachingTests::referenceCacheReuseAndPose() cache first preprocess 0.030018 total 64.2522 reference 63.7725
 PASS   : TeachingTests::referenceCacheReuseAndPose()
-QINFO  : TeachingTests::coarseReferenceSearchBenchmark() cached 15-reference benchmark: scene 640 x 480 uncached 4532.93 ms cached-median 1101.65 ms runs QList(1101.3, 1101.65, 1102.2)
+QINFO  : TeachingTests::coarseReferenceSearchBenchmark() cached 15-reference benchmark: scene 640 x 480 uncached 4500.42 ms cached-median 1100.24 ms runs QList(1098.15, 1100.24, 1102.42)
 PASS   : TeachingTests::coarseReferenceSearchBenchmark()
 PASS   : TeachingTests::objectRecognitionHandlesNoMatchAndErrors()
+PASS   : TeachingTests::fixedWindowStateFallbackUsesValidatedStateThresholds()
 QINFO  : TeachingTests::stateIsChosenFromControlledExamples() closed state roi 433 252 35 27 pose 0 412.5 271.5
-QINFO  : TeachingTests::stateIsChosenFromControlledExamples() closed scores 0.999298 0.235304
-QINFO  : TeachingTests::stateIsChosenFromControlledExamples() open scores 0.999083 0.364156
+QINFO  : TeachingTests::stateIsChosenFromControlledExamples() closed scores 0.999338 0.233073
+QINFO  : TeachingTests::stateIsChosenFromControlledExamples() open scores 0.999091 0.365574
 PASS   : TeachingTests::stateIsChosenFromControlledExamples()
 PASS   : TeachingTests::stateExamplesFollowObjectRotation()
 PASS   : TeachingTests::smallManualFramingErrorsInStateExamplesAreTolerated()
@@ -222,15 +249,16 @@ PASS   : TeachingTests::stateIsUnknownWhenScoresAreTooSimilar()
 PASS   : TeachingTests::stateIsUnknownWhenSimilarityIsTooLow()
 PASS   : TeachingTests::stateIsUnknownWhenTheObjectIsNotLocated()
 PASS   : TeachingTests::stateRoiThatCannotBeAlignedIsNotCompared()
+PASS   : TeachingTests::stateConditionsPersistAndLegacyStateRemainsCompatible()
 PASS   : TeachingTests::stateRecognitionReportsConfigurationAndInputErrors()
 PASS   : TeachingTests::cleanupTestCase()
-Totals: 56 passed, 0 failed, 2 skipped, 0 blacklisted, 37439ms
+Totals: 58 passed, 0 failed, 2 skipped, 0 blacklisted, 37443ms
 ********* Finished testing of TeachingTests *********
 <end of output>
 Test time =  37.62 sec
 ----------------------------------------------------------
 Test Passed.
-"industrialvision_teaching_tests" end time: Nov 18 20:04 MST
+"industrialvision_teaching_tests" end time: Nov 21 16:30 MST
 "industrialvision_teaching_tests" time elapsed: 00:00:37
 ----------------------------------------------------------
 
@@ -238,7 +266,7 @@ Test Passed.
 4/5 Test: industrialvision_teaching_ui_tests
 Command: "/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_ui_tests"
 Directory: /home/demo/Desktop/OpenVisionInspector/build
-"industrialvision_teaching_ui_tests" start time: Nov 18 20:04 MST
+"industrialvision_teaching_ui_tests" start time: Nov 21 16:30 MST
 Output:
 ----------------------------------------------------------
 virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
@@ -263,6 +291,9 @@ virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) con
 ********* Start testing of TeachingUiTests *********
 Config: Using QtTest library 6.8.2, Qt 6.8.2 (arm64-little_endian-lp64 shared (dynamic) release build; by GCC 14.2.0), debian 13
 PASS   : TeachingUiTests::initTestCase()
+QWARN  : TeachingUiTests::teachingWorkflowSplitterFillsPageAtSupportedWidths() This plugin does not support propagateSizeHints()
+QWARN  : TeachingUiTests::teachingWorkflowSplitterFillsPageAtSupportedWidths() This plugin does not support propagateSizeHints()
+PASS   : TeachingUiTests::teachingWorkflowSplitterFillsPageAtSupportedWidths()
 PASS   : TeachingUiTests::canvasMapsMouseDragToOriginalPixels()
 QWARN  : TeachingUiTests::teachingWorkflowSurvivesRestart() This plugin does not support propagateSizeHints()
 QWARN  : TeachingUiTests::teachingWorkflowSurvivesRestart() This plugin does not support propagateSizeHints()
@@ -293,13 +324,13 @@ QWARN  : TeachingUiTests::examplesCanBeInspected() This plugin does not support 
 QWARN  : TeachingUiTests::examplesCanBeInspected() This plugin does not support propagateSizeHints()
 PASS   : TeachingUiTests::examplesCanBeInspected()
 PASS   : TeachingUiTests::cleanupTestCase()
-Totals: 9 passed, 0 failed, 0 skipped, 0 blacklisted, 5124ms
+Totals: 10 passed, 0 failed, 0 skipped, 0 blacklisted, 5107ms
 ********* Finished testing of TeachingUiTests *********
 <end of output>
-Test time =   5.33 sec
+Test time =   5.29 sec
 ----------------------------------------------------------
 Test Passed.
-"industrialvision_teaching_ui_tests" end time: Nov 18 20:04 MST
+"industrialvision_teaching_ui_tests" end time: Nov 21 16:30 MST
 "industrialvision_teaching_ui_tests" time elapsed: 00:00:05
 ----------------------------------------------------------
 
@@ -307,7 +338,7 @@ Test Passed.
 5/5 Test: industrialvision_camera_tests
 Command: "/home/demo/Desktop/OpenVisionInspector/build/industrialvision_camera_tests"
 Directory: /home/demo/Desktop/OpenVisionInspector/build
-"industrialvision_camera_tests" start time: Nov 18 20:04 MST
+"industrialvision_camera_tests" start time: Nov 21 16:30 MST
 Output:
 ----------------------------------------------------------
 virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) const QPlatformTheme::SystemPalette
@@ -316,60 +347,56 @@ virtual const QPalette* Qt6CTPlatformTheme::palette(QPlatformTheme::Palette) con
 Config: Using QtTest library 6.8.2, Qt 6.8.2 (arm64-little_endian-lp64 shared (dynamic) release build; by GCC 14.2.0), debian 13
 PASS   : CameraManagerTests::initTestCase()
 PASS   : CameraManagerTests::disabledBackendReturnsAnError()
-[ WARN:0@0.116] global cap.cpp:204 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
+[ WARN:0@0.118] global cap.cpp:204 open VIDEOIO(V4L2): backend is generally available but can't be used to capture by name
 PASS   : CameraManagerTests::selectsV4l2DevicesWithoutLibcamera()
-[6:15:06.482412616] [32370]  INFO Camera camera_manager.cpp:340 libcamera v0.7.2+rpt20261009
-[6:15:06.491870057] [32374]  INFO RPI pisp.cpp:725 libpisp version v1.7.0 07-08-2026 (09:22:13)
-[6:15:06.557090239] [32374]  INFO IPAProxy ipa_proxy.cpp:184 Using tuning file /usr/share/libcamera/ipa/rpi/pisp/imx477.json
-[6:15:06.564073355] [32374]  INFO Camera camera_manager.cpp:223 Adding camera '/base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a' for pipeline handler rpi/pisp
-[6:15:06.564097115] [32374]  INFO RPI pisp.cpp:1186 Registered camera /base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a to CFE device /dev/media3 and ISP device /dev/media0 using PiSP variant BCM2712_D0
+[3:01:42.205080768] [8043]  INFO Camera camera_manager.cpp:340 libcamera v0.8.0+rpt20261104
+[3:01:42.213439330] [8047]  INFO RPI pisp.cpp:725 libpisp version v1.8.0 04-11-2026 (13:34:35)
+[3:01:42.279124007] [8047]  INFO IPAProxy ipa_proxy.cpp:184 Using tuning file /usr/share/libcamera/ipa/rpi/pisp/imx477.json
+[3:01:42.286864567] [8047]  INFO Camera camera_manager.cpp:223 Adding camera '/base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a' for pipeline handler rpi/pisp
+[3:01:42.286894845] [8047]  INFO RPI pisp.cpp:1186 Registered camera /base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a to CFE device /dev/media1 and ISP device /dev/media0 using PiSP variant BCM2712_D0
 PASS   : CameraManagerTests::missingLibcameraSelectionFailsWithoutCrashing()
 PASS   : CameraManagerTests::rgb888FrameConvertsToBgrWithCorrectChannelOrder()
-[6:15:06.564826586] [32370]  INFO Camera camera_manager.cpp:340 libcamera v0.7.2+rpt20261009
-[6:15:06.574185636] [32377]  INFO RPI pisp.cpp:725 libpisp version v1.7.0 07-08-2026 (09:22:13)
-[6:15:06.575874989] [32377]  INFO IPAProxy ipa_proxy.cpp:184 Using tuning file /usr/share/libcamera/ipa/rpi/pisp/imx477.json
-[6:15:06.583193275] [32377]  INFO Camera camera_manager.cpp:223 Adding camera '/base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a' for pipeline handler rpi/pisp
-[6:15:06.583217942] [32377]  INFO RPI pisp.cpp:1186 Registered camera /base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a to CFE device /dev/media3 and ISP device /dev/media0 using PiSP variant BCM2712_D0
-[6:15:06.584368492] [32370]  INFO Camera camera_manager.cpp:340 libcamera v0.7.2+rpt20261009
-[6:15:06.594117103] [32380]  INFO RPI pisp.cpp:725 libpisp version v1.7.0 07-08-2026 (09:22:13)
-[6:15:06.595629212] [32380]  INFO IPAProxy ipa_proxy.cpp:184 Using tuning file /usr/share/libcamera/ipa/rpi/pisp/imx477.json
-[6:15:06.603530672] [32380]  INFO Camera camera_manager.cpp:223 Adding camera '/base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a' for pipeline handler rpi/pisp
-[6:15:06.603569099] [32380]  INFO RPI pisp.cpp:1186 Registered camera /base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a to CFE device /dev/media3 and ISP device /dev/media0 using PiSP variant BCM2712_D0
-[6:15:06.603815750] [32380]  WARN V4L2 v4l2_pixelformat.cpp:346 Unsupported V4L2 pixel format Nc30
-[6:15:06.603835009] [32380]  WARN V4L2 v4l2_pixelformat.cpp:346 Unsupported V4L2 pixel format Nc12
-[6:15:06.603942807] [32370]  INFO Camera camera.cpp:1216 configuring streams: (0) 640x480-RGB888/sRGB
-[6:15:06.604058993] [32380]  INFO RPI pisp.cpp:1502 Sensor: /base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a - Selected sensor format: 1332x990-SBGGR12_1X12/RAW - Selected CFE format: 1332x990-PC1B/RAW
+[3:01:42.287650033] [8043]  INFO Camera camera_manager.cpp:340 libcamera v0.8.0+rpt20261104
+[3:01:42.295929557] [8050]  INFO RPI pisp.cpp:725 libpisp version v1.8.0 04-11-2026 (13:34:35)
+[3:01:42.297393043] [8050]  INFO IPAProxy ipa_proxy.cpp:184 Using tuning file /usr/share/libcamera/ipa/rpi/pisp/imx477.json
+[3:01:42.305042196] [8050]  INFO Camera camera_manager.cpp:223 Adding camera '/base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a' for pipeline handler rpi/pisp
+[3:01:42.305071400] [8050]  INFO RPI pisp.cpp:1186 Registered camera /base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a to CFE device /dev/media1 and ISP device /dev/media0 using PiSP variant BCM2712_D0
+[3:01:42.306177921] [8043]  INFO Camera camera_manager.cpp:340 libcamera v0.8.0+rpt20261104
+[3:01:42.314465983] [8053]  INFO RPI pisp.cpp:725 libpisp version v1.8.0 04-11-2026 (13:34:35)
+[3:01:42.316293081] [8053]  INFO IPAProxy ipa_proxy.cpp:184 Using tuning file /usr/share/libcamera/ipa/rpi/pisp/imx477.json
+[3:01:42.323861456] [8053]  INFO Camera camera_manager.cpp:223 Adding camera '/base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a' for pipeline handler rpi/pisp
+[3:01:42.323888771] [8053]  INFO RPI pisp.cpp:1186 Registered camera /base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a to CFE device /dev/media1 and ISP device /dev/media0 using PiSP variant BCM2712_D0
+[3:01:42.324159327] [8043]  INFO Camera camera.cpp:1216 configuring streams: (0) 640x480-RGB888/sRGB
+[3:01:42.324237364] [8053]  INFO RPI pisp.cpp:1502 Sensor: /base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a - Selected sensor format: 1332x990-SBGGR12_1X12/RAW - Selected CFE format: 1332x990-PC1B/RAW
 PASS   : CameraManagerTests::enumeratingWhileTheCameraStreamsDoesNotAbort()
-[6:15:07.361973791] [32370]  INFO Camera camera_manager.cpp:340 libcamera v0.7.2+rpt20261009
-[6:15:07.380677706] [32400]  INFO RPI pisp.cpp:725 libpisp version v1.7.0 07-08-2026 (09:22:13)
-[6:15:07.382307854] [32400]  INFO IPAProxy ipa_proxy.cpp:184 Using tuning file /usr/share/libcamera/ipa/rpi/pisp/imx477.json
-[6:15:07.398418388] [32400]  INFO Camera camera_manager.cpp:223 Adding camera '/base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a' for pipeline handler rpi/pisp
-[6:15:07.398458889] [32400]  INFO RPI pisp.cpp:1186 Registered camera /base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a to CFE device /dev/media3 and ISP device /dev/media0 using PiSP variant BCM2712_D0
+[3:01:43.057290644] [8043]  INFO Camera camera_manager.cpp:340 libcamera v0.8.0+rpt20261104
+[3:01:43.068573159] [8061]  INFO RPI pisp.cpp:725 libpisp version v1.8.0 04-11-2026 (13:34:35)
+[3:01:43.070435739] [8061]  INFO IPAProxy ipa_proxy.cpp:184 Using tuning file /usr/share/libcamera/ipa/rpi/pisp/imx477.json
+[3:01:43.079371599] [8061]  INFO Camera camera_manager.cpp:223 Adding camera '/base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a' for pipeline handler rpi/pisp
+[3:01:43.079399599] [8061]  INFO RPI pisp.cpp:1186 Registered camera /base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a to CFE device /dev/media1 and ISP device /dev/media0 using PiSP variant BCM2712_D0
 PASS   : CameraManagerTests::enumeratesDetectedCamera()
-[6:15:07.404374456] [32370]  INFO Camera camera_manager.cpp:340 libcamera v0.7.2+rpt20261009
-[6:15:07.421480020] [32403]  INFO RPI pisp.cpp:725 libpisp version v1.7.0 07-08-2026 (09:22:13)
-[6:15:07.424788150] [32403]  INFO IPAProxy ipa_proxy.cpp:184 Using tuning file /usr/share/libcamera/ipa/rpi/pisp/imx477.json
-[6:15:07.432586571] [32403]  INFO Camera camera_manager.cpp:223 Adding camera '/base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a' for pipeline handler rpi/pisp
-[6:15:07.432617035] [32403]  INFO RPI pisp.cpp:1186 Registered camera /base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a to CFE device /dev/media3 and ISP device /dev/media0 using PiSP variant BCM2712_D0
-[6:15:07.432797759] [32403]  WARN V4L2 v4l2_pixelformat.cpp:346 Unsupported V4L2 pixel format Nc30
-[6:15:07.432812000] [32403]  WARN V4L2 v4l2_pixelformat.cpp:346 Unsupported V4L2 pixel format Nc12
-[6:15:07.432903834] [32370]  INFO Camera camera.cpp:1216 configuring streams: (0) 640x480-RGB888/sRGB
-[6:15:07.432987631] [32403]  INFO RPI pisp.cpp:1502 Sensor: /base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a - Selected sensor format: 1332x990-SBGGR12_1X12/RAW - Selected CFE format: 1332x990-PC1B/RAW
+[3:01:43.080689454] [8043]  INFO Camera camera_manager.cpp:340 libcamera v0.8.0+rpt20261104
+[3:01:43.091902432] [8064]  INFO RPI pisp.cpp:725 libpisp version v1.8.0 04-11-2026 (13:34:35)
+[3:01:43.093938346] [8064]  INFO IPAProxy ipa_proxy.cpp:184 Using tuning file /usr/share/libcamera/ipa/rpi/pisp/imx477.json
+[3:01:43.103399226] [8064]  INFO Camera camera_manager.cpp:223 Adding camera '/base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a' for pipeline handler rpi/pisp
+[3:01:43.103437837] [8064]  INFO RPI pisp.cpp:1186 Registered camera /base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a to CFE device /dev/media1 and ISP device /dev/media0 using PiSP variant BCM2712_D0
+[3:01:43.103759097] [8043]  INFO Camera camera.cpp:1216 configuring streams: (0) 640x480-RGB888/sRGB
+[3:01:43.103853524] [8064]  INFO RPI pisp.cpp:1502 Sensor: /base/axi/pcie@1000120000/rp1/i2c@80000/imx477@1a - Selected sensor format: 1332x990-SBGGR12_1X12/RAW - Selected CFE format: 1332x990-PC1B/RAW
 PASS   : CameraManagerTests::capturesRgbFrameWhenCameraIsAvailable()
 PASS   : CameraManagerTests::cleanupTestCase()
-Totals: 9 passed, 0 failed, 0 skipped, 0 blacklisted, 1333ms
+Totals: 9 passed, 0 failed, 0 skipped, 0 blacklisted, 1266ms
 ********* Finished testing of CameraManagerTests *********
 <end of output>
-Test time =   1.98 sec
+Test time =   1.80 sec
 ----------------------------------------------------------
 Test Passed.
-"industrialvision_camera_tests" end time: Nov 18 20:04 MST
+"industrialvision_camera_tests" end time: Nov 21 16:30 MST
 "industrialvision_camera_tests" time elapsed: 00:00:01
 ----------------------------------------------------------
 
-End testing: Nov 18 20:04 MST
+End testing: Nov 21 16:30 MST
 
-camera =   1.98 sec*proc
+camera =   1.80 sec*proc
 
-hardware-optional =   1.98 sec*proc
+hardware-optional =   1.80 sec*proc
 

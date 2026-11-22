@@ -413,9 +413,64 @@ FixtureResult recognizeFixture(const ObjectDefinition& definition,
     }
     if (best_score < threshold) {
         result.detected_roi = cv::Rect();
+        if (!definition.fixture.state_conditions.empty() || !definition.fixture.required_state_id.isEmpty()) {
+            const StateResult absence_state =
+                evaluateStateInWindow(definition, scene, best_crop);
+            result.detected_state = absence_state.state_name;
+            if (absence_state.status == StateStatus::Error) {
+                return finish(FixtureDecision::Error, RecognitionStatus::NoMatch,
+                              "PROCESSING ERROR: taught-state evaluation could not run: " +
+                              absence_state.message);
+            }
+            if (absence_state.status != StateStatus::Recognized) {
+                return finish(FixtureDecision::Unknown, RecognitionStatus::NoMatch,
+                              "LOW SIMILARITY: object score " + formatScore(best_score) +
+                              " is below " + formatScore(threshold) +
+                              "; absence state is not established: " +
+                              absence_state.message);
+            }
+
+            if (!definition.fixture.state_conditions.empty()) {
+                for (const auto& condition : definition.fixture.state_conditions) {
+                    if (condition.state_id == absence_state.state_id) {
+                        if (condition.condition.compare("ACCEPT", Qt::CaseInsensitive) == 0) {
+                            return finish(FixtureDecision::Pass, RecognitionStatus::NoMatch,
+                                          "ABSENCE/STATE ACCEPT: reliably recognized '" +
+                                          absence_state.state_name.toStdString() + "'.");
+                        }
+                        if (condition.condition.compare("REJECT", Qt::CaseInsensitive) == 0) {
+                            return finish(FixtureDecision::Fail, RecognitionStatus::NoMatch,
+                                          "ABSENCE/STATE REJECT: reliably recognized '" +
+                                          absence_state.state_name.toStdString() + "'.");
+                        }
+                        return finish(FixtureDecision::Unknown, RecognitionStatus::NoMatch,
+                                      "ABSENCE/STATE IGNORED: '" +
+                                      absence_state.state_name.toStdString() +
+                                      "' is explicitly ignored.");
+                    }
+                }
+                return finish(FixtureDecision::Unknown, RecognitionStatus::NoMatch,
+                              "ABSENCE/STATE UNCERTAIN: recognized state has no configured condition.");
+            }
+
+            const ObjectState* required =
+                findState(definition, definition.fixture.required_state_id);
+            if (required && absence_state.state_name.compare(required->name, Qt::CaseSensitive) == 0) {
+                return finish(FixtureDecision::Pass, RecognitionStatus::NoMatch,
+                              "ABSENCE/STATE ACCEPT: legacy required state '" +
+                              required->name.toStdString() + "' recognized.");
+            }
+            if (required) {
+                return finish(FixtureDecision::Fail, RecognitionStatus::NoMatch,
+                              "WRONG ABSENCE/STATE: recognized '" +
+                              absence_state.state_name.toStdString() + "' but '" +
+                              required->name.toStdString() + "' is required.");
+            }
+        }
         return finish(FixtureDecision::Unknown, RecognitionStatus::NoMatch,
                       "LOW SIMILARITY: best score " + formatScore(best_score) + " is below the required " +
-                      formatScore(threshold) + " (search area " + crop_text + "). Not treated as a detected object.");
+                      formatScore(threshold) + " (search area " + crop_text +
+                      "). Not treated as a detected object.");
     }
 
     result.detected_roi = best_rect;
@@ -432,15 +487,41 @@ FixtureResult recognizeFixture(const ObjectDefinition& definition,
     }
     result.object_status = RecognitionStatus::Match;
 
-    if (definition.fixture.required_state_id.isEmpty()) {
+    if (definition.fixture.required_state_id.isEmpty() &&
+        definition.fixture.state_conditions.empty()) {
         return finish(FixtureDecision::Pass, RecognitionStatus::Match,
                       "Required object recognized (score " + formatScore(best_score) +
                       ") within the allowed position.");
     }
-    const ObjectState* required = findState(definition, definition.fixture.required_state_id);
-    if (!required) {
+    if (!definition.fixture.required_state_id.isEmpty()) {
+        const ObjectState* required = findState(definition, definition.fixture.required_state_id);
+        if (!required) {
+            return finish(FixtureDecision::Error, RecognitionStatus::Match,
+                          "INVALID REFERENCE: the required state no longer exists on the taught object.");
+        }
+    }
+    for (const auto& condition : definition.fixture.state_conditions) {
+        if (findState(definition, condition.state_id) == nullptr) {
+            return finish(FixtureDecision::Error, RecognitionStatus::Match,
+                          "INVALID REFERENCE: a configured state no longer exists on the taught object.");
+        }
+    }
+    if (!definition.fixture.state_conditions.empty()) {
+        bool any_decision = false;
+        for (const auto& condition : definition.fixture.state_conditions) {
+            if (condition.condition.compare("ACCEPT", Qt::CaseInsensitive) == 0 ||
+                condition.condition.compare("REJECT", Qt::CaseInsensitive) == 0) {
+                any_decision = true;
+                break;
+            }
+        }
+        if (!any_decision) {
+            return finish(FixtureDecision::Pass, RecognitionStatus::Match,
+                          "Required object recognized; all taught states are ignored (presence-only rule).");
+        }
+    } else if (definition.fixture.required_state_id.isEmpty()) {
         return finish(FixtureDecision::Error, RecognitionStatus::Match,
-                      "INVALID REFERENCE: the required state no longer exists on the taught object.");
+                      "INVALID STATE CONFIGURATION.");
     }
     // Same state path as Object Teaching: translate the local pose into camera coordinates first.
     ObjectRecognitionResult object = best_object;
@@ -464,14 +545,46 @@ FixtureResult recognizeFixture(const ObjectDefinition& definition,
         return finish(FixtureDecision::Unknown, RecognitionStatus::Match,
                       "STATE UNCERTAIN: " + state.message);
     }
-    if (state.state_name.compare(required->name, Qt::CaseSensitive) == 0) {
+    if (!definition.fixture.required_state_id.isEmpty()) {
+        const ObjectState* required = findState(definition, definition.fixture.required_state_id);
+        if (required && state.state_name.compare(required->name, Qt::CaseSensitive) == 0) {
+            return finish(FixtureDecision::Pass, RecognitionStatus::Match,
+                          "Required object in position and required state '" +
+                          required->name.toStdString() + "' recognized.");
+        }
+        return finish(FixtureDecision::Fail, RecognitionStatus::Match,
+                      "WRONG STATE: recognized '" + state.state_name.toStdString() + "' but '" +
+                      (required ? required->name : QString()).toStdString() + "' is required.");
+    }
+    if (!definition.fixture.state_conditions.empty()) {
+        for (const auto& condition : definition.fixture.state_conditions) {
+            if (condition.state_id == state.state_id) {
+                if (condition.condition.compare("ACCEPT", Qt::CaseInsensitive) == 0) {
+                    return finish(FixtureDecision::Pass, RecognitionStatus::Match,
+                                  "Required object in position and state '" +
+                                  state.state_name.toStdString() + "' is ACCEPT.");
+                }
+                if (condition.condition.compare("REJECT", Qt::CaseInsensitive) == 0) {
+                    return finish(FixtureDecision::Fail, RecognitionStatus::Match,
+                                  "STATE REJECT: recognized '" + state.state_name.toStdString() + "'.");
+                }
+                return finish(FixtureDecision::Unknown, RecognitionStatus::Match,
+                              "STATE IGNORED: recognized '" + state.state_name.toStdString() +
+                              "' has no explicit accept/reject result.");
+            }
+        }
+        return finish(FixtureDecision::Unknown, RecognitionStatus::Match,
+                      "STATE UNCERTAIN: recognized state has no configured condition.");
+    }
+    const ObjectState* required = findState(definition, definition.fixture.required_state_id);
+    if (required && state.state_name.compare(required->name, Qt::CaseSensitive) == 0) {
         return finish(FixtureDecision::Pass, RecognitionStatus::Match,
                       "Required object in position and required state '" + required->name.toStdString() +
                       "' recognized.");
     }
     return finish(FixtureDecision::Fail, RecognitionStatus::Match,
                   "WRONG STATE: recognized '" + state.state_name.toStdString() + "' but '" +
-                  required->name.toStdString() + "' is required.");
+                  (required ? required->name : QString()).toStdString() + "' is required.");
 }
 
 ObjectRecognitionResult recognizeObject(const std::vector<ReferenceExample>& references,

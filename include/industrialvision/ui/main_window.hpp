@@ -8,6 +8,7 @@
 #include <chrono>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 #include <opencv2/core.hpp>
 
@@ -19,6 +20,7 @@
 
 class QStackedWidget;
 class QTableWidget;
+class QListWidget;
 class QLabel;
 class QComboBox;
 class QSpinBox;
@@ -29,6 +31,9 @@ class QWidget;
 class QVBoxLayout;
 class QLineEdit;
 class QTimer;
+class QScrollArea;
+class QSplitter;
+class QResizeEvent;
 
 namespace industrialvision::ui {
 
@@ -47,6 +52,9 @@ public:
 
     int currentPageIndex() const;
 
+protected:
+    void resizeEvent(QResizeEvent* event) override;
+
 private:
     void applyIndustrialTheme();
     void navigateTo(int page_index);
@@ -56,7 +64,9 @@ private:
     void refreshUsers();
     void refreshHistory();
     void refreshProductionRecipes();
-    void saveEngineerRecipe(inspection::RecipeVersion recipe);
+    // capture_pipeline copies the Engineer tab's current vision settings into the saved version;
+    // metadata-only changes (part-number mappings, clones) must keep the recipe's own settings.
+    void saveEngineerRecipe(inspection::RecipeVersion recipe, bool capture_pipeline = true);
     vision::PipelineConfig currentPipelineConfig() const;
     vision::PipelineConfig pipelineConfigForRecipe(const inspection::RecipeVersion& recipe) const;
     void storePipelineConfig(inspection::RecipeVersion& recipe) const;
@@ -92,6 +102,9 @@ private:
     void savePresenceRuleFromVisualEditor();
     void testSelectedPresenceRule();
     void testCompleteRecipe();
+    void refreshRecipeRulesData();
+    void runProductionRetest();
+    void highlightProductionCard(int card_index);
     inspection::RecipeInspectionResult evaluatePresenceRules(
         const inspection::RecipeVersion& recipe, const cv::Mat& bgr) const;
     void addRule();
@@ -112,6 +125,19 @@ private:
     void importRecipe();
     void exportSelectedRecipe();
     void archiveSelectedRecipe();
+    void refreshScanLinkageMappings();
+    void addScanLinkageMapping();
+    void editScanLinkageMapping();
+    void removeScanLinkageMapping();
+    void refreshInspectionOverview();
+    void refreshInspectionDetails();
+    void cloneInspection();
+    int activeProductionRecipeIndex() const;
+    void saveScanLinkageRecipe(int recipe_index,
+                               const std::vector<std::pair<QString, int>>& patterns,
+                               const QString& serial_regex,
+                               const QString& serial_format = QString{});
+    void clearInspectionHistory();
 
     QStackedWidget* pages_ = nullptr;
     QWidget* sidebar_ = nullptr;
@@ -125,6 +151,7 @@ private:
     QTableWidget* object_profiles_table_ = nullptr;
     QTableWidget* named_regions_table_ = nullptr;
     QTableWidget* presence_rules_table_ = nullptr;
+    QTableWidget* presence_state_conditions_table_ = nullptr;
     industrialvision::ui::ImageSelectionCanvas* recipe_rules_canvas_ = nullptr;
     QLineEdit* presence_name_edit_ = nullptr;
     QComboBox* presence_object_combo_ = nullptr;
@@ -135,6 +162,7 @@ private:
     QSpinBox* presence_search_margin_y_spin_ = nullptr;
     QCheckBox* presence_enabled_check_ = nullptr;
     QComboBox* presence_state_combo_ = nullptr;
+    std::vector<inspection::StateCondition> pending_state_conditions_;
     QLabel* presence_dirty_label_ = nullptr;
     bool presence_loading_ = false;
     bool presence_creating_new_ = false;
@@ -146,6 +174,24 @@ private:
     void refreshProductionRuleSummary();
     QLabel* production_recipe_summary_ = nullptr;
     QTableWidget* production_rules_table_ = nullptr;
+    QScrollArea* production_results_scroll_ = nullptr;
+    QWidget* production_card_container_ = nullptr;
+    QWidget* production_info_panel_ = nullptr;
+    QSplitter* production_splitter_ = nullptr;
+    QCheckBox* production_details_toggle_ = nullptr;
+    QCheckBox* scan_linkage_enabled_check_ = nullptr;
+    QTableWidget* scan_linkage_table_ = nullptr;
+    QTableWidget* inspections_table_ = nullptr;
+    QListWidget* inspection_checks_list_ = nullptr;
+    QListWidget* inspection_objects_list_ = nullptr;
+    QLabel* inspection_linkage_status_ = nullptr;
+    QPushButton* retest_button_ = nullptr;
+    bool production_retest_request_ = false;
+    std::string latest_production_inspection_id_;
+    int production_scan_recipe_index_ = -1;
+    QString production_part_number_;
+    cv::Mat production_preview_bgr_;
+    std::vector<inspection::PresenceRuleResult> production_preview_results_;
     QLabel* production_diagnostics_ = nullptr;
     QLabel* presence_object_thumbnail_ = nullptr;
     QLabel* presence_test_result_ = nullptr;
@@ -155,6 +201,9 @@ private:
     QPushButton* presence_test_button_ = nullptr;
     QPushButton* presence_delete_button_ = nullptr;
     QLabel* recipe_notice_ = nullptr;
+    QPushButton* edit_rule_button_ = nullptr;
+    QPushButton* remove_rule_button_ = nullptr;
+    QPushButton* test_rule_button_ = nullptr;
     QLabel* vision_result_ = nullptr;
     VisionPreview* vision_preview_ = nullptr;
     TeachingPage* teaching_page_ = nullptr;

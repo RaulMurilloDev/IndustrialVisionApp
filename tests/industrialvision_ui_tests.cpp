@@ -12,16 +12,23 @@
 #include <QDial>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFormLayout>
+#include <QHeaderView>
 #include <QImage>
 #include <QInputDialog>
 #include <QPainter>
 #include <QSpinBox>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QSplitter>
 #include <QTableWidget>
 #include <QTabWidget>
 #include <QTest>
 #include <QTimer>
 #include <QTemporaryDir>
 #include <QDir>
+#include <QWheelEvent>
+#include <QSettings>
 
 #include <algorithm>
 #include <array>
@@ -43,6 +50,103 @@ class IndustrialVisionUiTests : public QObject {
     Q_OBJECT
 
 private slots:
+    void init() {
+        QSettings().setValue("production/scan_linkage_enabled", false);
+    }
+
+    void cleanup() {
+        QSettings().setValue("production/scan_linkage_enabled", false);
+    }
+
+    void recipeRulesWorkspaceSupportsZoomPanAndSideControls() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        industrialvision::ui::MainWindow window(nullptr, false,
+                                                QDir(directory.path()).filePath("workspace.sqlite3"));
+        window.resize(1400, 900);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        window.findChild<QPushButton*>("navEngineer")->click();
+        auto* tabs = window.findChild<QTabWidget*>("engineerTabs");
+        QVERIFY(tabs);
+        for (int i = 0; i < tabs->count(); ++i) {
+            if (tabs->tabText(i) == "Recipe Rules") tabs->setCurrentIndex(i);
+        }
+        QApplication::processEvents();
+        auto* workspace = window.findChild<QSplitter*>("recipeRulesWorkspaceSplitter");
+        auto* canvas = window.findChild<industrialvision::ui::ImageSelectionCanvas*>("recipeRulesCanvas");
+        auto* scroll = window.findChild<QScrollArea*>("recipeRulesControlsScroll");
+        auto* inspections = window.findChild<QTableWidget*>("presenceRulesTable");
+        auto* results = window.findChild<QTableWidget*>("completeRecipeResultsTable");
+        auto* advanced = window.findChild<QTableWidget*>("inspectionRulesTable");
+        auto* save = window.findChild<QPushButton*>("presenceSaveRuleButton");
+        auto* add = window.findChild<QPushButton*>("presenceAddInspectionButton");
+        auto* test = window.findChild<QPushButton*>("presenceTestRuleButton");
+        QVERIFY(workspace && canvas && scroll && inspections && results && advanced && save && add && test);
+        QVERIFY(scroll->isAncestorOf(inspections));
+        QVERIFY(scroll->isAncestorOf(results));
+        QVERIFY(scroll->isAncestorOf(advanced));
+        QVERIFY(canvas->height() > workspace->height() * 3 / 4);
+        QVERIFY(inspections->viewport()->height() >= 8 * inspections->verticalHeader()->defaultSectionSize());
+        QVERIFY(scroll->verticalScrollBar()->maximum() > 0);
+        auto* form = save->parentWidget()->findChild<QFormLayout*>();
+        QVERIFY(form);
+        int save_row, add_row, test_row;
+        QFormLayout::ItemRole role;
+        form->getWidgetPosition(save, &save_row, &role);
+        form->getWidgetPosition(add, &add_row, &role);
+        form->getWidgetPosition(test, &test_row, &role);
+        QVERIFY(save_row + 1 == add_row && add_row + 1 == test_row);
+
+        QImage image(800, 600, QImage::Format_RGB32);
+        image.fill(Qt::black);
+        canvas->setImage(image);
+        canvas->setTeachMode(true);
+        canvas->setSelectionRect(QRect(300, 250, 80, 60));
+        const QRect original_selection = canvas->selection();
+        window.findChild<QPushButton*>("recipeZoomInButton")->click();
+        QVERIFY(canvas->viewTransform().viewRect().width() < image.width());
+        const QRectF after_button = canvas->viewTransform().viewRect();
+        const QPointF center = canvas->rect().center();
+        QWheelEvent wheel(center, canvas->mapToGlobal(center.toPoint()), QPoint(), QPoint(0, 120),
+                          Qt::NoButton, Qt::ControlModifier, Qt::NoScrollPhase, false);
+        QApplication::sendEvent(canvas, &wheel);
+        QVERIFY(canvas->viewTransform().viewRect().width() < after_button.width());
+        QWheelEvent wheel_down(center, canvas->mapToGlobal(center.toPoint()), QPoint(), QPoint(0, -120),
+                               Qt::NoButton, Qt::ControlModifier, Qt::NoScrollPhase, false);
+        QApplication::sendEvent(canvas, &wheel_down);
+        QVERIFY(std::abs(canvas->viewTransform().viewRect().width() - after_button.width()) < 0.01);
+        QApplication::sendEvent(canvas, &wheel);
+        const QRectF before_pan = canvas->viewTransform().viewRect();
+        window.findChild<QPushButton*>("recipePanButton")->click();
+        const QPoint start = canvas->viewTransform().displayRect().center().toPoint();
+        QTest::mousePress(canvas, Qt::LeftButton, {}, start);
+        QTest::mouseMove(canvas, start + QPoint(40, 30));
+        QTest::mouseRelease(canvas, Qt::LeftButton, {}, start + QPoint(40, 30));
+        QVERIFY(canvas->viewTransform().viewRect().x() < before_pan.x());
+        QVERIFY(canvas->viewTransform().viewRect().y() < before_pan.y());
+        QCOMPARE(canvas->selection(), original_selection);
+        window.findChild<QPushButton*>("recipePanButton")->click();
+        const auto transform = canvas->viewTransform();
+        const QPointF first = transform.viewRect().topLeft() + QPointF(20, 20);
+        const QPointF last = first + QPointF(60, 50);
+        QTest::mousePress(canvas, Qt::LeftButton, {}, transform.toWidgetPoint(first).toPoint());
+        QTest::mouseMove(canvas, transform.toWidgetPoint(last).toPoint());
+        QTest::mouseRelease(canvas, Qt::LeftButton, {}, transform.toWidgetPoint(last).toPoint());
+        QVERIFY(std::abs(canvas->selection().x() - first.x()) <= 2);
+        QVERIFY(std::abs(canvas->selection().y() - first.y()) <= 2);
+        QVERIFY(std::abs(canvas->selection().width() - 60) <= 3);
+        const QRect zoomed_selection = canvas->selection();
+        window.findChild<QPushButton*>("recipeZoomOutButton")->click();
+        QVERIFY(canvas->viewTransform().viewRect().width() > before_pan.width());
+        window.findChild<QPushButton*>("recipeZoomFitButton")->click();
+        QCOMPARE(canvas->viewTransform().viewRect(), QRectF(0, 0, image.width(), image.height()));
+        QCOMPARE(canvas->selection(), zoomed_selection);
+        inspections->setRowCount(12);
+        QApplication::processEvents();
+        QVERIFY(inspections->verticalScrollBar()->maximum() > 0);
+    }
+
     void visualRecipeRulesEditorIsAvailableWithoutCamera() {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
@@ -358,9 +462,24 @@ private slots:
         auto* barcode_input = window.findChild<QLineEdit*>("barcodeInput");
         QVERIFY(run_button);
         QVERIFY(barcode_input);
+        auto* production_recipe = window.findChild<QComboBox*>("productionRecipeSelector");
+        QVERIFY(production_recipe);
+        QVERIFY(!production_recipe->isVisible());
+        QVERIFY(!production_recipe->isEnabled());
         auto* preview = window.findChild<QLabel*>("cameraPreview");
         QVERIFY(preview);
-        QVERIFY(preview->minimumHeight() >= 480);
+        QVERIFY(preview->minimumHeight() >= 360);
+        QVERIFY(window.findChild<QPushButton*>("productionRetestButton"));
+        QVERIFY(window.findChild<QScrollArea*>("productionResultsScroll"));
+        auto* details_toggle = window.findChild<QCheckBox*>("productionDetailsToggle");
+        auto* info_panel = window.findChild<QWidget*>("productionInfoPanel");
+        QVERIFY(details_toggle);
+        QVERIFY(info_panel);
+        QVERIFY(info_panel->isHidden());
+        QTest::mouseClick(details_toggle, Qt::LeftButton);
+        QVERIFY(!info_panel->isHidden());
+        QTest::mouseClick(details_toggle, Qt::LeftButton);
+        QVERIFY(info_panel->isHidden());
         QTest::mouseClick(run_button, Qt::LeftButton);
         QVERIFY(window.findChild<QLabel*>("productionResult")->text().startsWith("SCAN REQUIRED"));
     }
@@ -692,6 +811,175 @@ private slots:
         QCOMPARE(versions.size(), std::size_t(0));
     }
 
+    void deletingCheckedRecipesKeepsOtherRecipes() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString database_path = QDir(directory.path()).filePath("recipes.sqlite3");
+        const auto create = [](industrialvision::ui::MainWindow& window, const QString& id) {
+            QTimer::singleShot(0, [&window, id] {
+                auto* dialog = window.findChild<QDialog*>("createRecipeDialog");
+                QVERIFY(dialog);
+                dialog->findChild<QLineEdit*>("recipeProductId")->setText("product-" + id);
+                dialog->findChild<QLineEdit*>("recipeProductName")->setText("Product " + id);
+                dialog->findChild<QLineEdit*>("recipeId")->setText(id);
+                dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save)->click();
+            });
+            QTest::mouseClick(window.findChild<QPushButton*>("createRecipeButton"), Qt::LeftButton);
+        };
+        const auto confirmDelete = [](industrialvision::ui::MainWindow& window) {
+            QTimer::singleShot(0, [&window] {
+                auto* confirmation = window.findChild<QMessageBox*>("archiveRecipeConfirmation");
+                QVERIFY(confirmation);
+                confirmation->button(QMessageBox::Yes)->click();
+            });
+            QTest::mouseClick(window.findChild<QPushButton*>("archiveRecipeButton"), Qt::LeftButton);
+        };
+
+        industrialvision::ui::MainWindow window(nullptr, false, database_path);
+        QTest::mouseClick(window.findChild<QPushButton*>("productionNavigationButton"), Qt::LeftButton);
+        QTest::mouseClick(window.findChild<QPushButton*>("navRecipes"), Qt::LeftButton);
+        create(window, "recipe-a");
+        create(window, "recipe-b");
+        create(window, "recipe-c");
+        auto* table = window.findChild<QTableWidget*>("recipesTable");
+        QCOMPARE(table->rowCount(), 3);
+
+        table->item(1, 0)->setCheckState(Qt::Checked);
+        confirmDelete(window);
+        QCOMPARE(table->rowCount(), 2);
+        QCOMPARE(table->item(0, 0)->text(), QString("recipe-a"));
+        QCOMPARE(table->item(1, 0)->text(), QString("recipe-c"));
+
+        table->item(0, 0)->setCheckState(Qt::Checked);
+        table->item(1, 0)->setCheckState(Qt::Checked);
+        confirmDelete(window);
+        QCOMPARE(table->rowCount(), 0);
+    }
+
+    void secondPartNumberMappingKeepsExistingMappingAndDuplicateRecipeIdIsRejected() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString database_path = QDir(directory.path()).filePath("mappings.sqlite3");
+        industrialvision::ui::MainWindow window(nullptr, false, database_path);
+        window.show();
+
+        QTest::mouseClick(window.findChild<QPushButton*>("productionNavigationButton"), Qt::LeftButton);
+        QTest::mouseClick(window.findChild<QPushButton*>("navRecipes"), Qt::LeftButton);
+        const auto createRecipe = [&window] {
+            QTimer::singleShot(0, [&window] {
+                auto* dialog = window.findChild<QDialog*>("createRecipeDialog");
+                QVERIFY(dialog);
+                dialog->findChild<QLineEdit*>("recipeProductId")->setText("map-product");
+                dialog->findChild<QLineEdit*>("recipeProductName")->setText("Map Product");
+                dialog->findChild<QLineEdit*>("recipeId")->setText("map-recipe");
+                dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save)->click();
+            });
+            QTest::mouseClick(window.findChild<QPushButton*>("createRecipeButton"), Qt::LeftButton);
+        };
+        createRecipe();
+        auto* recipes_table = window.findChild<QTableWidget*>("recipesTable");
+        QCOMPARE(recipes_table->rowCount(), 1);
+
+        QTimer::singleShot(0, [&window] {
+            auto* dialog = window.findChild<QDialog*>("createRecipeDialog");
+            QVERIFY(dialog);
+            dialog->findChild<QLineEdit*>("recipeProductId")->setText("other-product");
+            dialog->findChild<QLineEdit*>("recipeProductName")->setText("Other Product");
+            dialog->findChild<QLineEdit*>("recipeId")->setText("map-recipe");
+            dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save)->click();
+            QTimer::singleShot(0, [] {
+                auto* warning = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+                QVERIFY(warning);
+                warning->button(QMessageBox::Ok)->click();
+            });
+        });
+        QTest::mouseClick(window.findChild<QPushButton*>("createRecipeButton"), Qt::LeftButton);
+        QCOMPARE(recipes_table->rowCount(), 1);
+
+        QTest::mouseClick(window.findChild<QPushButton*>("navAdministration"), Qt::LeftButton);
+        auto* linkage_table = window.findChild<QTableWidget*>("scanLinkageTable");
+        auto* add_button = window.findChild<QPushButton*>("addScanLinkageButton");
+        QVERIFY(linkage_table);
+        QVERIFY(add_button);
+        for (const QString part : {QStringLiteral("AAA1"), QStringLiteral("BBB2")}) {
+            QTimer::singleShot(0, [part] {
+                auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+                QVERIFY(dialog);
+                dialog->findChildren<QLineEdit*>().first()->setText(part);
+                dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
+            });
+            QTest::mouseClick(add_button, Qt::LeftButton);
+        }
+        QCOMPARE(linkage_table->rowCount(), 2);
+        QCOMPARE(linkage_table->item(0, 1)->text(), QString("AAA1"));
+        QCOMPARE(linkage_table->item(1, 1)->text(), QString("BBB2"));
+    }
+
+    void clonedInspectionGetsItsOwnPartNumberAndProductionSelectsIt() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString database_path = QDir(directory.path()).filePath("clone.sqlite3");
+        industrialvision::ui::MainWindow window(nullptr, false, database_path);
+        window.show();
+
+        QTest::mouseClick(window.findChild<QPushButton*>("productionNavigationButton"), Qt::LeftButton);
+        QTest::mouseClick(window.findChild<QPushButton*>("navRecipes"), Qt::LeftButton);
+        QTimer::singleShot(0, [&window] {
+            auto* dialog = window.findChild<QDialog*>("createRecipeDialog");
+            QVERIFY(dialog);
+            dialog->findChild<QLineEdit*>("recipeProductId")->setText("source-product");
+            dialog->findChild<QLineEdit*>("recipeProductName")->setText("Source Product");
+            dialog->findChild<QLineEdit*>("recipeId")->setText("source-recipe");
+            dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save)->click();
+        });
+        QTest::mouseClick(window.findChild<QPushButton*>("createRecipeButton"), Qt::LeftButton);
+
+        QTest::mouseClick(window.findChild<QPushButton*>("navAdministration"), Qt::LeftButton);
+        QTimer::singleShot(0, [] {
+            auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+            QVERIFY(dialog);
+            dialog->findChildren<QLineEdit*>().first()->setText("SRC1");
+            dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
+        });
+        QTest::mouseClick(window.findChild<QPushButton*>("addScanLinkageButton"), Qt::LeftButton);
+
+        auto* inspections = window.findChild<QTableWidget*>("inspectionsTable");
+        auto* linkage_table = window.findChild<QTableWidget*>("scanLinkageTable");
+        QVERIFY(inspections);
+        QCOMPARE(inspections->rowCount(), 1);
+        QCOMPARE(inspections->item(0, 0)->text(), QString("source-recipe"));
+        QVERIFY(inspections->item(0, 3)->text().contains("SRC1"));
+
+        QTimer::singleShot(0, [] {
+            auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+            QVERIFY(dialog);
+            QCOMPARE(dialog->findChild<QLineEdit*>("cloneRecipeId")->text(), QString("source-recipe-copy"));
+            dialog->findChild<QLineEdit*>("cloneProductId")->setText("clone-product");
+            dialog->findChild<QLineEdit*>("cloneProductName")->setText("Clone Product");
+            dialog->findChild<QLineEdit*>("clonePartPattern")->setText("CLN2");
+            dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
+        });
+        QTest::mouseClick(window.findChild<QPushButton*>("cloneInspectionButton"), Qt::LeftButton);
+
+        QCOMPARE(inspections->rowCount(), 2);
+        QCOMPARE(linkage_table->rowCount(), 2);
+        QCOMPARE(inspections->item(0, 3)->text(), QString("SRC1 (0)"));
+        QCOMPARE(inspections->item(1, 0)->text(), QString("source-recipe-copy"));
+        QCOMPARE(inspections->item(1, 3)->text(), QString("CLN2 (0)"));
+        QCOMPARE(inspections->item(1, 4)->text(), inspections->item(0, 4)->text());
+
+        window.findChild<QCheckBox*>("scanLinkageEnabled")->setChecked(true);
+        QTest::mouseClick(window.findChild<QPushButton*>("navProduction"), Qt::LeftButton);
+        auto* barcode_input = window.findChild<QLineEdit*>("barcodeInput");
+        auto* summary = window.findChild<QLabel*>("productionRecipeSummary");
+        QVERIFY(summary->text().contains("scan a part number"));
+        barcode_input->setText("CLN2");
+        QTest::keyClick(barcode_input, Qt::Key_Return);
+        QVERIFY(window.findChild<QLabel*>("productionResult")->text().contains("source-recipe-copy"));
+        QVERIFY(summary->text().contains("source-recipe-copy"));
+        QVERIFY(!summary->text().contains("source-recipe v"));
+    }
+
     void scannedEngineeringTestIsSavedAndShownInHistory() {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
@@ -883,6 +1171,16 @@ private slots:
         QTest::mouseClick(window.findChild<QPushButton*>("runVisionButton"), Qt::LeftButton);
         QCOMPARE(regions->currentRow(), 0);
 
+        auto* engineer_tabs = window.findChild<QTabWidget*>("engineerTabs");
+        QVERIFY(engineer_tabs);
+        const int vision_index = engineer_tabs->currentIndex();
+        for (int i = 0; i < engineer_tabs->count(); ++i) {
+            if (engineer_tabs->tabText(i) == "Recipe Rules") engineer_tabs->setCurrentIndex(i);
+        }
+        auto* controls_scroll = window.findChild<QScrollArea*>("recipeRulesControlsScroll");
+        QVERIFY(controls_scroll);
+        controls_scroll->ensureWidgetVisible(window.findChild<QPushButton*>("addRuleButton"));
+
         QTimer::singleShot(0, [&window] {
             auto* dialog = window.findChild<QDialog*>("editInspectionRuleDialog");
             QVERIFY(dialog);
@@ -940,6 +1238,7 @@ private slots:
         QCOMPARE(saved.rules.back().metric,
                  std::string("object|Part A|inside|Pocket|minimum_coverage_percent"));
 
+        engineer_tabs->setCurrentIndex(vision_index);
         profiles->selectRow(0);
         QTimer::singleShot(0, [&window] {
             auto* confirmation = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
@@ -1092,7 +1391,7 @@ private slots:
             dialog->findChild<QDoubleSpinBox*>("ruleTolerance")->setValue(0.5);
             dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save)->click();
         });
-        QTest::mouseClick(window.findChild<QPushButton*>("addRuleButton"), Qt::LeftButton);
+        window.findChild<QPushButton*>("addRuleButton")->click();
         QTRY_VERIFY(vision_result->text().contains("Recipe rules: PASS"));
         auto* rules_table = window.findChild<QTableWidget*>("inspectionRulesTable");
         QVERIFY(rules_table);
@@ -1142,7 +1441,7 @@ private slots:
             dialog->findChild<QLineEdit*>("ruleDefectMessage")->setText("Relay was not found");
             dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save)->click();
         });
-        QTest::mouseClick(add_button, Qt::LeftButton);
+        add_button->click();
         QCOMPARE(table->rowCount(), 1);
         QCOMPARE(table->item(0, 0)->text(), QString("All contours — detected count"));
 
@@ -1168,7 +1467,7 @@ private slots:
                  qPrintable(window.findChild<QLabel*>("visionResult")->text()));
 
         table->selectRow(0);
-        QTest::mouseClick(window.findChild<QPushButton*>("testSelectedRuleButton"), Qt::LeftButton);
+        window.findChild<QPushButton*>("testSelectedRuleButton")->click();
         QVERIFY(table->item(0, 7)->text().startsWith("PASS"));
         QVERIFY(table->item(0, 6)->text().contains("Relay was not found"));
         QTimer::singleShot(0, [&window] {
@@ -1178,17 +1477,26 @@ private slots:
             dialog->findChild<QComboBox*>("ruleMatchedOutcome")->setCurrentIndex(1);
             dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save)->click();
         });
-        QTest::mouseClick(edit_button, Qt::LeftButton);
+        edit_button->click();
         QCOMPARE(table->item(0, 2)->text(), QString("2"));
         QCOMPARE(table->item(0, 5)->text(), QString("REJECT if matched"));
         QCOMPARE(table->item(0, 6)->text(), QString("Relay was not found"));
 
         table->selectRow(0);
-        QTest::mouseClick(remove_button, Qt::LeftButton);
+        QTimer::singleShot(0, [] {
+            for (QWidget* widget : QApplication::topLevelWidgets()) {
+                if (auto* message = qobject_cast<QMessageBox*>(widget)) {
+                    message->button(QMessageBox::Yes)->click();
+                }
+            }
+        });
+        remove_button->click();
         QCOMPARE(table->rowCount(), 0);
         auto* versions = window.findChild<QComboBox*>("engineerRecipeSelector");
         QVERIFY(versions);
         QCOMPARE(versions->count(), 4);
+        QCOMPARE(versions->itemText(0).contains("v1.0.3"), true);
+        QCOMPARE(versions->itemText(3).contains("v1.0.0"), true);
         QVERIFY(!window.findChild<QComboBox*>("ruleLogicalOperator"));
 
         industrialvision::database::DatabaseManager database(database_path.toStdString());
@@ -1278,6 +1586,114 @@ private slots:
         QTest::mouseClick(window.findChild<QPushButton*>("runVisionButton"), Qt::LeftButton);
         QVERIFY2(window.findChild<QLabel*>("visionResult")->text().startsWith("OpenCV "),
                  qPrintable(window.findChild<QLabel*>("visionResult")->text()));
+    }
+
+    void dynamicSerialPatternBuilderAndProductionValidation() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString database_path = QDir(directory.path()).filePath("linkage.sqlite3");
+        industrialvision::ui::MainWindow window(nullptr, false, database_path);
+        window.show();
+
+        // 1. Create a recipe
+        QTest::mouseClick(window.findChild<QPushButton*>("productionNavigationButton"), Qt::LeftButton);
+        QTest::mouseClick(window.findChild<QPushButton*>("navRecipes"), Qt::LeftButton);
+        QTimer::singleShot(0, [&window] {
+            auto* dialog = window.findChild<QDialog*>("createRecipeDialog");
+            QVERIFY(dialog);
+            dialog->findChild<QLineEdit*>("recipeProductId")->setText("lx14-product");
+            dialog->findChild<QLineEdit*>("recipeProductName")->setText("LX14 Product");
+            dialog->findChild<QLineEdit*>("recipeId")->setText("recipe-lx14");
+            dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save)->click();
+        });
+        QTest::mouseClick(window.findChild<QPushButton*>("createRecipeButton"), Qt::LeftButton);
+
+        // 2. Go to Administration and add part-number mapping
+        QTest::mouseClick(window.findChild<QPushButton*>("navAdministration"), Qt::LeftButton);
+        auto* linkage_table = window.findChild<QTableWidget*>("scanLinkageTable");
+        auto* add_linkage_btn = window.findChild<QPushButton*>("addScanLinkageButton");
+        auto* linkage_check = window.findChild<QCheckBox*>("scanLinkageEnabled");
+        QVERIFY(linkage_table);
+        QVERIFY(add_linkage_btn);
+        QVERIFY(linkage_check);
+
+        QTimer::singleShot(0, [] {
+            auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+            QVERIFY(dialog);
+            auto edits = dialog->findChildren<QLineEdit*>();
+            QVERIFY(!edits.isEmpty());
+            edits[0]->setText("LX14");
+
+            auto* length_spin = dialog->findChild<QSpinBox*>("serialLengthSpin");
+            QVERIFY(length_spin);
+            length_spin->setValue(4);
+
+            auto* container = dialog->findChild<QWidget*>("serialPositionsContainer");
+            QVERIFY(container);
+            auto combos = container->findChildren<QComboBox*>();
+            QVERIFY(combos.size() >= 4);
+            combos[0]->setCurrentIndex(combos[0]->findData("L"));
+            combos[1]->setCurrentIndex(combos[1]->findData("L"));
+            combos[2]->setCurrentIndex(combos[2]->findData("N"));
+            combos[3]->setCurrentIndex(combos[3]->findData("N"));
+
+            auto* preview = dialog->findChild<QLabel*>("serialPreviewLabel");
+            QVERIFY(preview);
+            QVERIFY(preview->text().contains("^[A-Za-z][A-Za-z][0-9][0-9]$"));
+
+            dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
+        });
+        QTest::mouseClick(add_linkage_btn, Qt::LeftButton);
+
+        QCOMPARE(linkage_table->rowCount(), 1);
+        QCOMPARE(linkage_table->item(0, 1)->text(), QString("LX14"));
+        QVERIFY(linkage_table->item(0, 3)->text().contains("L,L,N,N"));
+
+        // Enable linkage
+        linkage_check->setChecked(true);
+
+        // 3. Test production two-scan workflow
+        QTest::mouseClick(window.findChild<QPushButton*>("navProduction"), Qt::LeftButton);
+        auto* barcode_input = window.findChild<QLineEdit*>("barcodeInput");
+        auto* result_label = window.findChild<QLabel*>("productionResult");
+        QVERIFY(barcode_input);
+        QVERIFY(result_label);
+
+        // Scan unknown part
+        barcode_input->setText("UNKNOWN_PART");
+        QTest::keyClick(barcode_input, Qt::Key_Return);
+        QVERIFY(result_label->text().contains("PART NUMBER NOT RECOGNIZED"));
+
+        // Scan valid part
+        barcode_input->setText("LX14");
+        QTest::keyClick(barcode_input, Qt::Key_Return);
+        QVERIFY(result_label->text().contains("PART ACCEPTED"));
+        QVERIFY(result_label->text().contains("Scan the serial number"));
+
+        // Scan serial with wrong length (5 digits instead of 4)
+        barcode_input->setText("LX145");
+        QTest::keyClick(barcode_input, Qt::Key_Return);
+        QVERIFY(result_label->text().contains("SERIAL REJECTED"));
+        QVERIFY(result_label->text().contains("L,L,N,N"));
+
+        // Scan serial with wrong format (starts with number instead of letter)
+        barcode_input->setText("1X14");
+        QTest::keyClick(barcode_input, Qt::Key_Return);
+        QVERIFY(result_label->text().contains("SERIAL REJECTED"));
+
+        // Scan serial with wrong format (ends with letter instead of number)
+        barcode_input->setText("LXAB");
+        QTest::keyClick(barcode_input, Qt::Key_Return);
+        QVERIFY(result_label->text().contains("SERIAL REJECTED"));
+
+        // Scan dynamic serial that matches L,L,N,N (different from LX14)
+        barcode_input->setText("AB82");
+        QTest::keyClick(barcode_input, Qt::Key_Return);
+        // Valid serial accepted - then attempts inspection
+        QVERIFY(!result_label->text().contains("SERIAL REJECTED"));
+
+        linkage_check->setChecked(false);
+        QSettings().setValue("production/scan_linkage_enabled", false);
     }
 };
 

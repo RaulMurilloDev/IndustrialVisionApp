@@ -116,6 +116,7 @@ industrialvision_ui_tests_autogen/timestamp: \
 	/usr/include/aarch64-linux-gnu/qt6/QtCore/QPointF \
 	/usr/include/aarch64-linux-gnu/qt6/QtCore/QRect \
 	/usr/include/aarch64-linux-gnu/qt6/QtCore/QRectF \
+	/usr/include/aarch64-linux-gnu/qt6/QtCore/QSettings \
 	/usr/include/aarch64-linux-gnu/qt6/QtCore/QSharedDataPointer \
 	/usr/include/aarch64-linux-gnu/qt6/QtCore/QSize \
 	/usr/include/aarch64-linux-gnu/qt6/QtCore/QSizeF \
@@ -234,6 +235,7 @@ industrialvision_ui_tests_autogen/timestamp: \
 	/usr/include/aarch64-linux-gnu/qt6/QtCore/qscopedpointer.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtCore/qscopeguard.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtCore/qset.h \
+	/usr/include/aarch64-linux-gnu/qt6/QtCore/qsettings.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtCore/qshareddata.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtCore/qshareddata_impl.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtCore/qsharedpointer.h \
@@ -294,6 +296,7 @@ industrialvision_ui_tests_autogen/timestamp: \
 	/usr/include/aarch64-linux-gnu/qt6/QtGui/QPainter \
 	/usr/include/aarch64-linux-gnu/qt6/QtGui/QPixmap \
 	/usr/include/aarch64-linux-gnu/qt6/QtGui/QTransform \
+	/usr/include/aarch64-linux-gnu/qt6/QtGui/QWheelEvent \
 	/usr/include/aarch64-linux-gnu/qt6/QtGui/qaction.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtGui/qbitmap.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtGui/qbrush.h \
@@ -396,14 +399,20 @@ industrialvision_ui_tests_autogen/timestamp: \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QDialogButtonBox \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QDoubleSpinBox \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QFileDialog \
+	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QFormLayout \
+	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QHeaderView \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QInputDialog \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QLabel \
+	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QLayout \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QLineEdit \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QMainWindow \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QMessageBox \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QPushButton \
+	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QScrollArea \
+	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QScrollBar \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QSizePolicy \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QSpinBox \
+	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QSplitter \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QTabWidget \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QTableWidget \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QWidget \
@@ -414,23 +423,32 @@ industrialvision_ui_tests_autogen/timestamp: \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qabstractslider.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qabstractspinbox.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qapplication.h \
+	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qboxlayout.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qcheckbox.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qcombobox.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qdial.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qdialog.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qdialogbuttonbox.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qfiledialog.h \
+	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qformlayout.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qframe.h \
+	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qgridlayout.h \
+	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qheaderview.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qinputdialog.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qlabel.h \
+	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qlayout.h \
+	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qlayoutitem.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qlineedit.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qmainwindow.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qmessagebox.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qpushbutton.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qrubberband.h \
+	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qscrollarea.h \
+	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qscrollbar.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qsizepolicy.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qslider.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qspinbox.h \
+	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qsplitter.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qstyle.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qstyleoption.h \
 	/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qtabbar.h \

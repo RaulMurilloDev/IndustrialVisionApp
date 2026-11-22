@@ -14,12 +14,17 @@
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QImageReader>
+#include <QIcon>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QPainter>
+#include <QPixmap>
+#include <QResizeEvent>
 #include <QScrollArea>
+#include <QSplitter>
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QTabWidget>
@@ -99,8 +104,21 @@ TeachingPage::TeachingPage(FrameProvider frame_provider, QWidget* parent)
     buildUi();
 }
 
+void TeachingPage::resizeEvent(QResizeEvent* event) {
+    QWidget::resizeEvent(event);
+    if (workflow_splitter_) {
+        workflow_splitter_->setOrientation(
+            event->size().width() < 760 ? Qt::Vertical : Qt::Horizontal);
+    }
+}
+
 void TeachingPage::buildUi() {
-    auto* root = new QHBoxLayout(this);
+    auto* page_layout = new QHBoxLayout(this);
+    page_layout->setContentsMargins(0, 0, 0, 0);
+    page_layout->setSpacing(0);
+    workflow_splitter_ = new QSplitter(Qt::Horizontal, this);
+    workflow_splitter_->setObjectName("teachWorkflowSplitter");
+    workflow_splitter_->setChildrenCollapsible(false);
 
     // Left: image and manual ROI selection.
     auto* left = new QVBoxLayout();
@@ -115,12 +133,46 @@ void TeachingPage::buildUi() {
     source_row->addWidget(image_label_, 1);
     left->addLayout(source_row);
 
+    auto* zoom_row = new QHBoxLayout();
+    zoom_in_button_ = makeButton(tr("Zoom +"), "teachZoomInButton", this);
+    zoom_out_button_ = makeButton(tr("Zoom -"), "teachZoomOutButton", this);
+    fit_button_ = makeButton(tr("Fit"), "teachZoomFitButton", this);
+    pan_button_ = makeButton(tr("Hand"), "teachPanButton", this);
+    pan_button_->setCheckable(true);
+    zoom_in_button_->setToolTip(tr("Zoom in (Ctrl + mouse wheel)"));
+    zoom_out_button_->setToolTip(tr("Zoom out (Ctrl + mouse wheel)"));
+    pan_button_->setToolTip(tr("Drag to move the image; turn off to draw or edit the ROI"));
+    const auto zoom_icon = [](bool plus) {
+        QPixmap pixmap(18, 18);
+        pixmap.fill(Qt::transparent);
+        QPainter painter(&pixmap);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(QPen(QColor("#dce6ef"), 1.5));
+        painter.drawEllipse(QRectF(2, 2, 10, 10));
+        painter.drawLine(QPointF(10.5, 10.5), QPointF(16, 16));
+        painter.drawLine(QPointF(4.5, 7), QPointF(9.5, 7));
+        if (plus) {
+            painter.drawLine(QPointF(7, 4.5), QPointF(7, 9.5));
+        }
+        return QIcon(pixmap);
+    };
+    zoom_in_button_->setIcon(zoom_icon(true));
+    zoom_out_button_->setIcon(zoom_icon(false));
+    zoom_row->addWidget(zoom_in_button_);
+    zoom_row->addWidget(zoom_out_button_);
+    zoom_row->addWidget(fit_button_);
+    zoom_row->addWidget(pan_button_);
+    zoom_row->addStretch(1);
+    left->addLayout(zoom_row);
+
     canvas_ = new ImageSelectionCanvas(this);
     canvas_->setObjectName("teachCanvas");
+    canvas_->setMinimumSize(360, 240);
+    canvas_->setNavigationEnabled(true);
     left->addWidget(canvas_, 1);
 
     auto* teach_row = new QHBoxLayout();
-    teach_button_ = makeButton(tr("Teach Object"), "teachModeButton", this);
+    teach_button_ = makeButton(tr("Draw Object ROI"), "teachModeButton", this);
     teach_button_->setCheckable(true);
     teach_button_->setToolTip(tr("Drag on the image to draw a rectangle; drag its edges or body to adjust it."));
     auto* cancel_button = makeButton(tr("Cancel Selection"), "teachCancelButton", this);
@@ -132,18 +184,26 @@ void TeachingPage::buildUi() {
     roi_label_->setObjectName("teachRoiLabel");
     roi_label_->setWordWrap(true);
     left->addWidget(roi_label_);
-    root->addLayout(left, 3);
+    auto* left_widget = new QWidget(this);
+    left_widget->setLayout(left);
+    workflow_splitter_->addWidget(left_widget);
 
     // Right: object selection, test results and editing tabs.
     auto* scroll = new QScrollArea(this);
     scroll->setObjectName("teachControlsScroll");
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);
-    scroll->setMinimumWidth(460);
+    scroll->setMinimumSize(0, 0);
+    scroll->setSizeAdjustPolicy(QAbstractScrollArea::AdjustIgnored);
+    scroll->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Expanding);
     auto* panel = new QWidget(scroll);
     auto* column = new QVBoxLayout(panel);
     scroll->setWidget(panel);
-    root->addWidget(scroll, 2);
+    workflow_splitter_->addWidget(scroll);
+    workflow_splitter_->setStretchFactor(0, 7);
+    workflow_splitter_->setStretchFactor(1, 3);
+    workflow_splitter_->setSizes({700, 300});
+    page_layout->addWidget(workflow_splitter_);
 
     auto* object_row = new QHBoxLayout();
     reference_selector_ = new QComboBox(panel);
@@ -205,6 +265,10 @@ void TeachingPage::buildUi() {
     connect(open_button, &QPushButton::clicked, this, &TeachingPage::openImageDialog);
     connect(teach_button_, &QPushButton::toggled, this, &TeachingPage::setTeachMode);
     connect(cancel_button, &QPushButton::clicked, this, &TeachingPage::cancelSelection);
+    connect(zoom_in_button_, &QPushButton::clicked, canvas_, &ImageSelectionCanvas::zoomIn);
+    connect(zoom_out_button_, &QPushButton::clicked, canvas_, &ImageSelectionCanvas::zoomOut);
+    connect(fit_button_, &QPushButton::clicked, canvas_, &ImageSelectionCanvas::fitImage);
+    connect(pan_button_, &QPushButton::toggled, canvas_, &ImageSelectionCanvas::setPanMode);
     connect(refresh_button, &QPushButton::clicked, this, [this] { refreshReferences(); });
     connect(delete_object_button, &QPushButton::clicked, this, [this] { removeObject(); });
     connect(test_button_, &QPushButton::clicked, this, [this] { testRecognition(); });

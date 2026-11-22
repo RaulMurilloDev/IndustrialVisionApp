@@ -4,10 +4,13 @@
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QLabel>
+#include <QLayout>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QSplitter>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
@@ -99,6 +102,35 @@ class TeachingUiTests : public QObject {
     Q_OBJECT
 
 private slots:
+    void teachingWorkflowSplitterFillsPageAtSupportedWidths() {
+        ui::TeachingPage page;
+        page.resize(1200, 700);
+        page.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&page));
+        page.layout()->activate();
+        QCoreApplication::processEvents();
+
+        auto* splitter = page.findChild<QSplitter*>("teachWorkflowSplitter");
+        auto* canvas = page.findChild<ui::ImageSelectionCanvas*>("teachCanvas");
+        auto* controls = page.findChild<QScrollArea*>("teachControlsScroll");
+        QVERIFY(splitter);
+        QVERIFY(canvas);
+        QVERIFY(controls);
+        QVERIFY(page.layout());
+        QCOMPARE(page.layout()->geometry(), page.rect());
+        QVERIFY(splitter->geometry().width() >= page.width() - 2);
+        QVERIFY(canvas->isVisible());
+        QVERIFY(controls->isVisible());
+        QVERIFY(canvas->width() >= 360);
+
+        page.resize(700, 600);
+        page.layout()->activate();
+        QCoreApplication::processEvents();
+        QCOMPARE(page.width(), 700);
+        QCOMPARE(splitter->orientation(), Qt::Vertical);
+        QVERIFY(splitter->geometry().width() >= page.width() - 2);
+    }
+
     void canvasMapsMouseDragToOriginalPixels() {
         ui::ImageSelectionCanvas canvas;
         const QImage image = ts::toQImage(ts::sceneWithObject(1, {120, 80}));

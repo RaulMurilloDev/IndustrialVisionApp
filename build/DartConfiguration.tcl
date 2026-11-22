@@ -14,7 +14,7 @@ CostDataFile:
 Site: raspberrypi
 
 # Build name is osname-revision-compiler, i.e. Linux-2.4.2-2smp-c++
-BuildName: Linux-c++
+BuildName: Linux-aarch64-linux-gnu-g++
 
 # Subprojects
 LabelsForSubprojects: 
@@ -63,7 +63,7 @@ UpdateOptions:
 UpdateType: git
 
 # Compiler info
-Compiler: /usr/bin/c++
+Compiler: /usr/bin/aarch64-linux-gnu-g++
 CompilerVersion: 14.2.0
 
 # Dynamic analysis (MemCheck)

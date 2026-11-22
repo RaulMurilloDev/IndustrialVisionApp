@@ -359,11 +359,14 @@
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QDialog
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QDoubleSpinBox
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QLabel
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QLayout
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QLineEdit
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QListWidget
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QMessageBox
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QPushButton
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QScrollArea
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QSizePolicy
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QSplitter
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/QWidget
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qabstractbutton.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qabstractitemdelegate.h
@@ -372,21 +375,27 @@
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qabstractslider.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qabstractspinbox.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qapplication.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qboxlayout.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qcheckbox.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qcombobox.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qdialog.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qdialogbuttonbox.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qframe.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qgridlayout.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qlabel.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qlayout.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qlayoutitem.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qlineedit.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qlistview.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qlistwidget.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qmessagebox.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qpushbutton.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qrubberband.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qscrollarea.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qsizepolicy.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qslider.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qspinbox.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qsplitter.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qstyle.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qstyleoption.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtWidgets/qtabbar.h

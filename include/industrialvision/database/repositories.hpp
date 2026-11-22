@@ -48,6 +48,9 @@ struct InspectionResultRecord {
     std::string notes;
     std::string barcode;
     std::string recipe_version;
+    std::string retest_of;
+    std::string part_number;
+    std::string serial_number;
 };
 
 class UserRepository {
@@ -454,6 +457,78 @@ public:
         return true;
     }
 
+    // Removes exactly one stored version. The parent recipe row is dropped only when its last
+    // version is removed; otherwise it is re-pointed at the newest remaining version.
+    bool deleteRecipeVersion(const std::string& recipe_id, const std::string& version) {
+        if (!database_.open() || !database_.execute("BEGIN IMMEDIATE")) {
+            return false;
+        }
+        const auto fail = [this](sqlite3_stmt* statement) {
+            if (statement != nullptr) {
+                database_.recordError(sqlite3_errmsg(database_.handle()));
+                sqlite3_finalize(statement);
+            }
+            sqlite3_exec(database_.handle(), "ROLLBACK", nullptr, nullptr, nullptr);
+            return false;
+        };
+
+        sqlite3_stmt* statement = nullptr;
+        if (!prepare("DELETE FROM recipe_versions WHERE recipe_id = ? AND version = ?", &statement) ||
+            !bindText(statement, 1, recipe_id) || !bindText(statement, 2, version) ||
+            sqlite3_step(statement) != SQLITE_DONE) {
+            return fail(statement);
+        }
+        const int removed = sqlite3_changes(database_.handle());
+        sqlite3_finalize(statement);
+        statement = nullptr;
+        if (removed == 0) {
+            database_.recordError("Recipe version does not exist");
+            sqlite3_exec(database_.handle(), "ROLLBACK", nullptr, nullptr, nullptr);
+            return false;
+        }
+
+        if (!prepare("SELECT product_id, version, definition_json FROM recipe_versions "
+                     "WHERE recipe_id = ? ORDER BY id DESC LIMIT 1", &statement) ||
+            !bindText(statement, 1, recipe_id)) {
+            return fail(statement);
+        }
+        const int latest = sqlite3_step(statement);
+        if (latest != SQLITE_ROW && latest != SQLITE_DONE) {
+            return fail(statement);
+        }
+        std::string product_id;
+        std::string latest_version;
+        std::string definition;
+        if (latest == SQLITE_ROW) {
+            product_id = columnText(statement, 0);
+            latest_version = columnText(statement, 1);
+            definition = columnText(statement, 2);
+        }
+        sqlite3_finalize(statement);
+        statement = nullptr;
+
+        if (latest == SQLITE_DONE) {
+            if (!prepare("DELETE FROM recipes WHERE recipe_id = ?", &statement) ||
+                !bindText(statement, 1, recipe_id) ||
+                sqlite3_step(statement) != SQLITE_DONE) {
+                return fail(statement);
+            }
+        } else if (!prepare("UPDATE recipes SET product_id = ?, version = ?, definition_json = ? "
+                            "WHERE recipe_id = ?", &statement) ||
+                   !bindText(statement, 1, product_id) || !bindText(statement, 2, latest_version) ||
+                   !bindText(statement, 3, definition) || !bindText(statement, 4, recipe_id) ||
+                   sqlite3_step(statement) != SQLITE_DONE) {
+            return fail(statement);
+        }
+        sqlite3_finalize(statement);
+
+        if (!database_.execute("COMMIT")) {
+            sqlite3_exec(database_.handle(), "ROLLBACK", nullptr, nullptr, nullptr);
+            return false;
+        }
+        return true;
+    }
+
 private:
     bool prepare(const char* sql, sqlite3_stmt** statement) const {
         if (sqlite3_prepare_v2(database_.handle(), sql, -1, statement, nullptr) == SQLITE_OK) {
@@ -506,14 +581,17 @@ public:
                       const std::string& status = "PASS",
                       const std::string& notes = "",
                       const std::string& barcode = "",
-                      const std::string& recipe_version = "") {
+                      const std::string& recipe_version = "",
+                      const std::string& retest_of = "",
+                      const std::string& part_number = "",
+                      const std::string& serial_number = "") {
         if (!database_.open()) {
             return false;
         }
         sqlite3_stmt* statement = nullptr;
         if (!prepare("INSERT INTO inspection_results "
-                     "(inspection_id, recipe_id, product_id, product_name, passed, score, status, notes, barcode, recipe_version) "
-                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", &statement)) {
+                     "(inspection_id, recipe_id, product_id, product_name, passed, score, status, notes, barcode, recipe_version, retest_of, part_number, serial_number) "
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", &statement)) {
             return false;
         }
         const bool bound =
@@ -526,8 +604,24 @@ public:
             bindText(statement, 7, status) &&
             bindText(statement, 8, notes) &&
             bindText(statement, 9, barcode) &&
-            bindText(statement, 10, recipe_version);
+            bindText(statement, 10, recipe_version) &&
+            bindText(statement, 11, retest_of) &&
+            bindText(statement, 12, part_number) &&
+            bindText(statement, 13, serial_number);
         const bool success = bound && step(statement);
+        sqlite3_finalize(statement);
+        return success;
+    }
+
+    bool clearAll() {
+        if (!database_.open()) {
+            return false;
+        }
+        sqlite3_stmt* statement = nullptr;
+        if (!prepare("DELETE FROM inspection_results", &statement)) {
+            return false;
+        }
+        const bool success = step(statement);
         sqlite3_finalize(statement);
         return success;
     }
@@ -539,7 +633,7 @@ public:
 
         sqlite3_stmt* statement = nullptr;
         if (!prepare("SELECT id, inspection_id, recipe_id, product_id, product_name, passed, score, "
-                     "status, created_at, notes, barcode, recipe_version FROM inspection_results WHERE inspection_id = ?",
+                     "status, created_at, notes, barcode, recipe_version, retest_of, part_number, serial_number FROM inspection_results WHERE inspection_id = ?",
                      &statement) ||
             !bindText(statement, 1, inspection_id)) {
             sqlite3_finalize(statement);
@@ -562,7 +656,7 @@ public:
         }
         sqlite3_stmt* statement = nullptr;
         if (!prepare("SELECT id, inspection_id, recipe_id, product_id, product_name, passed, score, "
-                     "status, created_at, notes, barcode, recipe_version FROM inspection_results ORDER BY id DESC LIMIT ?",
+                     "status, created_at, notes, barcode, recipe_version, retest_of, part_number, serial_number FROM inspection_results ORDER BY id DESC LIMIT ?",
                      &statement) ||
             sqlite3_bind_int(statement, 1, std::clamp(limit, 1, 10000)) != SQLITE_OK) {
             sqlite3_finalize(statement);
@@ -630,7 +724,10 @@ private:
             columnText(statement, 8),
             columnText(statement, 9),
             columnText(statement, 10),
-            columnText(statement, 11)
+            columnText(statement, 11),
+            columnText(statement, 12),
+            columnText(statement, 13),
+            columnText(statement, 14)
         };
     }
 

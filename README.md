@@ -85,6 +85,7 @@ The application window opens before camera discovery starts. It searches for lib
 6. Click **Calibrate Physical Scale**, enter the known distance and unit, then click both ends of that distance in the preview. Calibrate using a reference in the same plane and camera setup as the inspected object.
 7. Select a detected object and click **Mark Landmark**. Choose its saved object type, name the point, and click the point in the preview. Repeat for other landmarks. The app stores a small grayscale template and searches for it inside each matching object. In **Recipe Rules → Add Rule**, choose landmark found counts or the mean distance between two landmarks across matches; distance rules are available in pixels and, after calibration, the chosen unit.
 8. In **Recipe Rules**, add other readable conditions as needed. A full-containment count includes an object only when **100% of its bounding box** is inside the region; e.g. set the count target to `>= 2`. The minimum object-pixel coverage is the lowest percentage inside the region across detections; e.g. `>= 80` requires every detected object to have at least 80% of its pixels there. Use a count/presence rule with coverage when the object must exist. Choose the recipe's AND/OR logic and review each condition's test feedback.
+   The image fills the left workspace; resize the divider to adjust the right-hand controls. Use **Zoom +**, **Zoom -**, or Ctrl + mouse wheel to zoom, **Hand** and drag to pan, and **Fit** to restore the full image. Turn **Hand** off to draw or edit an ROI. The inspections list, recipe results, and advanced rules are in the scrollable right-hand panel.
    Named regions and landmark rules here apply to segmented object types, not Object Teaching state recognition. Taught-object presence rules currently use a separate fixed-position fixture window and do not provide a named-region/required-state/landmark chain.
 9. Return to **Production**, select the intended recipe version, and scan/enter a serial. Press Enter or click **Run Engineering Test**.
 10. Review the annotated image and `TEST PASS` / `TEST FAIL` outcome. When **Show ROI overlay** is enabled, the ROI displays the product label during live preview and the product label plus scanned serial on the saved inspection image. The PNG is saved under `AppDataLocation/inspection-images/`; its full path is shown in the result and recorded with the rule details in **Inspection History**.
@@ -184,6 +185,45 @@ This benchmark is not a real-CPA accuracy result and is not a desktop or Raspber
 State ROIs remain relative to the object. State comparisons use the detected pose when available, the configured alignment tolerance, and native example crop sizes. Robustness to rotation and scale requires validation on representative images.
 
 ## Run Tests
+
+## Production scan linkage
+
+Enable **part-number and serial-number scan linkage** in User Administration to require
+two scans in Production:
+
+1. The part-number scan selects the recipe using that recipe's configured patterns.
+2. The serial-number scan must match the recipe's configured regular expression.
+3. The inspection runs once both scans are valid. The combined traceability value is
+   stored with the evidence image and JSON record, and the part number and serial
+   number are stored separately in inspection history.
+
+Recipe JSON uses these string parameters for the linkage rules:
+
+- `scan.part.pattern.0`, `scan.part.pattern.1`, etc. — regular expressions, checked
+  in numeric order.
+- `scan.part.pattern.0.priority`, etc. — optional integer priorities for overlapping
+  patterns.
+- `scan.serial.format` — serial pattern format token list (e.g. `L,L,N,N` or `=L,=X,N,N`).
+- `scan.serial.regex` — the compiled or custom serial-number regular expression.
+
+In the **Add / Edit Part-number Mapping** dialog, engineers configure the serial
+pattern dynamically using character-position selectors:
+
+- **Length**: Set the total number of characters/digits (1 to 30).
+- **Position rules**: Select the required type for each position:
+  - `Letter (A-Z, a-z)` (`L`)
+  - `Number / Digit (0-9)` (`N`)
+  - `Letter or Number` (`A`)
+  - `Symbol` (`S`)
+  - `Space` (`_`)
+  - `Symbol or Space` (`W`)
+  - `Any character` (`?`)
+  - `Fixed character` (`=<char>`, e.g. `=L` or `=-`)
+- **Quick presets**: One-click fill for All Letters, All Numbers, All Alphanumeric, or All Any.
+- **Custom / Advanced regex**: Optional toggle for raw regular expressions.
+
+Use anchored expressions such as `^LH6T-14B322-(AB|AC)$` and
+`^[A-Z]{2}[0-9]{13}$` when the entire scan must conform to the rule.
 
 ```bash
 ctest --test-dir build --output-on-failure

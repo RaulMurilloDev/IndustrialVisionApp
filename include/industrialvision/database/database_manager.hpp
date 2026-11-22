@@ -146,7 +146,10 @@ public:
             "created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, "
             "notes TEXT DEFAULT '', "
             "barcode TEXT NOT NULL DEFAULT '', "
-            "recipe_version TEXT NOT NULL DEFAULT '');"
+            "recipe_version TEXT NOT NULL DEFAULT '', "
+            "retest_of TEXT NOT NULL DEFAULT '', "
+            "part_number TEXT NOT NULL DEFAULT '', "
+            "serial_number TEXT NOT NULL DEFAULT '');"
         };
 
         for (const auto& statement : statements) {
@@ -157,7 +160,10 @@ public:
         }
         if (!ensureColumn("recipes", "archived", "INTEGER NOT NULL DEFAULT 0") ||
             !ensureColumn("inspection_results", "barcode", "TEXT NOT NULL DEFAULT ''") ||
-            !ensureColumn("inspection_results", "recipe_version", "TEXT NOT NULL DEFAULT ''")) {
+        !ensureColumn("inspection_results", "recipe_version", "TEXT NOT NULL DEFAULT ''") ||
+        !ensureColumn("inspection_results", "retest_of", "TEXT NOT NULL DEFAULT ''") ||
+        !ensureColumn("inspection_results", "part_number", "TEXT NOT NULL DEFAULT ''") ||
+        !ensureColumn("inspection_results", "serial_number", "TEXT NOT NULL DEFAULT ''")) {
             sqlite3_exec(db_, "ROLLBACK", nullptr, nullptr, nullptr);
             return false;
         }

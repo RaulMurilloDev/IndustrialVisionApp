@@ -104,6 +104,7 @@ static constexpr auto qt_meta_stringdata_ZN13TeachingTestsE = QtMocHelpers::stri
     "referenceCacheReuseAndPose",
     "coarseReferenceSearchBenchmark",
     "objectRecognitionHandlesNoMatchAndErrors",
+    "fixedWindowStateFallbackUsesValidatedStateThresholds",
     "stateIsChosenFromControlledExamples",
     "stateExamplesFollowObjectRotation",
     "smallManualFramingErrorsInStateExamplesAreTolerated",
@@ -111,6 +112,7 @@ static constexpr auto qt_meta_stringdata_ZN13TeachingTestsE = QtMocHelpers::stri
     "stateIsUnknownWhenSimilarityIsTooLow",
     "stateIsUnknownWhenTheObjectIsNotLocated",
     "stateRoiThatCannotBeAlignedIsNotCompared",
+    "stateConditionsPersistAndLegacyStateRemainsCompatible",
     "stateRecognitionReportsConfigurationAndInputErrors"
 );
 #else  // !QT_MOC_HAS_STRINGDATA
@@ -123,7 +125,7 @@ Q_CONSTINIT static const uint qt_meta_data_ZN13TeachingTestsE[] = {
       12,       // revision
        0,       // classname
        0,    0, // classinfo
-      63,   14, // methods
+      65,   14, // methods
        0,    0, // properties
        0,    0, // enums/sets
        0,    0, // constructors
@@ -131,69 +133,71 @@ Q_CONSTINIT static const uint qt_meta_data_ZN13TeachingTestsE[] = {
        0,       // signalCount
 
  // slots: name, argc, parameters, tag, flags, initial metatype offsets
-       1,    0,  392,    2, 0x08,    1 /* Private */,
-       3,    0,  393,    2, 0x08,    2 /* Private */,
-       4,    0,  394,    2, 0x08,    3 /* Private */,
-       5,    0,  395,    2, 0x08,    4 /* Private */,
-       6,    0,  396,    2, 0x08,    5 /* Private */,
-       7,    0,  397,    2, 0x08,    6 /* Private */,
-       8,    3,  398,    2, 0x08,    7 /* Private */,
-       8,    2,  405,    2, 0x28,   11 /* Private | MethodCloned */,
-      14,    0,  410,    2, 0x08,   14 /* Private */,
-      15,    3,  411,    2, 0x08,   15 /* Private */,
-      15,    2,  418,    2, 0x28,   19 /* Private | MethodCloned */,
-      19,    3,  423,    2, 0x08,   22 /* Private */,
-      19,    2,  430,    2, 0x28,   26 /* Private | MethodCloned */,
-      26,    0,  435,    2, 0x08,   29 /* Private */,
-      27,    0,  436,    2, 0x08,   30 /* Private */,
-      28,    0,  437,    2, 0x08,   31 /* Private */,
-      29,    0,  438,    2, 0x08,   32 /* Private */,
-      30,    0,  439,    2, 0x08,   33 /* Private */,
-      31,    0,  440,    2, 0x08,   34 /* Private */,
-      32,    0,  441,    2, 0x08,   35 /* Private */,
-      33,    0,  442,    2, 0x08,   36 /* Private */,
-      34,    0,  443,    2, 0x08,   37 /* Private */,
-      35,    0,  444,    2, 0x08,   38 /* Private */,
-      36,    0,  445,    2, 0x08,   39 /* Private */,
-      37,    0,  446,    2, 0x08,   40 /* Private */,
-      38,    0,  447,    2, 0x08,   41 /* Private */,
-      39,    0,  448,    2, 0x08,   42 /* Private */,
-      40,    0,  449,    2, 0x08,   43 /* Private */,
-      41,    0,  450,    2, 0x08,   44 /* Private */,
-      42,    0,  451,    2, 0x08,   45 /* Private */,
-      43,    0,  452,    2, 0x08,   46 /* Private */,
-      44,    0,  453,    2, 0x08,   47 /* Private */,
-      45,    0,  454,    2, 0x08,   48 /* Private */,
-      46,    0,  455,    2, 0x08,   49 /* Private */,
-      47,    0,  456,    2, 0x08,   50 /* Private */,
-      48,    0,  457,    2, 0x08,   51 /* Private */,
-      49,    0,  458,    2, 0x08,   52 /* Private */,
-      50,    0,  459,    2, 0x08,   53 /* Private */,
-      51,    0,  460,    2, 0x08,   54 /* Private */,
-      52,    0,  461,    2, 0x08,   55 /* Private */,
-      53,    0,  462,    2, 0x08,   56 /* Private */,
-      54,    0,  463,    2, 0x08,   57 /* Private */,
-      55,    0,  464,    2, 0x08,   58 /* Private */,
-      56,    0,  465,    2, 0x08,   59 /* Private */,
-      57,    0,  466,    2, 0x08,   60 /* Private */,
-      58,    0,  467,    2, 0x08,   61 /* Private */,
-      59,    0,  468,    2, 0x08,   62 /* Private */,
-      60,    0,  469,    2, 0x08,   63 /* Private */,
-      61,    0,  470,    2, 0x08,   64 /* Private */,
-      62,    0,  471,    2, 0x08,   65 /* Private */,
-      63,    0,  472,    2, 0x08,   66 /* Private */,
-      64,    0,  473,    2, 0x08,   67 /* Private */,
-      65,    0,  474,    2, 0x08,   68 /* Private */,
-      66,    0,  475,    2, 0x08,   69 /* Private */,
-      67,    0,  476,    2, 0x08,   70 /* Private */,
-      68,    0,  477,    2, 0x08,   71 /* Private */,
-      69,    0,  478,    2, 0x08,   72 /* Private */,
-      70,    0,  479,    2, 0x08,   73 /* Private */,
-      71,    0,  480,    2, 0x08,   74 /* Private */,
-      72,    0,  481,    2, 0x08,   75 /* Private */,
-      73,    0,  482,    2, 0x08,   76 /* Private */,
-      74,    0,  483,    2, 0x08,   77 /* Private */,
-      75,    0,  484,    2, 0x08,   78 /* Private */,
+       1,    0,  404,    2, 0x08,    1 /* Private */,
+       3,    0,  405,    2, 0x08,    2 /* Private */,
+       4,    0,  406,    2, 0x08,    3 /* Private */,
+       5,    0,  407,    2, 0x08,    4 /* Private */,
+       6,    0,  408,    2, 0x08,    5 /* Private */,
+       7,    0,  409,    2, 0x08,    6 /* Private */,
+       8,    3,  410,    2, 0x08,    7 /* Private */,
+       8,    2,  417,    2, 0x28,   11 /* Private | MethodCloned */,
+      14,    0,  422,    2, 0x08,   14 /* Private */,
+      15,    3,  423,    2, 0x08,   15 /* Private */,
+      15,    2,  430,    2, 0x28,   19 /* Private | MethodCloned */,
+      19,    3,  435,    2, 0x08,   22 /* Private */,
+      19,    2,  442,    2, 0x28,   26 /* Private | MethodCloned */,
+      26,    0,  447,    2, 0x08,   29 /* Private */,
+      27,    0,  448,    2, 0x08,   30 /* Private */,
+      28,    0,  449,    2, 0x08,   31 /* Private */,
+      29,    0,  450,    2, 0x08,   32 /* Private */,
+      30,    0,  451,    2, 0x08,   33 /* Private */,
+      31,    0,  452,    2, 0x08,   34 /* Private */,
+      32,    0,  453,    2, 0x08,   35 /* Private */,
+      33,    0,  454,    2, 0x08,   36 /* Private */,
+      34,    0,  455,    2, 0x08,   37 /* Private */,
+      35,    0,  456,    2, 0x08,   38 /* Private */,
+      36,    0,  457,    2, 0x08,   39 /* Private */,
+      37,    0,  458,    2, 0x08,   40 /* Private */,
+      38,    0,  459,    2, 0x08,   41 /* Private */,
+      39,    0,  460,    2, 0x08,   42 /* Private */,
+      40,    0,  461,    2, 0x08,   43 /* Private */,
+      41,    0,  462,    2, 0x08,   44 /* Private */,
+      42,    0,  463,    2, 0x08,   45 /* Private */,
+      43,    0,  464,    2, 0x08,   46 /* Private */,
+      44,    0,  465,    2, 0x08,   47 /* Private */,
+      45,    0,  466,    2, 0x08,   48 /* Private */,
+      46,    0,  467,    2, 0x08,   49 /* Private */,
+      47,    0,  468,    2, 0x08,   50 /* Private */,
+      48,    0,  469,    2, 0x08,   51 /* Private */,
+      49,    0,  470,    2, 0x08,   52 /* Private */,
+      50,    0,  471,    2, 0x08,   53 /* Private */,
+      51,    0,  472,    2, 0x08,   54 /* Private */,
+      52,    0,  473,    2, 0x08,   55 /* Private */,
+      53,    0,  474,    2, 0x08,   56 /* Private */,
+      54,    0,  475,    2, 0x08,   57 /* Private */,
+      55,    0,  476,    2, 0x08,   58 /* Private */,
+      56,    0,  477,    2, 0x08,   59 /* Private */,
+      57,    0,  478,    2, 0x08,   60 /* Private */,
+      58,    0,  479,    2, 0x08,   61 /* Private */,
+      59,    0,  480,    2, 0x08,   62 /* Private */,
+      60,    0,  481,    2, 0x08,   63 /* Private */,
+      61,    0,  482,    2, 0x08,   64 /* Private */,
+      62,    0,  483,    2, 0x08,   65 /* Private */,
+      63,    0,  484,    2, 0x08,   66 /* Private */,
+      64,    0,  485,    2, 0x08,   67 /* Private */,
+      65,    0,  486,    2, 0x08,   68 /* Private */,
+      66,    0,  487,    2, 0x08,   69 /* Private */,
+      67,    0,  488,    2, 0x08,   70 /* Private */,
+      68,    0,  489,    2, 0x08,   71 /* Private */,
+      69,    0,  490,    2, 0x08,   72 /* Private */,
+      70,    0,  491,    2, 0x08,   73 /* Private */,
+      71,    0,  492,    2, 0x08,   74 /* Private */,
+      72,    0,  493,    2, 0x08,   75 /* Private */,
+      73,    0,  494,    2, 0x08,   76 /* Private */,
+      74,    0,  495,    2, 0x08,   77 /* Private */,
+      75,    0,  496,    2, 0x08,   78 /* Private */,
+      76,    0,  497,    2, 0x08,   79 /* Private */,
+      77,    0,  498,    2, 0x08,   80 /* Private */,
 
  // slots: parameters
     QMetaType::Void,
@@ -209,6 +213,8 @@ Q_CONSTINIT static const uint qt_meta_data_ZN13TeachingTestsE[] = {
     QMetaType::QString, 0x80000000 | 16, 0x80000000 | 9,   17,   10,
     0x80000000 | 20, QMetaType::QString, 0x80000000 | 22, 0x80000000 | 24,   21,   23,   25,
     0x80000000 | 20, QMetaType::QString, 0x80000000 | 22,   21,   23,
+    QMetaType::Void,
+    QMetaType::Void,
     QMetaType::Void,
     QMetaType::Void,
     QMetaType::Void,
@@ -397,6 +403,8 @@ Q_CONSTINIT const QMetaObject TeachingTests::staticMetaObject = { {
         QtPrivate::TypeAndForceComplete<void, std::false_type>,
         // method 'objectRecognitionHandlesNoMatchAndErrors'
         QtPrivate::TypeAndForceComplete<void, std::false_type>,
+        // method 'fixedWindowStateFallbackUsesValidatedStateThresholds'
+        QtPrivate::TypeAndForceComplete<void, std::false_type>,
         // method 'stateIsChosenFromControlledExamples'
         QtPrivate::TypeAndForceComplete<void, std::false_type>,
         // method 'stateExamplesFollowObjectRotation'
@@ -410,6 +418,8 @@ Q_CONSTINIT const QMetaObject TeachingTests::staticMetaObject = { {
         // method 'stateIsUnknownWhenTheObjectIsNotLocated'
         QtPrivate::TypeAndForceComplete<void, std::false_type>,
         // method 'stateRoiThatCannotBeAlignedIsNotCompared'
+        QtPrivate::TypeAndForceComplete<void, std::false_type>,
+        // method 'stateConditionsPersistAndLegacyStateRemainsCompatible'
         QtPrivate::TypeAndForceComplete<void, std::false_type>,
         // method 'stateRecognitionReportsConfigurationAndInputErrors'
         QtPrivate::TypeAndForceComplete<void, std::false_type>
@@ -484,14 +494,16 @@ void TeachingTests::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int _i
         case 52: _t->referenceCacheReuseAndPose(); break;
         case 53: _t->coarseReferenceSearchBenchmark(); break;
         case 54: _t->objectRecognitionHandlesNoMatchAndErrors(); break;
-        case 55: _t->stateIsChosenFromControlledExamples(); break;
-        case 56: _t->stateExamplesFollowObjectRotation(); break;
-        case 57: _t->smallManualFramingErrorsInStateExamplesAreTolerated(); break;
-        case 58: _t->stateIsUnknownWhenScoresAreTooSimilar(); break;
-        case 59: _t->stateIsUnknownWhenSimilarityIsTooLow(); break;
-        case 60: _t->stateIsUnknownWhenTheObjectIsNotLocated(); break;
-        case 61: _t->stateRoiThatCannotBeAlignedIsNotCompared(); break;
-        case 62: _t->stateRecognitionReportsConfigurationAndInputErrors(); break;
+        case 55: _t->fixedWindowStateFallbackUsesValidatedStateThresholds(); break;
+        case 56: _t->stateIsChosenFromControlledExamples(); break;
+        case 57: _t->stateExamplesFollowObjectRotation(); break;
+        case 58: _t->smallManualFramingErrorsInStateExamplesAreTolerated(); break;
+        case 59: _t->stateIsUnknownWhenScoresAreTooSimilar(); break;
+        case 60: _t->stateIsUnknownWhenSimilarityIsTooLow(); break;
+        case 61: _t->stateIsUnknownWhenTheObjectIsNotLocated(); break;
+        case 62: _t->stateRoiThatCannotBeAlignedIsNotCompared(); break;
+        case 63: _t->stateConditionsPersistAndLegacyStateRemainsCompatible(); break;
+        case 64: _t->stateRecognitionReportsConfigurationAndInputErrors(); break;
         default: ;
         }
     }
@@ -516,14 +528,14 @@ int TeachingTests::qt_metacall(QMetaObject::Call _c, int _id, void **_a)
     if (_id < 0)
         return _id;
     if (_c == QMetaObject::InvokeMetaMethod) {
-        if (_id < 63)
+        if (_id < 65)
             qt_static_metacall(this, _c, _id, _a);
-        _id -= 63;
+        _id -= 65;
     }
     if (_c == QMetaObject::RegisterMethodArgumentMetaType) {
-        if (_id < 63)
+        if (_id < 65)
             *reinterpret_cast<QMetaType *>(_a[0]) = QMetaType();
-        _id -= 63;
+        _id -= 65;
     }
     return _id;
 }

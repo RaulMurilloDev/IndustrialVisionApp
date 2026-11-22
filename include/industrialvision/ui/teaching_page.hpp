@@ -22,6 +22,8 @@ class QLineEdit;
 class QListWidget;
 class QPushButton;
 class QSpinBox;
+class QResizeEvent;
+class QSplitter;
 
 namespace industrialvision::ui {
 
@@ -76,6 +78,7 @@ signals:
     void recognitionFinished();
 
 private:
+    void resizeEvent(QResizeEvent* event) override;
     struct RecognitionOutcome;
     void finishRecognition();
     void buildUi();
@@ -122,6 +125,7 @@ private:
     QString image_description_;
 
     ImageSelectionCanvas* canvas_ = nullptr;
+    QSplitter* workflow_splitter_ = nullptr;
     QLabel* image_label_ = nullptr;
     QLabel* roi_label_ = nullptr;
     QLabel* object_summary_ = nullptr;
@@ -132,6 +136,10 @@ private:
     QLabel* state_result_ = nullptr;
     QLabel* state_roi_label_ = nullptr;
     QPushButton* freeze_button_ = nullptr;
+    QPushButton* zoom_in_button_ = nullptr;
+    QPushButton* zoom_out_button_ = nullptr;
+    QPushButton* fit_button_ = nullptr;
+    QPushButton* pan_button_ = nullptr;
     QPushButton* teach_button_ = nullptr;
     QPushButton* save_button_ = nullptr;
     QPushButton* test_button_ = nullptr;

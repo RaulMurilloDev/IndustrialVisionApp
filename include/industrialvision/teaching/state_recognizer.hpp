@@ -54,4 +54,11 @@ bool stateRecognitionConfigured(const ObjectDefinition& definition);
 StateResult evaluateState(const ObjectDefinition& definition, const ObjectRecognitionResult& object,
                           const cv::Mat& scene_bgr);
 
+// Fixture fallback: score taught states directly in a fixed inspection search window
+// when object localization is below threshold. This uses the same examples, matching
+// thresholds, separation criteria, and StateStatus outcomes as evaluateState().
+StateResult evaluateStateInWindow(const ObjectDefinition& definition,
+                                  const cv::Mat& scene_bgr,
+                                  const cv::Rect& search_window);
+
 }  // namespace industrialvision::teaching

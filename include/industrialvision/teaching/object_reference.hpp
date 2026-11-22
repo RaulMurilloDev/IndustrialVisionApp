@@ -36,6 +36,12 @@ struct FixtureConfig {
     int search_margin_y = -1;
     QString required_state_id;
     QString required_state_name;
+    struct StateCondition {
+        QString state_id;
+        QString state_name;
+        QString condition; // ACCEPT, REJECT, IGNORE
+    };
+    std::vector<StateCondition> state_conditions;
 };
 
 // One manually drawn example of the whole object. Images are stored on disk;

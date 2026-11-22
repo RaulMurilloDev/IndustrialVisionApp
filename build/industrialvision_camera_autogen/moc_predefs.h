@@ -71,7 +71,6 @@
 #define __LDBL_IS_IEC_60559__ 1
 #define __ARM_FP 14
 #define __FLT64X_IS_IEC_60559__ 1
-#define QT_NO_DEBUG 1
 #define __FLT64X_HAS_QUIET_NAN__ 1
 #define __WINT_TYPE__ unsigned int
 #define __UINT_LEAST8_MAX__ 0xff

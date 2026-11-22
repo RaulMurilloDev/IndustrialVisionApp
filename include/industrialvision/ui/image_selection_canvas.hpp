@@ -42,6 +42,11 @@ public:
     void setMarkers(std::vector<Marker> markers);
     void clearMarkers();
 
+    void setNavigationEnabled(bool enabled);
+    void setPanMode(bool enabled);
+    void zoomIn();
+    void zoomOut();
+    void fitImage();
     teaching::ImageViewTransform viewTransform() const;
 
 signals:
@@ -53,6 +58,7 @@ protected:
     void mouseMoveEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
+    void wheelEvent(QWheelEvent* event) override;
 
 private:
     enum DragEdge { EdgeLeft = 1, EdgeRight = 2, EdgeTop = 4, EdgeBottom = 8 };
@@ -61,6 +67,8 @@ private:
     int hitTestEdges(const QPointF& widget_point) const;
     void updateDrag(const QPointF& widget_point);
     void setSelection(const QRect& selection);
+    void setZoom(double zoom, const QPointF& anchor);
+    void updateCursor();
 
     QImage image_;
     bool teach_mode_ = false;
@@ -70,6 +78,13 @@ private:
     int drag_edges_ = 0;
     QPointF drag_anchor_;
     QRect drag_start_selection_;
+    bool navigation_enabled_ = false;
+    bool pan_mode_ = false;
+    bool panning_ = false;
+    QPointF pan_anchor_;
+    QRectF pan_start_view_;
+    double zoom_ = 1.0;
+    QPointF view_origin_;
 };
 
 }  // namespace industrialvision::ui

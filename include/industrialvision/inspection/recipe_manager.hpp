@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <charconv>
 #include <cmath>
 #include <optional>
@@ -20,6 +21,12 @@
 
 namespace industrialvision::inspection {
 
+struct StateCondition {
+    std::string state_id;
+    std::string state_name;
+    std::string condition = "IGNORE"; // ACCEPT, REJECT, or IGNORE
+};
+
 struct PresenceRule {
     std::string id;
     std::string display_name;
@@ -36,6 +43,7 @@ struct PresenceRule {
     int search_margin_y = 40;
     std::string required_state_id;
     std::string required_state_name;
+    std::vector<StateCondition> state_conditions;
     bool enabled = true;
 };
 
@@ -153,6 +161,14 @@ struct RecipeVersion {
             rule_json.insert("search_margin_y", rule.search_margin_y);
             rule_json.insert("required_state_id", QString::fromStdString(rule.required_state_id));
             rule_json.insert("required_state_name", QString::fromStdString(rule.required_state_name));
+            QJsonArray state_conditions_json;
+            for (const auto& condition : rule.state_conditions) {
+                state_conditions_json.append(QJsonObject{
+                    {"state_id", QString::fromStdString(condition.state_id)},
+                    {"state_name", QString::fromStdString(condition.state_name)},
+                    {"condition", QString::fromStdString(condition.condition)}});
+            }
+            rule_json.insert("state_conditions", state_conditions_json);
             rule_json.insert("enabled", rule.enabled);
             presence_rules_json.append(rule_json);
         }
@@ -593,6 +609,32 @@ struct RecipeVersion {
             rule.enabled = enabled.toBool();
             rule.required_state_id = json.value("required_state_id").toString().toStdString();
             rule.required_state_name = json.value("required_state_name").toString().toStdString();
+            const QJsonValue conditions_value = json.value("state_conditions");
+            if (!conditions_value.isUndefined() && !conditions_value.isArray()) {
+                throw std::invalid_argument("Presence rule state_conditions must be an array");
+            }
+            if (conditions_value.isArray()) {
+                for (const QJsonValue& condition_value : conditions_value.toArray()) {
+                    if (!condition_value.isObject()) {
+                        throw std::invalid_argument("Each state condition must be an object");
+                    }
+                    const QJsonObject condition_json = condition_value.toObject();
+                    const QString state_id = condition_json.value("state_id").toString().trimmed();
+                    const QString state_name = condition_json.value("state_name").toString().trimmed();
+                    const QString condition = condition_json.value("condition").toString().trimmed().toUpper();
+                    if (state_id.isEmpty() || state_name.isEmpty() ||
+                        (condition != "ACCEPT" && condition != "REJECT" && condition != "IGNORE")) {
+                        throw std::invalid_argument("Invalid state condition");
+                    }
+                    rule.state_conditions.push_back({
+                        state_id.toStdString(), state_name.toStdString(), condition.toStdString()});
+                }
+            } else if (!rule.required_state_id.empty()) {
+                // Legacy single-state recipes mean exactly this state is ACCEPTed and
+                // every other taught state remains outside this rule's explicit conditions.
+                rule.state_conditions.push_back({
+                    rule.required_state_id, rule.required_state_name, "ACCEPT"});
+            }
             if (rule.width <= 0 || rule.height <= 0 ||
                 rule.tolerance_x < 0 || rule.tolerance_y < 0 ||
                 rule.search_margin_x < 0 || rule.search_margin_y < 0) {
@@ -809,6 +851,26 @@ public:
         }
         recipes_[recipe.recipe_id].push_back(recipe);
         return recipe;
+    }
+
+    bool removeVersion(const std::string& recipe_id, const std::string& version) {
+        const auto it = recipes_.find(recipe_id);
+        if (it == recipes_.end()) {
+            return false;
+        }
+        auto& versions = it->second;
+        const auto removed = std::remove_if(versions.begin(), versions.end(),
+                                            [&version](const RecipeVersion& recipe) {
+                                                return recipe.version == version;
+                                            });
+        if (removed == versions.end()) {
+            return false;
+        }
+        versions.erase(removed, versions.end());
+        if (versions.empty()) {
+            recipes_.erase(it);
+        }
+        return true;
     }
 
 private:

@@ -10,6 +10,7 @@
 
 #include "industrialvision/teaching/object_recognizer.hpp"
 #include "industrialvision/teaching/reference_store.hpp"
+#include "industrialvision/teaching/state_recognizer.hpp"
 
 namespace industrialvision::inspection {
 
@@ -133,8 +134,31 @@ RecipeInspectionResult evaluateRecipe(const RecipeVersion& recipe, const cv::Mat
             definition.fixture.tolerance_y = rule.tolerance_y;
             definition.fixture.search_margin_x = out.search_margin_x;
             definition.fixture.search_margin_y = out.search_margin_y;
-            definition.fixture.required_state_id = QString::fromStdString(rule.required_state_id);
-            definition.fixture.required_state_name = QString::fromStdString(rule.required_state_name);
+            // Presence and position are evaluated first. State conditions are applied
+            // below so one fixture can classify several taught states independently.
+            definition.fixture.required_state_id.clear();
+            definition.fixture.required_state_name.clear();
+            if (!rule.state_conditions.empty()) {
+                for (const StateCondition& condition : rule.state_conditions) {
+                    definition.fixture.state_conditions.push_back({
+                        QString::fromStdString(condition.state_id),
+                        QString::fromStdString(condition.state_name),
+                        QString::fromStdString(condition.condition)});
+                }
+                if (!rule.required_state_id.empty()) {
+                    definition.fixture.required_state_id =
+                        QString::fromStdString(rule.required_state_id);
+                    definition.fixture.required_state_name =
+                        QString::fromStdString(rule.required_state_name);
+                }
+            } else if (!rule.required_state_id.empty()) {
+                // JSON-imported legacy rules normally already have a migration
+                // condition. This fallback preserves direct in-memory construction.
+                definition.fixture.required_state_id =
+                    QString::fromStdString(rule.required_state_id);
+                definition.fixture.required_state_name =
+                    QString::fromStdString(rule.required_state_name);
+            }
             definition.recognition.match_threshold = rule.threshold;
             applyFixtureResult(teaching::recognizeFixture(definition, bgr), out);
         }
