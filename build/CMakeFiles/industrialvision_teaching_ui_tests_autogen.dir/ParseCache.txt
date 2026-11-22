@@ -97,28 +97,35 @@
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QDir
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QEvent
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QFile
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QFlags
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QFutureWatcher
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QIODevice
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QJsonDocument
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QJsonObject
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QList
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QMargins
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QMetaEnum
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QMetaType
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QObject
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QPointF
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QRect
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QRectF
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QSharedDataPointer
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QSize
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QSizeF
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QString
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QStringList
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QTemporaryDir
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QTimer
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QUrl
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/QVariant
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/q20functional.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/q20iterator.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/q20memory.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/q20type_traits.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/q23functional.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/q23utility.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/q26numeric.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/qabstractitemmodel.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/qalgorithms.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/qanystringview.h
@@ -155,6 +162,7 @@
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/qcoreapplication.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/qcoreapplication_platform.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/qcoreevent.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/qcryptographichash.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/qdarwinhelpers.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/qdatastream.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtCore/qdatetime.h
@@ -334,11 +342,36 @@
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtGui/qvectornd.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtGui/qwindow.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtGui/qwindowdefs.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtNetwork/QHostAddress
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtNetwork/QNetworkAccessManager
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtNetwork/QNetworkCookie
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtNetwork/QNetworkReply
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtNetwork/QNetworkRequest
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtNetwork/QSslConfiguration
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtNetwork/QSslPreSharedKeyAuthenticator
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtNetwork/qabstractsocket.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtNetwork/qhostaddress.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtNetwork/qhttpheaders.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtNetwork/qnetworkaccessmanager.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtNetwork/qnetworkcookie.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtNetwork/qnetworkreply.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtNetwork/qnetworkrequest.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtNetwork/qssl.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtNetwork/qsslcertificate.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtNetwork/qsslconfiguration.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtNetwork/qsslerror.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtNetwork/qsslpresharedkeyauthenticator.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtNetwork/qsslsocket.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtNetwork/qtcpsocket.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtNetwork/qtnetwork-config.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtNetwork/qtnetworkexports.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtNetwork/qtnetworkglobal.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtTest/QTest
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtTest/qbenchmark.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtTest/qbenchmarkmetric.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtTest/qtest.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtTest/qtest_gui.h
+ mdp:/usr/include/aarch64-linux-gnu/qt6/QtTest/qtest_network.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtTest/qtest_widgets.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtTest/qtestassert.h
  mdp:/usr/include/aarch64-linux-gnu/qt6/QtTest/qtestcase.h

@@ -384,7 +384,8 @@
 		"/home/demo/Desktop/OpenVisionInspector/build/industrialvision_app_autogen/mocs_compilation.cpp",
 		"/home/demo/Desktop/OpenVisionInspector/build/industrialvision_camera_autogen/mocs_compilation.cpp",
 		"/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/mocs_compilation.cpp",
-		"/home/demo/Desktop/OpenVisionInspector/build/industrialvision_tests_autogen/mocs_compilation.cpp"
+		"/home/demo/Desktop/OpenVisionInspector/build/industrialvision_tests_autogen/mocs_compilation.cpp",
+		"/home/demo/Desktop/OpenVisionInspector/build/industrialvision_ui_support_autogen/mocs_compilation.cpp"
 	],
 	"MULTI_CONFIG" : false,
 	"PARALLEL" : 1,

@@ -315,6 +315,7 @@
 		"QT_CONCURRENT_LIB",
 		"QT_CORE_LIB",
 		"QT_GUI_LIB",
+		"QT_NETWORK_LIB",
 		"QT_TESTCASE_BUILDDIR=\"/home/demo/Desktop/OpenVisionInspector/build\"",
 		"QT_TESTCASE_SOURCEDIR=\"/home/demo/Desktop/OpenVisionInspector\"",
 		"QT_TESTLIB_LIB",
@@ -337,6 +338,7 @@
 		"/usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++",
 		"/usr/include/aarch64-linux-gnu/qt6/QtGui",
 		"/usr/include/aarch64-linux-gnu/qt6/QtConcurrent",
+		"/usr/include/aarch64-linux-gnu/qt6/QtNetwork",
 		"/usr/include/aarch64-linux-gnu/qt6/QtTest",
 		"/usr/include",
 		"/usr/include/c++/14",
@@ -374,6 +376,7 @@
 		"/home/demo/Desktop/OpenVisionInspector/build/industrialvision_camera_autogen/mocs_compilation.cpp",
 		"/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/mocs_compilation.cpp",
 		"/home/demo/Desktop/OpenVisionInspector/build/industrialvision_tests_autogen/mocs_compilation.cpp",
+		"/home/demo/Desktop/OpenVisionInspector/build/industrialvision_ui_support_autogen/mocs_compilation.cpp",
 		"/home/demo/Desktop/OpenVisionInspector/build/industrialvision_ui_tests_autogen/mocs_compilation.cpp"
 	],
 	"MULTI_CONFIG" : false,

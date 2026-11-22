@@ -17,6 +17,8 @@ if("${CONFIG}" STREQUAL "" OR "${CONFIG}" STREQUAL "Debug")
   "CMakeFiles/industrialvision_teaching_ui_tests_autogen.dir/ParseCache.txt"
   "CMakeFiles/industrialvision_tests_autogen.dir/AutogenUsed.txt"
   "CMakeFiles/industrialvision_tests_autogen.dir/ParseCache.txt"
+  "CMakeFiles/industrialvision_ui_support_autogen.dir/AutogenUsed.txt"
+  "CMakeFiles/industrialvision_ui_support_autogen.dir/ParseCache.txt"
   "CMakeFiles/industrialvision_ui_tests_autogen.dir/AutogenUsed.txt"
   "CMakeFiles/industrialvision_ui_tests_autogen.dir/ParseCache.txt"
   "industrialvision_app_autogen"
@@ -26,6 +28,7 @@ if("${CONFIG}" STREQUAL "" OR "${CONFIG}" STREQUAL "Debug")
   "industrialvision_teaching_tests_autogen"
   "industrialvision_teaching_ui_tests_autogen"
   "industrialvision_tests_autogen"
+  "industrialvision_ui_support_autogen"
   "industrialvision_ui_tests_autogen"
   )
 endif()

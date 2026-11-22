@@ -27,6 +27,7 @@
 /home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/ContinuousMemCheck.dir
 /home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/ContinuousSubmit.dir
 /home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/industrialvision_camera.dir
+/home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/industrialvision_ui_support.dir
 /home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/industrialvision_teaching.dir
 /home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/industrialvision_app.dir
 /home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/industrialvision_tests.dir
@@ -39,6 +40,8 @@
 /home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/rebuild_cache.dir
 /home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/industrialvision_camera_autogen_timestamp_deps.dir
 /home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/industrialvision_camera_autogen.dir
+/home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/industrialvision_ui_support_autogen_timestamp_deps.dir
+/home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/industrialvision_ui_support_autogen.dir
 /home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/industrialvision_teaching_autogen_timestamp_deps.dir
 /home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/industrialvision_teaching_autogen.dir
 /home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/industrialvision_app_autogen_timestamp_deps.dir

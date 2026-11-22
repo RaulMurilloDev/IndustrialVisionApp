@@ -66,7 +66,10 @@
 						48,
 						49,
 						50,
-						51
+						51,
+						52,
+						53,
+						54
 					]
 				}
 			],
@@ -132,7 +135,10 @@
 						48,
 						49,
 						50,
-						51
+						51,
+						52,
+						53,
+						54
 					]
 				}
 			],
@@ -337,7 +343,7 @@
 				{
 					"directoryIndex" : 0,
 					"id" : "industrialvision_app::@6890427a1f51a3e7e1df",
-					"jsonFile" : "target-industrialvision_app-Debug-2ce9f1903be1f2390125.json",
+					"jsonFile" : "target-industrialvision_app-Debug-00aceb5e0bf6fddfba71.json",
 					"name" : "industrialvision_app",
 					"projectIndex" : 0
 				},
@@ -379,7 +385,7 @@
 				{
 					"directoryIndex" : 0,
 					"id" : "industrialvision_camera_tests::@6890427a1f51a3e7e1df",
-					"jsonFile" : "target-industrialvision_camera_tests-Debug-0ca4e961f8322409b699.json",
+					"jsonFile" : "target-industrialvision_camera_tests-Debug-4643dc6028ed3c81c4ed.json",
 					"name" : "industrialvision_camera_tests",
 					"projectIndex" : 0
 				},
@@ -400,7 +406,7 @@
 				{
 					"directoryIndex" : 0,
 					"id" : "industrialvision_teaching::@6890427a1f51a3e7e1df",
-					"jsonFile" : "target-industrialvision_teaching-Debug-e960f618dacfafcfd449.json",
+					"jsonFile" : "target-industrialvision_teaching-Debug-9aaf335e3f4c80adf12d.json",
 					"name" : "industrialvision_teaching",
 					"projectIndex" : 0
 				},
@@ -414,14 +420,14 @@
 				{
 					"directoryIndex" : 0,
 					"id" : "industrialvision_teaching_autogen_timestamp_deps::@6890427a1f51a3e7e1df",
-					"jsonFile" : "target-industrialvision_teaching_autogen_timestamp_deps-Debug-f9f7023e0408c46247ba.json",
+					"jsonFile" : "target-industrialvision_teaching_autogen_timestamp_deps-Debug-a792163cf65e5f8519d6.json",
 					"name" : "industrialvision_teaching_autogen_timestamp_deps",
 					"projectIndex" : 0
 				},
 				{
 					"directoryIndex" : 0,
 					"id" : "industrialvision_teaching_tests::@6890427a1f51a3e7e1df",
-					"jsonFile" : "target-industrialvision_teaching_tests-Debug-491b2486665e3b2ac98b.json",
+					"jsonFile" : "target-industrialvision_teaching_tests-Debug-bf720228686bf73ba27f.json",
 					"name" : "industrialvision_teaching_tests",
 					"projectIndex" : 0
 				},
@@ -442,7 +448,7 @@
 				{
 					"directoryIndex" : 0,
 					"id" : "industrialvision_teaching_ui_tests::@6890427a1f51a3e7e1df",
-					"jsonFile" : "target-industrialvision_teaching_ui_tests-Debug-69ff0774ab7376b9eae1.json",
+					"jsonFile" : "target-industrialvision_teaching_ui_tests-Debug-dbf64c1d782f1dc54471.json",
 					"name" : "industrialvision_teaching_ui_tests",
 					"projectIndex" : 0
 				},
@@ -463,7 +469,7 @@
 				{
 					"directoryIndex" : 0,
 					"id" : "industrialvision_tests::@6890427a1f51a3e7e1df",
-					"jsonFile" : "target-industrialvision_tests-Debug-82428cf32958d43c3a40.json",
+					"jsonFile" : "target-industrialvision_tests-Debug-3a6b7bd2055b5913faf7.json",
 					"name" : "industrialvision_tests",
 					"projectIndex" : 0
 				},
@@ -483,8 +489,29 @@
 				},
 				{
 					"directoryIndex" : 0,
+					"id" : "industrialvision_ui_support::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_ui_support-Debug-4bb08f64912a6adf5324.json",
+					"name" : "industrialvision_ui_support",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_ui_support_autogen::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_ui_support_autogen-Debug-aa81550801f0ca789d95.json",
+					"name" : "industrialvision_ui_support_autogen",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_ui_support_autogen_timestamp_deps::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_ui_support_autogen_timestamp_deps-Debug-75110b8902314e3c0523.json",
+					"name" : "industrialvision_ui_support_autogen_timestamp_deps",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
 					"id" : "industrialvision_ui_tests::@6890427a1f51a3e7e1df",
-					"jsonFile" : "target-industrialvision_ui_tests-Debug-7e5f31fdb9901f92b546.json",
+					"jsonFile" : "target-industrialvision_ui_tests-Debug-72ed3e42682b1daf4a03.json",
 					"name" : "industrialvision_ui_tests",
 					"projectIndex" : 0
 				},

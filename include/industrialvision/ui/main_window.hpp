@@ -48,15 +48,32 @@ class MainWindow : public QMainWindow {
 public:
     explicit MainWindow(QWidget* parent = nullptr,
                         bool start_camera = true,
-                        QString database_path = {});
+                        QString database_path = {},
+                        bool require_login = false);
 
     int currentPageIndex() const;
+
+    // Vision Lab is hidden in the Engineer tabs for now; its logic and widgets stay available.
+    void setVisionLabVisible(bool visible);
+
+    // Runs the sign-in dialog when login is required; returns false if the user exits.
+    bool signIn();
+    void signOut();
+    QString currentUsername() const { return current_username_; }
+    QString currentRole() const { return current_role_; }
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
 
 private:
     void applyIndustrialTheme();
+    bool pageAllowed(int page_index) const;
+    void applyPermissions();
+    bool require_login_ = false;
+    QString current_username_;
+    QString current_role_ = QStringLiteral("Administrator");
+    QLabel* session_label_ = nullptr;
+    QPushButton* logout_button_ = nullptr;
     void navigateTo(int page_index);
     void initializeRecipeStorage(const QString& database_path);
     void refreshRecipes();

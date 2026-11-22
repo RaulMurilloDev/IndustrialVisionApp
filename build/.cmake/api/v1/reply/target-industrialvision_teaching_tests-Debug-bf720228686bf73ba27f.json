@@ -44,19 +44,19 @@
 			{
 				"command" : 0,
 				"file" : 0,
-				"line" : 89,
+				"line" : 101,
 				"parent" : 0
 			},
 			{
 				"command" : 1,
 				"file" : 0,
-				"line" : 90,
+				"line" : 102,
 				"parent" : 0
 			},
 			{
 				"command" : 1,
 				"file" : 0,
-				"line" : 61,
+				"line" : 73,
 				"parent" : 0
 			},
 			{
@@ -182,40 +182,52 @@
 				"parent" : 24
 			},
 			{
+				"command" : 1,
+				"file" : 0,
+				"line" : 28,
+				"parent" : 0
+			},
+			{
+				"command" : 1,
+				"file" : 0,
+				"line" : 54,
+				"parent" : 0
+			},
+			{
 				"command" : 4,
 				"file" : 0,
-				"line" : 74,
+				"line" : 86,
 				"parent" : 0
 			},
 			{
 				"file" : 3,
-				"parent" : 27
+				"parent" : 29
 			},
 			{
 				"command" : 4,
 				"file" : 3,
 				"line" : 200,
-				"parent" : 28
+				"parent" : 30
 			},
 			{
 				"file" : 12,
-				"parent" : 29
+				"parent" : 31
 			},
 			{
 				"command" : 3,
 				"file" : 12,
 				"line" : 65,
-				"parent" : 30
+				"parent" : 32
 			},
 			{
 				"file" : 11,
-				"parent" : 31
+				"parent" : 33
 			},
 			{
 				"command" : 2,
 				"file" : 11,
 				"line" : 71,
-				"parent" : 32
+				"parent" : 34
 			}
 		]
 	},
@@ -241,6 +253,10 @@
 				{
 					"backtrace" : 2,
 					"define" : "QT_GUI_LIB"
+				},
+				{
+					"backtrace" : 2,
+					"define" : "QT_NETWORK_LIB"
 				},
 				{
 					"backtrace" : 2,
@@ -307,6 +323,11 @@
 				{
 					"backtrace" : 2,
 					"isSystem" : true,
+					"path" : "/usr/include/aarch64-linux-gnu/qt6/QtNetwork"
+				},
+				{
+					"backtrace" : 2,
+					"isSystem" : true,
 					"path" : "/usr/include/aarch64-linux-gnu/qt6/QtTest"
 				}
 			],
@@ -330,6 +351,10 @@
 	],
 	"dependencies" : 
 	[
+		{
+			"backtrace" : 2,
+			"id" : "industrialvision_ui_support::@6890427a1f51a3e7e1df"
+		},
 		{
 			"backtrace" : 2,
 			"id" : "industrialvision_teaching::@6890427a1f51a3e7e1df"
@@ -367,6 +392,16 @@
 			},
 			{
 				"backtrace" : 3,
+				"fragment" : "/usr/lib/aarch64-linux-gnu/libQt6Concurrent.so.6.8.2",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 3,
+				"fragment" : "libindustrialvision_ui_support.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 3,
 				"fragment" : "/usr/lib/aarch64-linux-gnu/libQt6Widgets.so.6.8.2",
 				"role" : "libraries"
 			},
@@ -383,11 +418,6 @@
 			{
 				"backtrace" : 26,
 				"fragment" : "/usr/lib/aarch64-linux-gnu/libOpenGL.so",
-				"role" : "libraries"
-			},
-			{
-				"backtrace" : 3,
-				"fragment" : "/usr/lib/aarch64-linux-gnu/libQt6Concurrent.so.6.8.2",
 				"role" : "libraries"
 			},
 			{
@@ -411,7 +441,17 @@
 				"role" : "libraries"
 			},
 			{
-				"backtrace" : 33,
+				"backtrace" : 27,
+				"fragment" : "/usr/lib/aarch64-linux-gnu/libsqlite3.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 28,
+				"fragment" : "/usr/lib/aarch64-linux-gnu/libQt6Network.so.6.8.2",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 35,
 				"fragment" : "/usr/lib/aarch64-linux-gnu/libQt6Core.so.6.8.2",
 				"role" : "libraries"
 			}

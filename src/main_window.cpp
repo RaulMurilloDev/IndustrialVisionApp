@@ -70,7 +70,9 @@
 #include "industrialvision/inspection/inspection_rule.hpp"
 #include "industrialvision/inspection/recipe_evaluator.hpp"
 #include "industrialvision/teaching/reference_store.hpp"
+#include "industrialvision/ui/i18n.hpp"
 #include "industrialvision/ui/image_selection_canvas.hpp"
+#include "industrialvision/ui/login_dialog.hpp"
 #include "industrialvision/ui/teaching_page.hpp"
 #include "industrialvision/vision/vision_pipeline.hpp"
 
@@ -242,20 +244,6 @@ QWidget* makeMessagePage(const QString& title, const QString& message, QWidget* 
     return page;
 }
 
-QString hashPassword(const QString& password) {
-    constexpr int iterations = 210000;
-    QByteArray salt;
-    for (int i = 0; i < 4; ++i) {
-        const quint32 value = QRandomGenerator::system()->generate();
-        salt.append(reinterpret_cast<const char*>(&value), sizeof(value));
-    }
-    const QByteArray derived = QPasswordDigestor::deriveKeyPbkdf2(
-        QCryptographicHash::Sha256, password.toUtf8(), salt, iterations, 32);
-    return QStringLiteral("pbkdf2_sha256$%1$%2$%3")
-        .arg(iterations)
-        .arg(QString::fromLatin1(salt.toHex()))
-        .arg(QString::fromLatin1(derived.toHex()));
-}
 
 QImage bgrToImage(const cv::Mat& bgr) {
     cv::Mat rgb;
@@ -830,8 +818,11 @@ void MainWindow::resizeEvent(QResizeEvent* event) {
     }
 }
 
-MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path)
-    : QMainWindow(parent) {
+MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path, bool require_login)
+    : QMainWindow(parent), require_login_(require_login) {
+    if (require_login_) {
+        current_role_.clear();
+    }
     setObjectName("industrialVisionMainWindow");
     setWindowTitle("IndustrialVision | Inspection Station");
     setMinimumSize(800, 600);
@@ -874,6 +865,16 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     }
 
     sidebar_layout->addStretch();
+    session_label_ = new QLabel(sidebar);
+    session_label_->setObjectName("sessionLabel");
+    session_label_->setWordWrap(true);
+    session_label_->setVisible(require_login_);
+    sidebar_layout->addWidget(session_label_);
+    logout_button_ = new QPushButton("Sign Out", sidebar);
+    logout_button_->setObjectName("logoutButton");
+    logout_button_->setVisible(require_login_);
+    sidebar_layout->addWidget(logout_button_);
+    connect(logout_button_, &QPushButton::clicked, this, [this] { signOut(); });
     auto* build_label = new QLabel("LOCAL • OFFLINE CAPABLE", sidebar);
     build_label->setObjectName("sidebarFootnote");
     sidebar_layout->addWidget(build_label);
@@ -1551,6 +1552,8 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
             this, &MainWindow::startLandmarkCapture);
     connect(save_settings_button, &QPushButton::clicked, this, &MainWindow::saveVisionSettings);
     engineer_tabs->addTab(vision_tab, "Vision Lab");
+    // Vision Lab is hidden for now; its widgets and logic stay alive and are reachable by index 0.
+    engineer_tabs->setTabVisible(0, false);
 
     teaching_page_ = new TeachingPage([this] { return latest_camera_image_; }, engineer_tabs);
     engineer_tabs->addTab(teaching_page_, "Object Teaching");
@@ -2040,6 +2043,7 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     refresh_diagnostic_cameras_button->setObjectName("diagnosticsRefreshCamerasButton");
     auto* open_vision_lab_button = new QPushButton("Open Vision Lab", diagnostics_page);
     open_vision_lab_button->setObjectName("diagnosticsOpenVisionButton");
+    open_vision_lab_button->setVisible(false);
     diagnostics_actions->addWidget(refresh_diagnostics_button);
     diagnostics_actions->addWidget(refresh_diagnostic_cameras_button);
     diagnostics_actions->addWidget(open_vision_lab_button);
@@ -2063,13 +2067,22 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     auto* administration_page = new QWidget(pages_);
     auto* administration_layout = new QVBoxLayout(administration_page);
     administration_layout->setContentsMargins(0, 0, 0, 0);
-    administration_layout->addWidget(makeSectionTitle("User Administration", administration_page));
+    administration_layout->addWidget(makeSectionTitle("Administration", administration_page));
     auto* admin_warning = new QLabel(
-        "Local account directory only. PBKDF2 password hashes are stored; sign-in enforcement and role-gated access are not implemented yet.",
+        "Local accounts only. Passwords and security answers are stored as plain text on this computer. "
+        "Roles: Operator (Production, History), Engineer (adds Recipes, Engineer Lab, Diagnostics), "
+        "Administrator (everything, including this page).",
         administration_page);
     admin_warning->setObjectName("subtleMessage");
     admin_warning->setWordWrap(true);
     administration_layout->addWidget(admin_warning);
+    auto* language_toggle = new QCheckBox("Language / Idioma:  Español (Spanish interface)", administration_page);
+    language_toggle->setObjectName("languageToggle");
+    language_toggle->setChecked(i18n::language() == i18n::Language::Spanish);
+    administration_layout->addWidget(language_toggle);
+    connect(language_toggle, &QCheckBox::toggled, this, [](bool spanish) {
+        i18n::setLanguage(spanish ? i18n::Language::Spanish : i18n::Language::English);
+    });
     scan_linkage_enabled_check_ = new QCheckBox(
         "Enable part-number and serial-number scan linkage in Production", administration_page);
     scan_linkage_enabled_check_->setObjectName("scanLinkageEnabled");
@@ -2289,14 +2302,99 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     }
     refreshProductionRecipes();
     refreshUsers();
+    applyPermissions();
 }
 
 int MainWindow::currentPageIndex() const {
     return pages_ ? pages_->currentIndex() : -1;
 }
 
+void MainWindow::setVisionLabVisible(bool visible) {
+    if (auto* tabs = findChild<QTabWidget*>("engineerTabs")) {
+        tabs->setTabVisible(0, visible);
+    }
+}
+
+bool MainWindow::pageAllowed(int page_index) const {
+    if (!require_login_) {
+        return true;
+    }
+    // Pages: 0 Production, 1 Recipes, 2 Engineer, 3 History, 4 Diagnostics, 5 Administration.
+    if (page_index == 0) {
+        return true;
+    }
+    if (current_role_ == "Administrator") {
+        return true;
+    }
+    if (current_role_ == "Engineer") {
+        return page_index != 5;
+    }
+    if (current_role_ == "Operator") {
+        return page_index == 0 || page_index == 3;
+    }
+    return false;
+}
+
+void MainWindow::applyPermissions() {
+    const QStringList ids = {
+        "navProduction", "navRecipes", "navEngineer", "navHistory", "navDiagnostics", "navAdministration"
+    };
+    for (int index = 0; index < ids.size(); ++index) {
+        if (auto* button = findChild<QPushButton*>(ids[index])) {
+            const bool allowed = pageAllowed(index);
+            button->setEnabled(allowed);
+            button->setToolTip(allowed ? QString{} : QStringLiteral("Locked: your role does not have access."));
+        }
+    }
+    if (session_label_) {
+        session_label_->setText(current_username_.isEmpty()
+                                    ? QString{}
+                                    : QString("Signed in: %1 (%2)").arg(current_username_, current_role_));
+    }
+}
+
+bool MainWindow::signIn() {
+    if (!require_login_) {
+        return true;
+    }
+    if (!user_repository_) {
+        QMessageBox::critical(this, "Sign-in unavailable", "The local account database could not be opened.");
+        return false;
+    }
+    LoginDialog dialog(*user_repository_);
+    if (dialog.exec() != QDialog::Accepted) {
+        return false;
+    }
+    current_username_ = dialog.user().username;
+    current_role_ = dialog.user().role;
+    applyPermissions();
+    navigateTo(0);
+    refreshUsers();
+    return true;
+}
+
+void MainWindow::signOut() {
+    if (!require_login_) {
+        return;
+    }
+    hide();
+    current_username_.clear();
+    current_role_.clear();
+    applyPermissions();
+    if (!signIn()) {
+        qApp->quit();
+        return;
+    }
+    showMaximized();
+}
+
 void MainWindow::navigateTo(int page_index) {
     if (!pages_ || page_index < 0 || page_index >= pages_->count()) {
+        return;
+    }
+    if (!pageAllowed(page_index)) {
+        QMessageBox::information(this, "Access restricted",
+                                 "Your account does not have access to this section.");
         return;
     }
     pages_->setCurrentIndex(page_index);
@@ -2324,6 +2422,10 @@ void MainWindow::navigateTo(int page_index) {
         refreshHistory();
     } else if (page_index == 4) {
         updateDiagnostics();
+    } else if (page_index == 5) {
+        // Recipes and taught objects are edited on other pages, so rebuild this page's view when it opens.
+        refreshInspectionOverview();
+        refreshUsers();
     }
 
     const QStringList names = {
@@ -2812,7 +2914,7 @@ void MainWindow::savePresenceRuleFromVisualEditor() {
 
     const QRect selection = recipe_rules_canvas_->selection();
 
-    auto& recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
+    auto recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
     inspection::PresenceRule rule;
     const int row = (!presence_creating_new_ && presence_rules_table_) ? presence_rules_table_->currentRow() : -1;
     if (row >= 0 && static_cast<std::size_t>(row) < recipe.presence_rules.size()) {
@@ -4764,7 +4866,7 @@ void MainWindow::editPresenceRule() {
         return;
     }
 
-    auto& recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
+    auto recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
     const int selected_row = presence_rules_table_ ? presence_rules_table_->currentRow() : -1;
     const bool editing = selected_row >= 0 &&
                          static_cast<std::size_t>(selected_row) < recipe.presence_rules.size();
@@ -4924,7 +5026,7 @@ void MainWindow::removePresenceRule() {
                                  "Select a presence rule row to remove.");
         return;
     }
-    auto& recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
+    auto recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
     if (static_cast<std::size_t>(row) >= recipe.presence_rules.size()) {
         return;
     }
@@ -5950,7 +6052,9 @@ void MainWindow::refreshUsers() {
         users_table_->insertRow(row);
         users_table_->setItem(row, 0, new QTableWidgetItem(QString::fromStdString(users[i].username)));
         users_table_->setItem(row, 1, new QTableWidgetItem(QString::fromStdString(users[i].display_name)));
-        users_table_->setItem(row, 2, centeredItem(QString::fromStdString(users[i].role)));
+        auto* role_item = centeredItem(QString::fromStdString(users[i].role));
+        role_item->setData(Qt::UserRole, QString::fromStdString(users[i].role));
+        users_table_->setItem(row, 2, role_item);
     }
 }
 
@@ -5968,17 +6072,26 @@ void MainWindow::addUser() {
     auto* display_name = new QLineEdit(&dialog);
     auto* role = new QComboBox(&dialog);
     auto* password = new QLineEdit(&dialog);
+    auto* question = new QLineEdit(&dialog);
+    auto* answer = new QLineEdit(&dialog);
     username->setObjectName("newUsername");
     display_name->setObjectName("newDisplayName");
     role->setObjectName("newUserRole");
     password->setObjectName("newUserPassword");
-    role->addItems({"Operator", "Engineer", "Administrator"});
+    question->setObjectName("newUserQuestion");
+    answer->setObjectName("newUserAnswer");
+    for (const char* name : {"Operator", "Engineer", "Administrator"}) {
+        role->addItem(name, QString::fromLatin1(name));
+    }
     password->setEchoMode(QLineEdit::Password);
-    password->setPlaceholderText("At least 12 characters");
+    password->setPlaceholderText(QString("At least %1 characters").arg(kMinimumPasswordLength));
+    question->setPlaceholderText("e.g. What is the name of your first pet?");
     form->addRow("Username", username);
-    form->addRow("Display name", display_name);
+    form->addRow("Display name (optional)", display_name);
     form->addRow("Role", role);
-    form->addRow("Initial password (12+ characters)", password);
+    form->addRow("Password", password);
+    form->addRow("Security question", question);
+    form->addRow("Answer", answer);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
     form->addRow(buttons);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
@@ -5986,15 +6099,21 @@ void MainWindow::addUser() {
     if (dialog.exec() != QDialog::Accepted) {
         return;
     }
-    if (username->text().trimmed().isEmpty() || display_name->text().trimmed().isEmpty() ||
-        password->text().size() < 12) {
-        QMessageBox::warning(this, "Invalid user", "Username, display name, and a 12-character password are required.");
+    if (username->text().trimmed().isEmpty() || password->text().size() < kMinimumPasswordLength ||
+        question->text().trimmed().isEmpty() || answer->text().trimmed().isEmpty()) {
+        QMessageBox::warning(this, "Invalid user",
+                             QString("Username, a password of at least %1 characters, and a security question "
+                                     "with its answer are required.").arg(kMinimumPasswordLength));
         return;
     }
-    const QString hash = hashPassword(password->text());
+    const QString shown_name = display_name->text().trimmed().isEmpty() ? username->text().trimmed()
+                                                                        : display_name->text().trimmed();
     if (!user_repository_->createUser(username->text().trimmed().toStdString(),
-                                      display_name->text().trimmed().toStdString(),
-                                      role->currentText().toStdString(), hash.toStdString())) {
+                                      shown_name.toStdString(),
+                                      role->currentData().toString().toStdString(),
+                                      password->text().toStdString(),
+                                      question->text().trimmed().toStdString(),
+                                      answer->text().trimmed().toLower().toStdString())) {
         QMessageBox::critical(this, "User creation failed", QString::fromStdString(database_->lastError()));
         return;
     }
@@ -6011,28 +6130,36 @@ void MainWindow::changeUserRole() {
         return;
     }
     const QString username = users_table_->item(row, 0)->text();
-    const QString current_role = users_table_->item(row, 2)->text();
+    const QString current_role = users_table_->item(row, 2)->data(Qt::UserRole).toString();
+    if (require_login_ && username == current_username_) {
+        QMessageBox::information(this, "Role change blocked",
+                                 "You cannot change the role of the account you are signed in with.");
+        return;
+    }
     QDialog dialog(this);
     dialog.setWindowTitle("Change User Role");
     dialog.setObjectName("changeUserRoleDialog");
     auto* form = new QFormLayout(&dialog);
     auto* role = new QComboBox(&dialog);
-    role->addItems({"Operator", "Engineer", "Administrator"});
-    role->setCurrentText(current_role);
+    for (const char* name : {"Operator", "Engineer", "Administrator"}) {
+        role->addItem(name, QString::fromLatin1(name));
+    }
+    role->setCurrentIndex(std::max(0, role->findData(current_role)));
     form->addRow("Role for " + username, role);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
     form->addRow(buttons);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    if (dialog.exec() != QDialog::Accepted || role->currentText() == current_role) {
+    if (dialog.exec() != QDialog::Accepted || role->currentData().toString() == current_role) {
         return;
     }
-    if (current_role == "Administrator" && role->currentText() != "Administrator" &&
+    const QString new_role = role->currentData().toString();
+    if (current_role == "Administrator" && new_role != "Administrator" &&
         database_->queryCount("SELECT COUNT(*) FROM users WHERE role = 'Administrator'") <= 1) {
         QMessageBox::warning(this, "Role change blocked", "At least one Administrator account must remain.");
         return;
     }
-    if (!user_repository_->updateRole(username.toStdString(), role->currentText().toStdString())) {
+    if (!user_repository_->updateRole(username.toStdString(), new_role.toStdString())) {
         QMessageBox::critical(this, "Role update failed", QString::fromStdString(database_->lastError()));
         return;
     }
@@ -6049,7 +6176,12 @@ void MainWindow::removeUser() {
         return;
     }
     const QString username = users_table_->item(row, 0)->text();
-    if (users_table_->item(row, 2)->text() == "Administrator" &&
+    if (require_login_ && username == current_username_) {
+        QMessageBox::information(this, "User removal blocked",
+                                 "You cannot remove the account you are signed in with.");
+        return;
+    }
+    if (users_table_->item(row, 2)->data(Qt::UserRole).toString() == "Administrator" &&
         database_->queryCount("SELECT COUNT(*) FROM users WHERE role = 'Administrator'") <= 1) {
         QMessageBox::warning(this, "User removal blocked", "At least one Administrator account must remain.");
         return;

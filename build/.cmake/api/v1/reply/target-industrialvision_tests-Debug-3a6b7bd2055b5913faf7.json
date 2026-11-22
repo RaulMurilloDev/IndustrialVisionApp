@@ -2,7 +2,7 @@
 	"artifacts" : 
 	[
 		{
-			"path" : "industrialvision_camera_tests"
+			"path" : "industrialvision_tests"
 		}
 	],
 	"backtrace" : 1,
@@ -35,9 +35,8 @@
 			"/usr/lib/aarch64-linux-gnu/cmake/Qt6Widgets/Qt6WidgetsDependencies.cmake",
 			"/usr/lib/aarch64-linux-gnu/cmake/Qt6Widgets/Qt6WidgetsConfig.cmake",
 			"/usr/lib/aarch64-linux-gnu/cmake/Qt6/Qt6Config.cmake",
-			"/usr/share/cmake-3.31/Modules/FindPkgConfig.cmake",
-			"/usr/lib/aarch64-linux-gnu/cmake/Qt6Test/Qt6TestTargets.cmake",
-			"/usr/lib/aarch64-linux-gnu/cmake/Qt6Test/Qt6TestConfig.cmake"
+			"/usr/lib/aarch64-linux-gnu/cmake/Qt6Widgets/Qt6WidgetsTargets.cmake",
+			"/usr/share/cmake-3.31/Modules/FindPkgConfig.cmake"
 		],
 		"nodes" : 
 		[
@@ -47,13 +46,19 @@
 			{
 				"command" : 0,
 				"file" : 0,
-				"line" : 99,
+				"line" : 88,
 				"parent" : 0
 			},
 			{
 				"command" : 1,
 				"file" : 0,
-				"line" : 102,
+				"line" : 89,
+				"parent" : 0
+			},
+			{
+				"command" : 1,
+				"file" : 0,
+				"line" : 28,
 				"parent" : 0
 			},
 			{
@@ -70,103 +75,119 @@
 			},
 			{
 				"file" : 9,
-				"parent" : 4
+				"parent" : 5
 			},
 			{
 				"command" : 3,
 				"file" : 9,
 				"line" : 200,
-				"parent" : 5
+				"parent" : 6
 			},
 			{
 				"file" : 8,
-				"parent" : 6
+				"parent" : 7
 			},
 			{
 				"command" : 6,
 				"file" : 8,
 				"line" : 53,
-				"parent" : 7
+				"parent" : 8
 			},
 			{
 				"file" : 7,
-				"parent" : 8
+				"parent" : 9
 			},
 			{
 				"command" : 7,
 				"file" : 7,
 				"line" : 45,
-				"parent" : 9
+				"parent" : 10
 			},
 			{
 				"command" : 4,
 				"file" : 4,
 				"line" : 145,
-				"parent" : 10
+				"parent" : 11
 			},
 			{
 				"command" : 3,
 				"file" : 3,
 				"line" : 76,
-				"parent" : 11
+				"parent" : 12
 			},
 			{
 				"file" : 6,
-				"parent" : 12
+				"parent" : 13
 			},
 			{
 				"command" : 6,
 				"file" : 6,
 				"line" : 53,
-				"parent" : 13
+				"parent" : 14
 			},
 			{
 				"file" : 5,
-				"parent" : 14
+				"parent" : 15
 			},
 			{
 				"command" : 5,
 				"file" : 5,
 				"line" : 37,
-				"parent" : 15
+				"parent" : 16
 			},
 			{
 				"command" : 4,
 				"file" : 4,
 				"line" : 36,
-				"parent" : 16
+				"parent" : 17
 			},
 			{
 				"command" : 3,
 				"file" : 3,
 				"line" : 76,
-				"parent" : 17
+				"parent" : 18
 			},
 			{
 				"file" : 2,
-				"parent" : 18
+				"parent" : 19
 			},
 			{
 				"command" : 3,
 				"file" : 2,
 				"line" : 13,
-				"parent" : 19
+				"parent" : 20
 			},
 			{
 				"file" : 1,
-				"parent" : 20
+				"parent" : 21
 			},
 			{
 				"command" : 2,
 				"file" : 1,
 				"line" : 712,
-				"parent" : 21
+				"parent" : 22
 			},
 			{
 				"command" : 8,
 				"file" : 1,
 				"line" : 710,
-				"parent" : 21
+				"parent" : 22
+			},
+			{
+				"command" : 6,
+				"file" : 8,
+				"line" : 65,
+				"parent" : 8
+			},
+			{
+				"file" : 10,
+				"parent" : 25
+			},
+			{
+				"command" : 8,
+				"file" : 10,
+				"line" : 71,
+				"parent" : 26
 			},
 			{
 				"command" : 11,
@@ -176,57 +197,21 @@
 			},
 			{
 				"command" : 10,
-				"file" : 10,
+				"file" : 11,
 				"line" : 881,
-				"parent" : 24
-			},
-			{
-				"command" : 9,
-				"file" : 10,
-				"line" : 365,
-				"parent" : 25
-			},
-			{
-				"command" : 2,
-				"file" : 10,
-				"line" : 346,
-				"parent" : 26
-			},
-			{
-				"command" : 3,
-				"file" : 0,
-				"line" : 74,
-				"parent" : 0
-			},
-			{
-				"file" : 9,
 				"parent" : 28
 			},
 			{
-				"command" : 3,
-				"file" : 9,
-				"line" : 200,
+				"command" : 9,
+				"file" : 11,
+				"line" : 365,
 				"parent" : 29
 			},
 			{
-				"file" : 12,
+				"command" : 2,
+				"file" : 11,
+				"line" : 346,
 				"parent" : 30
-			},
-			{
-				"command" : 6,
-				"file" : 12,
-				"line" : 65,
-				"parent" : 31
-			},
-			{
-				"file" : 11,
-				"parent" : 32
-			},
-			{
-				"command" : 8,
-				"file" : 11,
-				"line" : 71,
-				"parent" : 33
 			}
 		]
 	},
@@ -251,22 +236,18 @@
 				},
 				{
 					"backtrace" : 2,
-					"define" : "QT_TESTCASE_BUILDDIR=\"/home/demo/Desktop/OpenVisionInspector/build\""
+					"define" : "QT_NETWORK_LIB"
 				},
 				{
 					"backtrace" : 2,
-					"define" : "QT_TESTCASE_SOURCEDIR=\"/home/demo/Desktop/OpenVisionInspector\""
-				},
-				{
-					"backtrace" : 2,
-					"define" : "QT_TESTLIB_LIB"
+					"define" : "QT_WIDGETS_LIB"
 				}
 			],
 			"includes" : 
 			[
 				{
 					"backtrace" : 0,
-					"path" : "/home/demo/Desktop/OpenVisionInspector/build/industrialvision_camera_tests_autogen/include"
+					"path" : "/home/demo/Desktop/OpenVisionInspector/build/industrialvision_tests_autogen/include"
 				},
 				{
 					"backtrace" : 2,
@@ -280,7 +261,7 @@
 				{
 					"backtrace" : 2,
 					"isSystem" : true,
-					"path" : "/usr/include/aarch64-linux-gnu/qt6/QtGui"
+					"path" : "/usr/include/aarch64-linux-gnu/qt6/QtWidgets"
 				},
 				{
 					"backtrace" : 2,
@@ -300,12 +281,17 @@
 				{
 					"backtrace" : 2,
 					"isSystem" : true,
-					"path" : "/usr/include/libcamera"
+					"path" : "/usr/include/aarch64-linux-gnu/qt6/QtGui"
 				},
 				{
 					"backtrace" : 2,
 					"isSystem" : true,
-					"path" : "/usr/include/aarch64-linux-gnu/qt6/QtTest"
+					"path" : "/usr/include/aarch64-linux-gnu/qt6/QtNetwork"
+				},
+				{
+					"backtrace" : 2,
+					"isSystem" : true,
+					"path" : "/usr/include/libcamera"
 				}
 			],
 			"language" : "CXX",
@@ -333,14 +319,14 @@
 			"id" : "industrialvision_camera::@6890427a1f51a3e7e1df"
 		},
 		{
-			"id" : "industrialvision_camera_tests_autogen_timestamp_deps::@6890427a1f51a3e7e1df"
+			"id" : "industrialvision_tests_autogen_timestamp_deps::@6890427a1f51a3e7e1df"
 		},
 		{
 			"backtrace" : 0,
-			"id" : "industrialvision_camera_tests_autogen::@6890427a1f51a3e7e1df"
+			"id" : "industrialvision_tests_autogen::@6890427a1f51a3e7e1df"
 		}
 	],
-	"id" : "industrialvision_camera_tests::@6890427a1f51a3e7e1df",
+	"id" : "industrialvision_tests::@6890427a1f51a3e7e1df",
 	"link" : 
 	{
 		"commandFragments" : 
@@ -359,33 +345,18 @@
 				"role" : "libraries"
 			},
 			{
-				"backtrace" : 2,
-				"fragment" : "/usr/lib/aarch64-linux-gnu/libQt6Test.so.6.8.2",
+				"backtrace" : 3,
+				"fragment" : "/usr/lib/aarch64-linux-gnu/libsqlite3.so",
 				"role" : "libraries"
 			},
 			{
 				"backtrace" : 3,
-				"fragment" : "/usr/lib/aarch64-linux-gnu/libQt6Gui.so.6.8.2",
+				"fragment" : "/usr/lib/aarch64-linux-gnu/libQt6Widgets.so.6.8.2",
 				"role" : "libraries"
 			},
 			{
-				"backtrace" : 22,
-				"fragment" : "/usr/lib/aarch64-linux-gnu/libGLX.so",
-				"role" : "libraries"
-			},
-			{
-				"backtrace" : 23,
-				"fragment" : "/usr/lib/aarch64-linux-gnu/libOpenGL.so",
-				"role" : "libraries"
-			},
-			{
-				"backtrace" : 27,
-				"fragment" : "/usr/lib/aarch64-linux-gnu/libcamera.so",
-				"role" : "libraries"
-			},
-			{
-				"backtrace" : 27,
-				"fragment" : "/usr/lib/aarch64-linux-gnu/libcamera-base.so",
+				"backtrace" : 3,
+				"fragment" : "/usr/lib/aarch64-linux-gnu/libQt6Network.so.6.8.2",
 				"role" : "libraries"
 			},
 			{
@@ -409,15 +380,40 @@
 				"role" : "libraries"
 			},
 			{
-				"backtrace" : 34,
+				"backtrace" : 4,
+				"fragment" : "/usr/lib/aarch64-linux-gnu/libQt6Gui.so.6.8.2",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 23,
+				"fragment" : "/usr/lib/aarch64-linux-gnu/libGLX.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 24,
+				"fragment" : "/usr/lib/aarch64-linux-gnu/libOpenGL.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 27,
 				"fragment" : "/usr/lib/aarch64-linux-gnu/libQt6Core.so.6.8.2",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 31,
+				"fragment" : "/usr/lib/aarch64-linux-gnu/libcamera.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 31,
+				"fragment" : "/usr/lib/aarch64-linux-gnu/libcamera-base.so",
 				"role" : "libraries"
 			}
 		],
 		"language" : "CXX"
 	},
-	"name" : "industrialvision_camera_tests",
-	"nameOnDisk" : "industrialvision_camera_tests",
+	"name" : "industrialvision_tests",
+	"nameOnDisk" : "industrialvision_tests",
 	"paths" : 
 	{
 		"build" : ".",
@@ -454,25 +450,25 @@
 			"backtrace" : 0,
 			"compileGroupIndex" : 0,
 			"isGenerated" : true,
-			"path" : "build/industrialvision_camera_tests_autogen/mocs_compilation.cpp",
+			"path" : "build/industrialvision_tests_autogen/mocs_compilation.cpp",
 			"sourceGroupIndex" : 0
 		},
 		{
 			"backtrace" : 1,
 			"compileGroupIndex" : 0,
-			"path" : "tests/camera_manager_tests.cpp",
+			"path" : "tests/industrialvision_tests.cpp",
 			"sourceGroupIndex" : 0
 		},
 		{
 			"backtrace" : 0,
 			"isGenerated" : true,
-			"path" : "build/industrialvision_camera_tests_autogen/timestamp",
+			"path" : "build/industrialvision_tests_autogen/timestamp",
 			"sourceGroupIndex" : 1
 		},
 		{
 			"backtrace" : 0,
 			"isGenerated" : true,
-			"path" : "build/industrialvision_camera_tests_autogen/timestamp.rule",
+			"path" : "build/industrialvision_tests_autogen/timestamp.rule",
 			"sourceGroupIndex" : 2
 		}
 	],

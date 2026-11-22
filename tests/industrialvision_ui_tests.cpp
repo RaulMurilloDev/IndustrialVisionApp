@@ -5,6 +5,7 @@
 #include <QDialogButtonBox>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QMessageBox>
 #include <QPixmap>
 #include <QPushButton>
@@ -34,6 +35,7 @@
 #include <array>
 
 #include "industrialvision/ui/main_window.hpp"
+#include "industrialvision/ui/i18n.hpp"
 #include "industrialvision/ui/image_selection_canvas.hpp"
 #include "industrialvision/teaching/reference_store.hpp"
 #include "industrialvision/teaching/roi_geometry.hpp"
@@ -52,10 +54,17 @@ class IndustrialVisionUiTests : public QObject {
 private slots:
     void init() {
         QSettings().setValue("production/scan_linkage_enabled", false);
+        industrialvision::i18n::setLanguage(industrialvision::i18n::Language::English);
+        static bool i18n_installed = false;
+        if (!i18n_installed) {
+            industrialvision::i18n::install(*qApp);
+            i18n_installed = true;
+        }
     }
 
     void cleanup() {
         QSettings().setValue("production/scan_linkage_enabled", false);
+        industrialvision::i18n::setLanguage(industrialvision::i18n::Language::English);
     }
 
     void recipeRulesWorkspaceSupportsZoomPanAndSideControls() {
@@ -377,6 +386,18 @@ private slots:
             QCOMPARE(table->rowCount(), i + 1);
         }
 
+        // Saved rules must show on the Administration overview as one inspection with its own checks/objects.
+        QTest::mouseClick(window.findChild<QPushButton*>("navAdministration"), Qt::LeftButton);
+        auto* overview = window.findChild<QTableWidget*>("inspectionsTable");
+        QVERIFY(overview);
+        QCOMPARE(overview->rowCount(), 1);
+        QCOMPARE(overview->item(0, 0)->text(), QString("serial-recipe"));
+        QCOMPARE(window.findChild<QListWidget*>("inspectionChecksList")->count(), 3);
+        auto* overview_objects = window.findChild<QListWidget*>("inspectionObjectsList");
+        QCOMPARE(overview_objects->count(), 3);
+        QVERIFY(!overview_objects->item(0)->icon().isNull());
+        QTest::mouseClick(window.findChild<QPushButton*>("navEngineer"), Qt::LeftButton);
+
         // Saved-rule selection restores geometry; the saved rule tests without drawing again.
         table->selectRow(1);
         QCOMPARE(canvas->selection().width(), sizes[1].width + 50);
@@ -486,6 +507,7 @@ private slots:
 
     void visionFocusSurvivesBriefMissesAndZoomClicksMapToImage() {
         industrialvision::ui::MainWindow window(nullptr, false);
+        window.setVisionLabVisible(true);
         window.show();
         QTest::mouseClick(window.findChild<QPushButton*>("productionNavigationButton"), Qt::LeftButton);
         QTest::mouseClick(window.findChild<QPushButton*>("navEngineer"), Qt::LeftButton);
@@ -543,6 +565,7 @@ private slots:
 
     void liveFramesCanBePinnedAndBackgroundSampled() {
         industrialvision::ui::MainWindow window(nullptr, false);
+        window.setVisionLabVisible(true);
         window.show();
         QTest::mouseClick(window.findChild<QPushButton*>("productionNavigationButton"), Qt::LeftButton);
         QTest::mouseClick(window.findChild<QPushButton*>("navEngineer"), Qt::LeftButton);
@@ -596,6 +619,7 @@ private slots:
 
     void smartSuggestionUsesTargetAndBackgroundSamplesWithoutSaving() {
         industrialvision::ui::MainWindow window(nullptr, false);
+        window.setVisionLabVisible(true);
         window.show();
         QTest::mouseClick(window.findChild<QPushButton*>("productionNavigationButton"), Qt::LeftButton);
         QTest::mouseClick(window.findChild<QPushButton*>("navEngineer"), Qt::LeftButton);
@@ -994,6 +1018,7 @@ private slots:
         QVERIFY(target.save(image_path));
 
         industrialvision::ui::MainWindow window(nullptr, false, database_path);
+        window.setVisionLabVisible(true);
         window.show();
         QTest::mouseClick(window.findChild<QPushButton*>("productionNavigationButton"), Qt::LeftButton);
         QTest::mouseClick(window.findChild<QPushButton*>("navRecipes"), Qt::LeftButton);
@@ -1072,6 +1097,7 @@ private slots:
         QVERIFY(target.save(image_path));
 
         industrialvision::ui::MainWindow window(nullptr, false, database_path);
+        window.setVisionLabVisible(true);
         window.show();
         QTest::mouseClick(window.findChild<QPushButton*>("productionNavigationButton"), Qt::LeftButton);
         QTest::mouseClick(window.findChild<QPushButton*>("navRecipes"), Qt::LeftButton);
@@ -1284,6 +1310,7 @@ private slots:
         QVERIFY(target.save(image_path));
 
         industrialvision::ui::MainWindow window(nullptr, false, database_path);
+        window.setVisionLabVisible(true);
         window.show();
         QTest::mouseClick(window.findChild<QPushButton*>("productionNavigationButton"), Qt::LeftButton);
         QTest::mouseClick(window.findChild<QPushButton*>("navRecipes"), Qt::LeftButton);
@@ -1404,6 +1431,7 @@ private slots:
         QVERIFY(directory.isValid());
         const QString database_path = QDir(directory.path()).filePath("recipes.sqlite3");
         industrialvision::ui::MainWindow window(nullptr, false, database_path);
+        window.setVisionLabVisible(true);
         QTest::mouseClick(window.findChild<QPushButton*>("productionNavigationButton"), Qt::LeftButton);
         QTest::mouseClick(window.findChild<QPushButton*>("navRecipes"), Qt::LeftButton);
         auto* create_button = window.findChild<QPushButton*>("createRecipeButton");
@@ -1527,7 +1555,9 @@ private slots:
             QVERIFY(dialog);
             dialog->findChild<QLineEdit*>("newUsername")->setText("vision.engineer");
             dialog->findChild<QLineEdit*>("newDisplayName")->setText("Vision Engineer");
-            dialog->findChild<QLineEdit*>("newUserPassword")->setText("secure-test-password");
+            dialog->findChild<QLineEdit*>("newUserPassword")->setText("pw12");
+            dialog->findChild<QLineEdit*>("newUserQuestion")->setText("First pet?");
+            dialog->findChild<QLineEdit*>("newUserAnswer")->setText("Rex");
             dialog->findChild<QComboBox*>("newUserRole")->setCurrentText("Operator");
             dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save)->click();
         });
@@ -1540,7 +1570,9 @@ private slots:
         industrialvision::database::UserRepository repository(database);
         const auto stored = repository.findByUsername("vision.engineer");
         QVERIFY(stored.has_value());
-        QVERIFY(QString::fromStdString(stored->password_hash).startsWith("pbkdf2_sha256$210000$"));
+        QCOMPARE(QString::fromStdString(stored->password_hash), QString("pw12"));
+        QCOMPARE(QString::fromStdString(stored->security_question), QString("First pet?"));
+        QCOMPARE(QString::fromStdString(stored->security_answer), QString("rex"));
 
         table->selectRow(0);
         QTimer::singleShot(0, [&window] {
@@ -1561,6 +1593,130 @@ private slots:
         });
         QTest::mouseClick(window.findChild<QPushButton*>("removeUserButton"), Qt::LeftButton);
         QCOMPARE(table->rowCount(), 0);
+    }
+
+    void visionLabTabIsHiddenButKeptInTheApplication() {
+        industrialvision::ui::MainWindow window(nullptr, false);
+        auto* tabs = window.findChild<QTabWidget*>("engineerTabs");
+        QVERIFY(tabs);
+        int vision_tab = -1;
+        for (int i = 0; i < tabs->count(); ++i) {
+            if (tabs->tabText(i) == "Vision Lab") {
+                vision_tab = i;
+            }
+        }
+        QVERIFY(vision_tab >= 0);
+        QVERIFY(!tabs->isTabVisible(vision_tab));
+        QVERIFY(window.findChild<QPushButton*>("runVisionButton"));
+        window.setVisionLabVisible(true);
+        QVERIFY(tabs->isTabVisible(vision_tab));
+    }
+
+    void loginIsRequiredAndRolesLockMenuOptions() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString database_path = QDir(directory.path()).filePath("login.sqlite3");
+        const QStringList navs = {"navProduction", "navRecipes", "navEngineer",
+                                  "navHistory", "navDiagnostics", "navAdministration"};
+        const auto enabledNavs = [&navs](industrialvision::ui::MainWindow& window) {
+            QStringList enabled;
+            for (const QString& id : navs) {
+                if (window.findChild<QPushButton*>(id)->isEnabled()) {
+                    enabled << id;
+                }
+            }
+            return enabled;
+        };
+
+        industrialvision::ui::MainWindow window(nullptr, false, database_path, true);
+        QCOMPARE(enabledNavs(window), QStringList({"navProduction"}));
+
+        // First run: no accounts yet, so the dialog creates the administrator.
+        QTimer::singleShot(0, [] {
+            auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+            QVERIFY(dialog);
+            dialog->findChild<QLineEdit*>("setupUsername")->setText("boss");
+            dialog->findChild<QLineEdit*>("setupPassword")->setText("1234");
+            dialog->findChild<QLineEdit*>("setupConfirmPassword")->setText("9999");
+            dialog->findChild<QLineEdit*>("setupAnswer")->setText("Rex");
+            dialog->findChild<QPushButton*>("setupCreateButton")->click();
+            QVERIFY(!dialog->findChild<QLabel*>("setupError")->text().isEmpty());
+            dialog->findChild<QLineEdit*>("setupConfirmPassword")->setText("1234");
+            dialog->findChild<QPushButton*>("setupCreateButton")->click();
+        });
+        QVERIFY(window.signIn());
+        QCOMPARE(window.currentRole(), QString("Administrator"));
+        QCOMPARE(enabledNavs(window), navs);
+
+        {
+            industrialvision::database::DatabaseManager database(database_path.toStdString());
+            QVERIFY(database.open());
+            industrialvision::database::UserRepository repository(database);
+            QVERIFY(repository.createUser("op", "op", "Operator", "pass", "Favourite colour?", "Blue"));
+        }
+
+        // Wrong password is rejected, the operator then signs in and the menu locks accordingly.
+        QTimer::singleShot(0, [] {
+            auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+            QVERIFY(dialog);
+            dialog->findChild<QLineEdit*>("loginUsername")->setText("op");
+            dialog->findChild<QLineEdit*>("loginPassword")->setText("wrong");
+            dialog->findChild<QPushButton*>("loginButton")->click();
+            QVERIFY(!dialog->findChild<QLabel*>("loginError")->text().isEmpty());
+            dialog->findChild<QLineEdit*>("loginPassword")->setText("pass");
+            dialog->findChild<QPushButton*>("loginButton")->click();
+        });
+        window.signOut();
+        QCOMPARE(window.currentUsername(), QString("op"));
+        QCOMPARE(window.currentRole(), QString("Operator"));
+        QCOMPARE(enabledNavs(window), QStringList({"navProduction", "navHistory"}));
+
+        // Forgotten password: the security answer (case-insensitive) allows choosing a new one.
+        QTimer::singleShot(0, [] {
+            auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+            QVERIFY(dialog);
+            dialog->findChild<QLineEdit*>("loginUsername")->setText("op");
+            dialog->findChild<QPushButton*>("forgotPasswordButton")->click();
+            dialog->findChild<QPushButton*>("recoveryContinueButton")->click();
+            QCOMPARE(dialog->findChild<QLabel*>("recoveryQuestion")->text(), QString("Favourite colour?"));
+            dialog->findChild<QLineEdit*>("recoveryAnswer")->setText("green");
+            dialog->findChild<QLineEdit*>("recoveryNewPassword")->setText("fresh1");
+            dialog->findChild<QLineEdit*>("recoveryConfirmPassword")->setText("fresh1");
+            dialog->findChild<QPushButton*>("recoveryResetButton")->click();
+            QVERIFY(!dialog->findChild<QLabel*>("recoveryError")->text().isEmpty());
+            dialog->findChild<QLineEdit*>("recoveryAnswer")->setText("BLUE");
+            dialog->findChild<QPushButton*>("recoveryResetButton")->click();
+            dialog->findChild<QLineEdit*>("loginPassword")->setText("fresh1");
+            dialog->findChild<QPushButton*>("loginButton")->click();
+        });
+        window.signOut();
+        QCOMPARE(window.currentRole(), QString("Operator"));
+    }
+
+    void languageToggleTranslatesTheAppInterface() {
+        industrialvision::ui::MainWindow window(nullptr, false);
+        window.show();
+
+        auto* production = window.findChild<QPushButton*>("navProduction");
+        QVERIFY(production);
+        QCOMPARE(production->text(), QString("Production"));
+
+        QTest::mouseClick(window.findChild<QPushButton*>("navAdministration"), Qt::LeftButton);
+        auto* toggle = window.findChild<QCheckBox*>("languageToggle");
+        QVERIFY(toggle);
+        toggle->setChecked(true);
+        QTRY_VERIFY(production->text() == QString("Producción"));
+
+        QCOMPARE(window.findChild<QPushButton*>("navRecipes")->text(), QString("Biblioteca de recetas"));
+        QCOMPARE(window.findChild<QPushButton*>("navEngineer")->text(), QString("Laboratorio de ingeniería"));
+        QCOMPARE(window.findChild<QPushButton*>("navHistory")->text(), QString("Historial de inspecciones"));
+        QCOMPARE(window.findChild<QPushButton*>("navDiagnostics")->text(), QString("Diagnóstico"));
+        QCOMPARE(window.findChild<QPushButton*>("navAdministration")->text(), QString("Administración"));
+        QVERIFY(window.findChild<QCheckBox*>("scanLinkageEnabled")->text().contains(
+            QString("número de parte")));
+
+        toggle->setChecked(false);
+        QTRY_VERIFY(production->text() == QString("Production"));
     }
 
     void productionPageShowsLiveCameraFrameWhenAvailable() {

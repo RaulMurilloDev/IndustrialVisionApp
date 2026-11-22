@@ -27,19 +27,19 @@
 			{
 				"command" : 0,
 				"file" : 0,
-				"line" : 44,
+				"line" : 56,
 				"parent" : 0
 			},
 			{
 				"command" : 1,
 				"file" : 0,
-				"line" : 61,
+				"line" : 73,
 				"parent" : 0
 			},
 			{
 				"command" : 2,
 				"file" : 0,
-				"line" : 57,
+				"line" : 69,
 				"parent" : 0
 			}
 		]
@@ -66,6 +66,10 @@
 				{
 					"backtrace" : 2,
 					"define" : "QT_GUI_LIB"
+				},
+				{
+					"backtrace" : 2,
+					"define" : "QT_NETWORK_LIB"
 				},
 				{
 					"backtrace" : 2,
@@ -116,6 +120,11 @@
 					"backtrace" : 2,
 					"isSystem" : true,
 					"path" : "/usr/include/aarch64-linux-gnu/qt6/QtConcurrent"
+				},
+				{
+					"backtrace" : 2,
+					"isSystem" : true,
+					"path" : "/usr/include/aarch64-linux-gnu/qt6/QtNetwork"
 				}
 			],
 			"language" : "CXX",
@@ -146,6 +155,10 @@
 	],
 	"dependencies" : 
 	[
+		{
+			"backtrace" : 2,
+			"id" : "industrialvision_ui_support::@6890427a1f51a3e7e1df"
+		},
 		{
 			"id" : "industrialvision_teaching_autogen_timestamp_deps::@6890427a1f51a3e7e1df"
 		},

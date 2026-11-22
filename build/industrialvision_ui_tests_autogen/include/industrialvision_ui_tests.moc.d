@@ -11,6 +11,7 @@
   /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/reference_store.hpp \
   /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/roi_geometry.hpp \
   /home/demo/Desktop/OpenVisionInspector/include/industrialvision/teaching/template_recognizer.hpp \
+  /home/demo/Desktop/OpenVisionInspector/include/industrialvision/ui/i18n.hpp \
   /home/demo/Desktop/OpenVisionInspector/include/industrialvision/ui/image_selection_canvas.hpp \
   /home/demo/Desktop/OpenVisionInspector/include/industrialvision/ui/main_window.hpp \
   /home/demo/Desktop/OpenVisionInspector/include/industrialvision/vision/vision_pipeline.hpp \
@@ -400,6 +401,7 @@
   /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QLabel \
   /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QLayout \
   /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QLineEdit \
+  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QListWidget \
   /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QMainWindow \
   /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QMessageBox \
   /usr/include/aarch64-linux-gnu/qt6/QtWidgets/QPushButton \
@@ -434,6 +436,8 @@
   /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qlayout.h \
   /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qlayoutitem.h \
   /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qlineedit.h \
+  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qlistview.h \
+  /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qlistwidget.h \
   /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qmainwindow.h \
   /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qmessagebox.h \
   /usr/include/aarch64-linux-gnu/qt6/QtWidgets/qpushbutton.h \

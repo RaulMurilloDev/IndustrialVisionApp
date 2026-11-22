@@ -16,6 +16,8 @@ struct UserRecord {
     std::string display_name;
     std::string role;
     std::string password_hash;
+    std::string security_question;
+    std::string security_answer;
 };
 
 struct ProductRecord {
@@ -58,15 +60,20 @@ public:
     explicit UserRepository(DatabaseManager& database)
         : database_(database) {}
 
+    // The password is stored exactly as given (local plain-text accounts, by design); the column keeps
+    // its historical name. Rows created earlier may still hold a "pbkdf2_sha256$..." value.
     bool createUser(const std::string& username,
                     const std::string& display_name,
                     const std::string& role,
-                    const std::string& password_hash) {
+                    const std::string& password_hash,
+                    const std::string& security_question = {},
+                    const std::string& security_answer = {}) {
         if (!database_.open()) {
             return false;
         }
         sqlite3_stmt* statement = nullptr;
-        if (!prepare("INSERT INTO users (username, display_name, role, password_hash) VALUES (?, ?, ?, ?)",
+        if (!prepare("INSERT INTO users (username, display_name, role, password_hash, "
+                     "security_question, security_answer) VALUES (?, ?, ?, ?, ?, ?)",
                      &statement)) {
             return false;
         }
@@ -74,6 +81,8 @@ public:
                              bindText(statement, 2, display_name) &&
                              bindText(statement, 3, role) &&
                              bindText(statement, 4, password_hash) &&
+                             bindText(statement, 5, security_question) &&
+                             bindText(statement, 6, security_answer) &&
                              step(statement);
         sqlite3_finalize(statement);
         return success;
@@ -85,7 +94,8 @@ public:
         }
 
         sqlite3_stmt* statement = nullptr;
-        if (!prepare("SELECT id, username, display_name, role, password_hash FROM users WHERE username = ?",
+        if (!prepare("SELECT id, username, display_name, role, password_hash, security_question, "
+                     "security_answer FROM users WHERE username = ? COLLATE NOCASE",
                      &statement) ||
             !bindText(statement, 1, username)) {
             sqlite3_finalize(statement);
@@ -100,13 +110,62 @@ public:
                 columnText(statement, 1),
                 columnText(statement, 2),
                 columnText(statement, 3),
-                columnText(statement, 4)
+                columnText(statement, 4),
+                columnText(statement, 5),
+                columnText(statement, 6)
             };
         } else if (result != SQLITE_DONE) {
             database_.recordError(sqlite3_errmsg(database_.handle()));
         }
         sqlite3_finalize(statement);
         return record;
+    }
+
+    bool updatePassword(const std::string& username, const std::string& password) {
+        if (!database_.isOpen()) {
+            return false;
+        }
+        sqlite3_stmt* statement = nullptr;
+        if (!prepare("UPDATE users SET password_hash = ? WHERE username = ?", &statement)) {
+            return false;
+        }
+        const bool success = bindText(statement, 1, password) &&
+                             bindText(statement, 2, username) &&
+                             step(statement);
+        if (success && sqlite3_changes(database_.handle()) == 0) {
+            database_.recordError("User does not exist");
+            sqlite3_finalize(statement);
+            return false;
+        }
+        sqlite3_finalize(statement);
+        return success;
+    }
+
+    bool updatePasswordAndSecurity(const std::string& username,
+                                   const std::string& password,
+                                   const std::string& security_question,
+                                   const std::string& security_answer) {
+        if (!database_.open()) {
+            return false;
+        }
+        sqlite3_stmt* statement = nullptr;
+        if (!prepare("UPDATE users SET password_hash = ?, security_question = ?, security_answer = ? "
+                     "WHERE username = ? COLLATE NOCASE",
+                     &statement)) {
+            return false;
+        }
+        const bool success = bindText(statement, 1, password) &&
+                             bindText(statement, 2, security_question) &&
+                             bindText(statement, 3, security_answer) &&
+                             bindText(statement, 4, username) &&
+                             step(statement);
+        if (success && sqlite3_changes(database_.handle()) == 0) {
+            database_.recordError("User does not exist");
+            sqlite3_finalize(statement);
+            return false;
+        }
+        sqlite3_finalize(statement);
+        return success;
     }
 
     bool listUsers(std::vector<UserRecord>& users) const {

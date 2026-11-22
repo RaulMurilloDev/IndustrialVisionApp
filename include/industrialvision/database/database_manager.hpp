@@ -159,6 +159,8 @@ public:
             }
         }
         if (!ensureColumn("recipes", "archived", "INTEGER NOT NULL DEFAULT 0") ||
+            !ensureColumn("users", "security_question", "TEXT NOT NULL DEFAULT ''") ||
+            !ensureColumn("users", "security_answer", "TEXT NOT NULL DEFAULT ''") ||
             !ensureColumn("inspection_results", "barcode", "TEXT NOT NULL DEFAULT ''") ||
         !ensureColumn("inspection_results", "recipe_version", "TEXT NOT NULL DEFAULT ''") ||
         !ensureColumn("inspection_results", "retest_of", "TEXT NOT NULL DEFAULT ''") ||

@@ -250,91 +250,148 @@ build libindustrialvision_camera.a: CXX_STATIC_LIBRARY_LINKER__industrialvision_
   TARGET_PDB = industrialvision_camera.a.dbg
 
 # =============================================================================
+# Object build statements for STATIC_LIBRARY target industrialvision_ui_support
+
+
+#############################################
+# Order-only phony target for industrialvision_ui_support
+
+build cmake_object_order_depends_target_industrialvision_ui_support: phony || industrialvision_ui_support_autogen industrialvision_ui_support_autogen/mocs_compilation.cpp industrialvision_ui_support_autogen/timestamp industrialvision_ui_support_autogen_timestamp_deps
+
+build CMakeFiles/industrialvision_ui_support.dir/industrialvision_ui_support_autogen/mocs_compilation.cpp.o: CXX_COMPILER__industrialvision_ui_support_unscanned_Debug /home/demo/Desktop/OpenVisionInspector/build/industrialvision_ui_support_autogen/mocs_compilation.cpp || cmake_object_order_depends_target_industrialvision_ui_support
+  DEFINES = -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_WIDGETS_LIB
+  DEP_FILE = CMakeFiles/industrialvision_ui_support.dir/industrialvision_ui_support_autogen/mocs_compilation.cpp.o.d
+  FLAGS = -g -std=c++17
+  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_ui_support_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork
+  OBJECT_DIR = CMakeFiles/industrialvision_ui_support.dir
+  OBJECT_FILE_DIR = CMakeFiles/industrialvision_ui_support.dir/industrialvision_ui_support_autogen
+
+build CMakeFiles/industrialvision_ui_support.dir/src/login_dialog.cpp.o: CXX_COMPILER__industrialvision_ui_support_unscanned_Debug /home/demo/Desktop/OpenVisionInspector/src/login_dialog.cpp || cmake_object_order_depends_target_industrialvision_ui_support
+  DEFINES = -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_WIDGETS_LIB
+  DEP_FILE = CMakeFiles/industrialvision_ui_support.dir/src/login_dialog.cpp.o.d
+  FLAGS = -g -std=c++17
+  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_ui_support_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork
+  OBJECT_DIR = CMakeFiles/industrialvision_ui_support.dir
+  OBJECT_FILE_DIR = CMakeFiles/industrialvision_ui_support.dir/src
+
+build CMakeFiles/industrialvision_ui_support.dir/src/i18n.cpp.o: CXX_COMPILER__industrialvision_ui_support_unscanned_Debug /home/demo/Desktop/OpenVisionInspector/src/i18n.cpp || cmake_object_order_depends_target_industrialvision_ui_support
+  DEFINES = -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_WIDGETS_LIB
+  DEP_FILE = CMakeFiles/industrialvision_ui_support.dir/src/i18n.cpp.o.d
+  FLAGS = -g -std=c++17
+  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_ui_support_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork
+  OBJECT_DIR = CMakeFiles/industrialvision_ui_support.dir
+  OBJECT_FILE_DIR = CMakeFiles/industrialvision_ui_support.dir/src
+
+build CMakeFiles/industrialvision_ui_support.dir/src/i18n_es.cpp.o: CXX_COMPILER__industrialvision_ui_support_unscanned_Debug /home/demo/Desktop/OpenVisionInspector/src/i18n_es.cpp || cmake_object_order_depends_target_industrialvision_ui_support
+  DEFINES = -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_WIDGETS_LIB
+  DEP_FILE = CMakeFiles/industrialvision_ui_support.dir/src/i18n_es.cpp.o.d
+  FLAGS = -g -std=c++17
+  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_ui_support_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork
+  OBJECT_DIR = CMakeFiles/industrialvision_ui_support.dir
+  OBJECT_FILE_DIR = CMakeFiles/industrialvision_ui_support.dir/src
+
+
+# =============================================================================
+# Link build statements for STATIC_LIBRARY target industrialvision_ui_support
+
+
+#############################################
+# Link the static library libindustrialvision_ui_support.a
+
+build libindustrialvision_ui_support.a: CXX_STATIC_LIBRARY_LINKER__industrialvision_ui_support_Debug CMakeFiles/industrialvision_ui_support.dir/industrialvision_ui_support_autogen/mocs_compilation.cpp.o CMakeFiles/industrialvision_ui_support.dir/src/login_dialog.cpp.o CMakeFiles/industrialvision_ui_support.dir/src/i18n.cpp.o CMakeFiles/industrialvision_ui_support.dir/src/i18n_es.cpp.o || industrialvision_ui_support_autogen industrialvision_ui_support_autogen_timestamp_deps
+  LANGUAGE_COMPILE_FLAGS = -g
+  OBJECT_DIR = CMakeFiles/industrialvision_ui_support.dir
+  POST_BUILD = :
+  PRE_LINK = :
+  TARGET_FILE = libindustrialvision_ui_support.a
+  TARGET_PDB = industrialvision_ui_support.a.dbg
+
+# =============================================================================
 # Object build statements for STATIC_LIBRARY target industrialvision_teaching
 
 
 #############################################
 # Order-only phony target for industrialvision_teaching
 
-build cmake_object_order_depends_target_industrialvision_teaching: phony || industrialvision_teaching_autogen industrialvision_teaching_autogen/mocs_compilation.cpp industrialvision_teaching_autogen/timestamp industrialvision_teaching_autogen_timestamp_deps
+build cmake_object_order_depends_target_industrialvision_teaching: phony || cmake_object_order_depends_target_industrialvision_ui_support industrialvision_teaching_autogen industrialvision_teaching_autogen/mocs_compilation.cpp industrialvision_teaching_autogen/timestamp industrialvision_teaching_autogen_timestamp_deps
 
 build CMakeFiles/industrialvision_teaching.dir/industrialvision_teaching_autogen/mocs_compilation.cpp.o: CXX_COMPILER__industrialvision_teaching_unscanned_Debug /home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/mocs_compilation.cpp || cmake_object_order_depends_target_industrialvision_teaching
-  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_WIDGETS_LIB
+  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_WIDGETS_LIB
   DEP_FILE = CMakeFiles/industrialvision_teaching.dir/industrialvision_teaching_autogen/mocs_compilation.cpp.o.d
   FLAGS = -g -std=c++17
-  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent
+  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork
   OBJECT_DIR = CMakeFiles/industrialvision_teaching.dir
   OBJECT_FILE_DIR = CMakeFiles/industrialvision_teaching.dir/industrialvision_teaching_autogen
 
 build CMakeFiles/industrialvision_teaching.dir/src/teaching/roi_geometry.cpp.o: CXX_COMPILER__industrialvision_teaching_unscanned_Debug /home/demo/Desktop/OpenVisionInspector/src/teaching/roi_geometry.cpp || cmake_object_order_depends_target_industrialvision_teaching
-  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_WIDGETS_LIB
+  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_WIDGETS_LIB
   DEP_FILE = CMakeFiles/industrialvision_teaching.dir/src/teaching/roi_geometry.cpp.o.d
   FLAGS = -g -std=c++17
-  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent
+  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork
   OBJECT_DIR = CMakeFiles/industrialvision_teaching.dir
   OBJECT_FILE_DIR = CMakeFiles/industrialvision_teaching.dir/src/teaching
 
 build CMakeFiles/industrialvision_teaching.dir/src/teaching/template_recognizer.cpp.o: CXX_COMPILER__industrialvision_teaching_unscanned_Debug /home/demo/Desktop/OpenVisionInspector/src/teaching/template_recognizer.cpp || cmake_object_order_depends_target_industrialvision_teaching
-  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_WIDGETS_LIB
+  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_WIDGETS_LIB
   DEP_FILE = CMakeFiles/industrialvision_teaching.dir/src/teaching/template_recognizer.cpp.o.d
   FLAGS = -g -std=c++17
-  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent
+  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork
   OBJECT_DIR = CMakeFiles/industrialvision_teaching.dir
   OBJECT_FILE_DIR = CMakeFiles/industrialvision_teaching.dir/src/teaching
 
 build CMakeFiles/industrialvision_teaching.dir/src/teaching/object_recognizer.cpp.o: CXX_COMPILER__industrialvision_teaching_unscanned_Debug /home/demo/Desktop/OpenVisionInspector/src/teaching/object_recognizer.cpp || cmake_object_order_depends_target_industrialvision_teaching
-  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_WIDGETS_LIB
+  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_WIDGETS_LIB
   DEP_FILE = CMakeFiles/industrialvision_teaching.dir/src/teaching/object_recognizer.cpp.o.d
   FLAGS = -g -std=c++17
-  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent
+  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork
   OBJECT_DIR = CMakeFiles/industrialvision_teaching.dir
   OBJECT_FILE_DIR = CMakeFiles/industrialvision_teaching.dir/src/teaching
 
 build CMakeFiles/industrialvision_teaching.dir/src/teaching/state_recognizer.cpp.o: CXX_COMPILER__industrialvision_teaching_unscanned_Debug /home/demo/Desktop/OpenVisionInspector/src/teaching/state_recognizer.cpp || cmake_object_order_depends_target_industrialvision_teaching
-  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_WIDGETS_LIB
+  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_WIDGETS_LIB
   DEP_FILE = CMakeFiles/industrialvision_teaching.dir/src/teaching/state_recognizer.cpp.o.d
   FLAGS = -g -std=c++17
-  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent
+  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork
   OBJECT_DIR = CMakeFiles/industrialvision_teaching.dir
   OBJECT_FILE_DIR = CMakeFiles/industrialvision_teaching.dir/src/teaching
 
 build CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.o: CXX_COMPILER__industrialvision_teaching_unscanned_Debug /home/demo/Desktop/OpenVisionInspector/src/inspection/recipe_evaluator.cpp || cmake_object_order_depends_target_industrialvision_teaching
-  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_WIDGETS_LIB
+  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_WIDGETS_LIB
   DEP_FILE = CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.o.d
   FLAGS = -g -std=c++17
-  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent
+  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork
   OBJECT_DIR = CMakeFiles/industrialvision_teaching.dir
   OBJECT_FILE_DIR = CMakeFiles/industrialvision_teaching.dir/src/inspection
 
 build CMakeFiles/industrialvision_teaching.dir/src/teaching/object_reference.cpp.o: CXX_COMPILER__industrialvision_teaching_unscanned_Debug /home/demo/Desktop/OpenVisionInspector/src/teaching/object_reference.cpp || cmake_object_order_depends_target_industrialvision_teaching
-  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_WIDGETS_LIB
+  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_WIDGETS_LIB
   DEP_FILE = CMakeFiles/industrialvision_teaching.dir/src/teaching/object_reference.cpp.o.d
   FLAGS = -g -std=c++17
-  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent
+  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork
   OBJECT_DIR = CMakeFiles/industrialvision_teaching.dir
   OBJECT_FILE_DIR = CMakeFiles/industrialvision_teaching.dir/src/teaching
 
 build CMakeFiles/industrialvision_teaching.dir/src/teaching/reference_store.cpp.o: CXX_COMPILER__industrialvision_teaching_unscanned_Debug /home/demo/Desktop/OpenVisionInspector/src/teaching/reference_store.cpp || cmake_object_order_depends_target_industrialvision_teaching
-  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_WIDGETS_LIB
+  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_WIDGETS_LIB
   DEP_FILE = CMakeFiles/industrialvision_teaching.dir/src/teaching/reference_store.cpp.o.d
   FLAGS = -g -std=c++17
-  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent
+  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork
   OBJECT_DIR = CMakeFiles/industrialvision_teaching.dir
   OBJECT_FILE_DIR = CMakeFiles/industrialvision_teaching.dir/src/teaching
 
 build CMakeFiles/industrialvision_teaching.dir/src/teaching/image_selection_canvas.cpp.o: CXX_COMPILER__industrialvision_teaching_unscanned_Debug /home/demo/Desktop/OpenVisionInspector/src/teaching/image_selection_canvas.cpp || cmake_object_order_depends_target_industrialvision_teaching
-  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_WIDGETS_LIB
+  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_WIDGETS_LIB
   DEP_FILE = CMakeFiles/industrialvision_teaching.dir/src/teaching/image_selection_canvas.cpp.o.d
   FLAGS = -g -std=c++17
-  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent
+  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork
   OBJECT_DIR = CMakeFiles/industrialvision_teaching.dir
   OBJECT_FILE_DIR = CMakeFiles/industrialvision_teaching.dir/src/teaching
 
 build CMakeFiles/industrialvision_teaching.dir/src/teaching/teaching_page.cpp.o: CXX_COMPILER__industrialvision_teaching_unscanned_Debug /home/demo/Desktop/OpenVisionInspector/src/teaching/teaching_page.cpp || cmake_object_order_depends_target_industrialvision_teaching
-  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_WIDGETS_LIB
+  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_WIDGETS_LIB
   DEP_FILE = CMakeFiles/industrialvision_teaching.dir/src/teaching/teaching_page.cpp.o.d
   FLAGS = -g -std=c++17
-  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent
+  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork
   OBJECT_DIR = CMakeFiles/industrialvision_teaching.dir
   OBJECT_FILE_DIR = CMakeFiles/industrialvision_teaching.dir/src/teaching
 
@@ -346,7 +403,7 @@ build CMakeFiles/industrialvision_teaching.dir/src/teaching/teaching_page.cpp.o:
 #############################################
 # Link the static library libindustrialvision_teaching.a
 
-build libindustrialvision_teaching.a: CXX_STATIC_LIBRARY_LINKER__industrialvision_teaching_Debug CMakeFiles/industrialvision_teaching.dir/industrialvision_teaching_autogen/mocs_compilation.cpp.o CMakeFiles/industrialvision_teaching.dir/src/teaching/roi_geometry.cpp.o CMakeFiles/industrialvision_teaching.dir/src/teaching/template_recognizer.cpp.o CMakeFiles/industrialvision_teaching.dir/src/teaching/object_recognizer.cpp.o CMakeFiles/industrialvision_teaching.dir/src/teaching/state_recognizer.cpp.o CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.o CMakeFiles/industrialvision_teaching.dir/src/teaching/object_reference.cpp.o CMakeFiles/industrialvision_teaching.dir/src/teaching/reference_store.cpp.o CMakeFiles/industrialvision_teaching.dir/src/teaching/image_selection_canvas.cpp.o CMakeFiles/industrialvision_teaching.dir/src/teaching/teaching_page.cpp.o || industrialvision_teaching_autogen industrialvision_teaching_autogen_timestamp_deps
+build libindustrialvision_teaching.a: CXX_STATIC_LIBRARY_LINKER__industrialvision_teaching_Debug CMakeFiles/industrialvision_teaching.dir/industrialvision_teaching_autogen/mocs_compilation.cpp.o CMakeFiles/industrialvision_teaching.dir/src/teaching/roi_geometry.cpp.o CMakeFiles/industrialvision_teaching.dir/src/teaching/template_recognizer.cpp.o CMakeFiles/industrialvision_teaching.dir/src/teaching/object_recognizer.cpp.o CMakeFiles/industrialvision_teaching.dir/src/teaching/state_recognizer.cpp.o CMakeFiles/industrialvision_teaching.dir/src/inspection/recipe_evaluator.cpp.o CMakeFiles/industrialvision_teaching.dir/src/teaching/object_reference.cpp.o CMakeFiles/industrialvision_teaching.dir/src/teaching/reference_store.cpp.o CMakeFiles/industrialvision_teaching.dir/src/teaching/image_selection_canvas.cpp.o CMakeFiles/industrialvision_teaching.dir/src/teaching/teaching_page.cpp.o || industrialvision_teaching_autogen industrialvision_teaching_autogen_timestamp_deps libindustrialvision_ui_support.a
   LANGUAGE_COMPILE_FLAGS = -g
   OBJECT_DIR = CMakeFiles/industrialvision_teaching.dir
   POST_BUILD = :
@@ -361,7 +418,7 @@ build libindustrialvision_teaching.a: CXX_STATIC_LIBRARY_LINKER__industrialvisio
 #############################################
 # Order-only phony target for industrialvision_app
 
-build cmake_object_order_depends_target_industrialvision_app: phony || cmake_object_order_depends_target_industrialvision_camera cmake_object_order_depends_target_industrialvision_teaching industrialvision_app_autogen industrialvision_app_autogen/mocs_compilation.cpp industrialvision_app_autogen/timestamp industrialvision_app_autogen_timestamp_deps
+build cmake_object_order_depends_target_industrialvision_app: phony || cmake_object_order_depends_target_industrialvision_camera cmake_object_order_depends_target_industrialvision_teaching cmake_object_order_depends_target_industrialvision_ui_support industrialvision_app_autogen industrialvision_app_autogen/mocs_compilation.cpp industrialvision_app_autogen/timestamp industrialvision_app_autogen_timestamp_deps
 
 build CMakeFiles/industrialvision_app.dir/industrialvision_app_autogen/mocs_compilation.cpp.o: CXX_COMPILER__industrialvision_app_unscanned_Debug /home/demo/Desktop/OpenVisionInspector/build/industrialvision_app_autogen/mocs_compilation.cpp || cmake_object_order_depends_target_industrialvision_app
   DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_WIDGETS_LIB
@@ -395,11 +452,11 @@ build CMakeFiles/industrialvision_app.dir/src/main_window.cpp.o: CXX_COMPILER__i
 #############################################
 # Link the executable industrialvision_app
 
-build industrialvision_app: CXX_EXECUTABLE_LINKER__industrialvision_app_Debug CMakeFiles/industrialvision_app.dir/industrialvision_app_autogen/mocs_compilation.cpp.o CMakeFiles/industrialvision_app.dir/src/main.cpp.o CMakeFiles/industrialvision_app.dir/src/main_window.cpp.o | libindustrialvision_camera.a libindustrialvision_teaching.a /usr/lib/aarch64-linux-gnu/libsqlite3.so /usr/lib/aarch64-linux-gnu/libQt6Network.so.6.8.2 /usr/lib/aarch64-linux-gnu/libcamera.so /usr/lib/aarch64-linux-gnu/libcamera-base.so /usr/lib/aarch64-linux-gnu/libQt6Widgets.so.6.8.2 /usr/lib/aarch64-linux-gnu/libQt6Gui.so.6.8.2 /usr/lib/aarch64-linux-gnu/libGLX.so /usr/lib/aarch64-linux-gnu/libOpenGL.so /usr/lib/aarch64-linux-gnu/libopencv_videoio.so.4.10.0 /usr/lib/aarch64-linux-gnu/libopencv_imgcodecs.so.4.10.0 /usr/lib/aarch64-linux-gnu/libopencv_imgproc.so.4.10.0 /usr/lib/aarch64-linux-gnu/libopencv_core.so.4.10.0 /usr/lib/aarch64-linux-gnu/libQt6Concurrent.so.6.8.2 /usr/lib/aarch64-linux-gnu/libQt6Core.so.6.8.2 || industrialvision_app_autogen industrialvision_app_autogen_timestamp_deps libindustrialvision_camera.a libindustrialvision_teaching.a
+build industrialvision_app: CXX_EXECUTABLE_LINKER__industrialvision_app_Debug CMakeFiles/industrialvision_app.dir/industrialvision_app_autogen/mocs_compilation.cpp.o CMakeFiles/industrialvision_app.dir/src/main.cpp.o CMakeFiles/industrialvision_app.dir/src/main_window.cpp.o | libindustrialvision_camera.a libindustrialvision_teaching.a /usr/lib/aarch64-linux-gnu/libcamera.so /usr/lib/aarch64-linux-gnu/libcamera-base.so /usr/lib/aarch64-linux-gnu/libQt6Concurrent.so.6.8.2 libindustrialvision_ui_support.a /usr/lib/aarch64-linux-gnu/libsqlite3.so /usr/lib/aarch64-linux-gnu/libopencv_videoio.so.4.10.0 /usr/lib/aarch64-linux-gnu/libopencv_imgcodecs.so.4.10.0 /usr/lib/aarch64-linux-gnu/libopencv_imgproc.so.4.10.0 /usr/lib/aarch64-linux-gnu/libopencv_core.so.4.10.0 /usr/lib/aarch64-linux-gnu/libQt6Widgets.so.6.8.2 /usr/lib/aarch64-linux-gnu/libQt6Gui.so.6.8.2 /usr/lib/aarch64-linux-gnu/libGLX.so /usr/lib/aarch64-linux-gnu/libOpenGL.so /usr/lib/aarch64-linux-gnu/libQt6Network.so.6.8.2 /usr/lib/aarch64-linux-gnu/libQt6Core.so.6.8.2 || industrialvision_app_autogen industrialvision_app_autogen_timestamp_deps libindustrialvision_camera.a libindustrialvision_teaching.a libindustrialvision_ui_support.a
   DEP_FILE = CMakeFiles/industrialvision_app.dir/link.d
   FLAGS = -g
   LINK_FLAGS = -Wl,--dependency-file=CMakeFiles/industrialvision_app.dir/link.d
-  LINK_LIBRARIES = libindustrialvision_camera.a  libindustrialvision_teaching.a  /usr/lib/aarch64-linux-gnu/libsqlite3.so  /usr/lib/aarch64-linux-gnu/libQt6Network.so.6.8.2  /usr/lib/aarch64-linux-gnu/libcamera.so  /usr/lib/aarch64-linux-gnu/libcamera-base.so  /usr/lib/aarch64-linux-gnu/libQt6Widgets.so.6.8.2  /usr/lib/aarch64-linux-gnu/libQt6Gui.so.6.8.2  /usr/lib/aarch64-linux-gnu/libGLX.so  /usr/lib/aarch64-linux-gnu/libOpenGL.so  /usr/lib/aarch64-linux-gnu/libopencv_videoio.so.4.10.0  /usr/lib/aarch64-linux-gnu/libopencv_imgcodecs.so.4.10.0  /usr/lib/aarch64-linux-gnu/libopencv_imgproc.so.4.10.0  /usr/lib/aarch64-linux-gnu/libopencv_core.so.4.10.0  /usr/lib/aarch64-linux-gnu/libQt6Concurrent.so.6.8.2  /usr/lib/aarch64-linux-gnu/libQt6Core.so.6.8.2
+  LINK_LIBRARIES = libindustrialvision_camera.a  libindustrialvision_teaching.a  /usr/lib/aarch64-linux-gnu/libcamera.so  /usr/lib/aarch64-linux-gnu/libcamera-base.so  /usr/lib/aarch64-linux-gnu/libQt6Concurrent.so.6.8.2  libindustrialvision_ui_support.a  /usr/lib/aarch64-linux-gnu/libsqlite3.so  /usr/lib/aarch64-linux-gnu/libopencv_videoio.so.4.10.0  /usr/lib/aarch64-linux-gnu/libopencv_imgcodecs.so.4.10.0  /usr/lib/aarch64-linux-gnu/libopencv_imgproc.so.4.10.0  /usr/lib/aarch64-linux-gnu/libopencv_core.so.4.10.0  /usr/lib/aarch64-linux-gnu/libQt6Widgets.so.6.8.2  /usr/lib/aarch64-linux-gnu/libQt6Gui.so.6.8.2  /usr/lib/aarch64-linux-gnu/libGLX.so  /usr/lib/aarch64-linux-gnu/libOpenGL.so  /usr/lib/aarch64-linux-gnu/libQt6Network.so.6.8.2  /usr/lib/aarch64-linux-gnu/libQt6Core.so.6.8.2
   OBJECT_DIR = CMakeFiles/industrialvision_app.dir
   POST_BUILD = :
   PRE_LINK = :
@@ -457,7 +514,7 @@ build industrialvision_tests: CXX_EXECUTABLE_LINKER__industrialvision_tests_Debu
 #############################################
 # Order-only phony target for industrialvision_ui_tests
 
-build cmake_object_order_depends_target_industrialvision_ui_tests: phony || cmake_object_order_depends_target_industrialvision_camera cmake_object_order_depends_target_industrialvision_teaching industrialvision_ui_tests_autogen industrialvision_ui_tests_autogen/mocs_compilation.cpp industrialvision_ui_tests_autogen/timestamp industrialvision_ui_tests_autogen_timestamp_deps
+build cmake_object_order_depends_target_industrialvision_ui_tests: phony || cmake_object_order_depends_target_industrialvision_camera cmake_object_order_depends_target_industrialvision_teaching cmake_object_order_depends_target_industrialvision_ui_support industrialvision_ui_tests_autogen industrialvision_ui_tests_autogen/mocs_compilation.cpp industrialvision_ui_tests_autogen/timestamp industrialvision_ui_tests_autogen_timestamp_deps
 
 build CMakeFiles/industrialvision_ui_tests.dir/industrialvision_ui_tests_autogen/mocs_compilation.cpp.o: CXX_COMPILER__industrialvision_ui_tests_unscanned_Debug /home/demo/Desktop/OpenVisionInspector/build/industrialvision_ui_tests_autogen/mocs_compilation.cpp || cmake_object_order_depends_target_industrialvision_ui_tests
   DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_TESTCASE_BUILDDIR=\"/home/demo/Desktop/OpenVisionInspector/build\" -DQT_TESTCASE_SOURCEDIR=\"/home/demo/Desktop/OpenVisionInspector\" -DQT_TESTLIB_LIB -DQT_WIDGETS_LIB
@@ -491,11 +548,11 @@ build CMakeFiles/industrialvision_ui_tests.dir/src/main_window.cpp.o: CXX_COMPIL
 #############################################
 # Link the executable industrialvision_ui_tests
 
-build industrialvision_ui_tests: CXX_EXECUTABLE_LINKER__industrialvision_ui_tests_Debug CMakeFiles/industrialvision_ui_tests.dir/industrialvision_ui_tests_autogen/mocs_compilation.cpp.o CMakeFiles/industrialvision_ui_tests.dir/tests/industrialvision_ui_tests.cpp.o CMakeFiles/industrialvision_ui_tests.dir/src/main_window.cpp.o | libindustrialvision_camera.a libindustrialvision_teaching.a /usr/lib/aarch64-linux-gnu/libQt6Test.so.6.8.2 /usr/lib/aarch64-linux-gnu/libsqlite3.so /usr/lib/aarch64-linux-gnu/libQt6Network.so.6.8.2 /usr/lib/aarch64-linux-gnu/libcamera.so /usr/lib/aarch64-linux-gnu/libcamera-base.so /usr/lib/aarch64-linux-gnu/libQt6Widgets.so.6.8.2 /usr/lib/aarch64-linux-gnu/libQt6Gui.so.6.8.2 /usr/lib/aarch64-linux-gnu/libGLX.so /usr/lib/aarch64-linux-gnu/libOpenGL.so /usr/lib/aarch64-linux-gnu/libopencv_videoio.so.4.10.0 /usr/lib/aarch64-linux-gnu/libopencv_imgcodecs.so.4.10.0 /usr/lib/aarch64-linux-gnu/libopencv_imgproc.so.4.10.0 /usr/lib/aarch64-linux-gnu/libopencv_core.so.4.10.0 /usr/lib/aarch64-linux-gnu/libQt6Concurrent.so.6.8.2 /usr/lib/aarch64-linux-gnu/libQt6Core.so.6.8.2 || industrialvision_ui_tests_autogen industrialvision_ui_tests_autogen_timestamp_deps libindustrialvision_camera.a libindustrialvision_teaching.a
+build industrialvision_ui_tests: CXX_EXECUTABLE_LINKER__industrialvision_ui_tests_Debug CMakeFiles/industrialvision_ui_tests.dir/industrialvision_ui_tests_autogen/mocs_compilation.cpp.o CMakeFiles/industrialvision_ui_tests.dir/tests/industrialvision_ui_tests.cpp.o CMakeFiles/industrialvision_ui_tests.dir/src/main_window.cpp.o | libindustrialvision_camera.a libindustrialvision_teaching.a /usr/lib/aarch64-linux-gnu/libQt6Test.so.6.8.2 /usr/lib/aarch64-linux-gnu/libcamera.so /usr/lib/aarch64-linux-gnu/libcamera-base.so /usr/lib/aarch64-linux-gnu/libQt6Concurrent.so.6.8.2 libindustrialvision_ui_support.a /usr/lib/aarch64-linux-gnu/libsqlite3.so /usr/lib/aarch64-linux-gnu/libopencv_videoio.so.4.10.0 /usr/lib/aarch64-linux-gnu/libopencv_imgcodecs.so.4.10.0 /usr/lib/aarch64-linux-gnu/libopencv_imgproc.so.4.10.0 /usr/lib/aarch64-linux-gnu/libopencv_core.so.4.10.0 /usr/lib/aarch64-linux-gnu/libQt6Widgets.so.6.8.2 /usr/lib/aarch64-linux-gnu/libQt6Gui.so.6.8.2 /usr/lib/aarch64-linux-gnu/libGLX.so /usr/lib/aarch64-linux-gnu/libOpenGL.so /usr/lib/aarch64-linux-gnu/libQt6Network.so.6.8.2 /usr/lib/aarch64-linux-gnu/libQt6Core.so.6.8.2 || industrialvision_ui_tests_autogen industrialvision_ui_tests_autogen_timestamp_deps libindustrialvision_camera.a libindustrialvision_teaching.a libindustrialvision_ui_support.a
   DEP_FILE = CMakeFiles/industrialvision_ui_tests.dir/link.d
   FLAGS = -g
   LINK_FLAGS = -Wl,--dependency-file=CMakeFiles/industrialvision_ui_tests.dir/link.d
-  LINK_LIBRARIES = libindustrialvision_camera.a  libindustrialvision_teaching.a  /usr/lib/aarch64-linux-gnu/libQt6Test.so.6.8.2  /usr/lib/aarch64-linux-gnu/libsqlite3.so  /usr/lib/aarch64-linux-gnu/libQt6Network.so.6.8.2  /usr/lib/aarch64-linux-gnu/libcamera.so  /usr/lib/aarch64-linux-gnu/libcamera-base.so  /usr/lib/aarch64-linux-gnu/libQt6Widgets.so.6.8.2  /usr/lib/aarch64-linux-gnu/libQt6Gui.so.6.8.2  /usr/lib/aarch64-linux-gnu/libGLX.so  /usr/lib/aarch64-linux-gnu/libOpenGL.so  /usr/lib/aarch64-linux-gnu/libopencv_videoio.so.4.10.0  /usr/lib/aarch64-linux-gnu/libopencv_imgcodecs.so.4.10.0  /usr/lib/aarch64-linux-gnu/libopencv_imgproc.so.4.10.0  /usr/lib/aarch64-linux-gnu/libopencv_core.so.4.10.0  /usr/lib/aarch64-linux-gnu/libQt6Concurrent.so.6.8.2  /usr/lib/aarch64-linux-gnu/libQt6Core.so.6.8.2
+  LINK_LIBRARIES = libindustrialvision_camera.a  libindustrialvision_teaching.a  /usr/lib/aarch64-linux-gnu/libQt6Test.so.6.8.2  /usr/lib/aarch64-linux-gnu/libcamera.so  /usr/lib/aarch64-linux-gnu/libcamera-base.so  /usr/lib/aarch64-linux-gnu/libQt6Concurrent.so.6.8.2  libindustrialvision_ui_support.a  /usr/lib/aarch64-linux-gnu/libsqlite3.so  /usr/lib/aarch64-linux-gnu/libopencv_videoio.so.4.10.0  /usr/lib/aarch64-linux-gnu/libopencv_imgcodecs.so.4.10.0  /usr/lib/aarch64-linux-gnu/libopencv_imgproc.so.4.10.0  /usr/lib/aarch64-linux-gnu/libopencv_core.so.4.10.0  /usr/lib/aarch64-linux-gnu/libQt6Widgets.so.6.8.2  /usr/lib/aarch64-linux-gnu/libQt6Gui.so.6.8.2  /usr/lib/aarch64-linux-gnu/libGLX.so  /usr/lib/aarch64-linux-gnu/libOpenGL.so  /usr/lib/aarch64-linux-gnu/libQt6Network.so.6.8.2  /usr/lib/aarch64-linux-gnu/libQt6Core.so.6.8.2
   OBJECT_DIR = CMakeFiles/industrialvision_ui_tests.dir
   POST_BUILD = :
   PRE_LINK = :
@@ -509,21 +566,21 @@ build industrialvision_ui_tests: CXX_EXECUTABLE_LINKER__industrialvision_ui_test
 #############################################
 # Order-only phony target for industrialvision_teaching_tests
 
-build cmake_object_order_depends_target_industrialvision_teaching_tests: phony || cmake_object_order_depends_target_industrialvision_teaching industrialvision_teaching_tests_autogen industrialvision_teaching_tests_autogen/mocs_compilation.cpp industrialvision_teaching_tests_autogen/timestamp industrialvision_teaching_tests_autogen_timestamp_deps
+build cmake_object_order_depends_target_industrialvision_teaching_tests: phony || cmake_object_order_depends_target_industrialvision_teaching cmake_object_order_depends_target_industrialvision_ui_support industrialvision_teaching_tests_autogen industrialvision_teaching_tests_autogen/mocs_compilation.cpp industrialvision_teaching_tests_autogen/timestamp industrialvision_teaching_tests_autogen_timestamp_deps
 
 build CMakeFiles/industrialvision_teaching_tests.dir/industrialvision_teaching_tests_autogen/mocs_compilation.cpp.o: CXX_COMPILER__industrialvision_teaching_tests_unscanned_Debug /home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_tests_autogen/mocs_compilation.cpp || cmake_object_order_depends_target_industrialvision_teaching_tests
-  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_TESTCASE_BUILDDIR=\"/home/demo/Desktop/OpenVisionInspector/build\" -DQT_TESTCASE_SOURCEDIR=\"/home/demo/Desktop/OpenVisionInspector\" -DQT_TESTLIB_LIB -DQT_WIDGETS_LIB
+  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_TESTCASE_BUILDDIR=\"/home/demo/Desktop/OpenVisionInspector/build\" -DQT_TESTCASE_SOURCEDIR=\"/home/demo/Desktop/OpenVisionInspector\" -DQT_TESTLIB_LIB -DQT_WIDGETS_LIB
   DEP_FILE = CMakeFiles/industrialvision_teaching_tests.dir/industrialvision_teaching_tests_autogen/mocs_compilation.cpp.o.d
   FLAGS = -g -std=c++17
-  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_tests_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtTest
+  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_tests_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork -isystem /usr/include/aarch64-linux-gnu/qt6/QtTest
   OBJECT_DIR = CMakeFiles/industrialvision_teaching_tests.dir
   OBJECT_FILE_DIR = CMakeFiles/industrialvision_teaching_tests.dir/industrialvision_teaching_tests_autogen
 
 build CMakeFiles/industrialvision_teaching_tests.dir/tests/teaching_tests.cpp.o: CXX_COMPILER__industrialvision_teaching_tests_unscanned_Debug /home/demo/Desktop/OpenVisionInspector/tests/teaching_tests.cpp || cmake_object_order_depends_target_industrialvision_teaching_tests
-  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_TESTCASE_BUILDDIR=\"/home/demo/Desktop/OpenVisionInspector/build\" -DQT_TESTCASE_SOURCEDIR=\"/home/demo/Desktop/OpenVisionInspector\" -DQT_TESTLIB_LIB -DQT_WIDGETS_LIB
+  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_TESTCASE_BUILDDIR=\"/home/demo/Desktop/OpenVisionInspector/build\" -DQT_TESTCASE_SOURCEDIR=\"/home/demo/Desktop/OpenVisionInspector\" -DQT_TESTLIB_LIB -DQT_WIDGETS_LIB
   DEP_FILE = CMakeFiles/industrialvision_teaching_tests.dir/tests/teaching_tests.cpp.o.d
   FLAGS = -g -std=c++17
-  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_tests_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtTest
+  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_tests_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork -isystem /usr/include/aarch64-linux-gnu/qt6/QtTest
   OBJECT_DIR = CMakeFiles/industrialvision_teaching_tests.dir
   OBJECT_FILE_DIR = CMakeFiles/industrialvision_teaching_tests.dir/tests
 
@@ -535,11 +592,11 @@ build CMakeFiles/industrialvision_teaching_tests.dir/tests/teaching_tests.cpp.o:
 #############################################
 # Link the executable industrialvision_teaching_tests
 
-build industrialvision_teaching_tests: CXX_EXECUTABLE_LINKER__industrialvision_teaching_tests_Debug CMakeFiles/industrialvision_teaching_tests.dir/industrialvision_teaching_tests_autogen/mocs_compilation.cpp.o CMakeFiles/industrialvision_teaching_tests.dir/tests/teaching_tests.cpp.o | libindustrialvision_teaching.a /usr/lib/aarch64-linux-gnu/libQt6Test.so.6.8.2 /usr/lib/aarch64-linux-gnu/libQt6Widgets.so.6.8.2 /usr/lib/aarch64-linux-gnu/libQt6Gui.so.6.8.2 /usr/lib/aarch64-linux-gnu/libGLX.so /usr/lib/aarch64-linux-gnu/libOpenGL.so /usr/lib/aarch64-linux-gnu/libQt6Concurrent.so.6.8.2 /usr/lib/aarch64-linux-gnu/libopencv_videoio.so.4.10.0 /usr/lib/aarch64-linux-gnu/libopencv_imgcodecs.so.4.10.0 /usr/lib/aarch64-linux-gnu/libopencv_imgproc.so.4.10.0 /usr/lib/aarch64-linux-gnu/libopencv_core.so.4.10.0 /usr/lib/aarch64-linux-gnu/libQt6Core.so.6.8.2 || industrialvision_teaching_tests_autogen industrialvision_teaching_tests_autogen_timestamp_deps libindustrialvision_teaching.a
+build industrialvision_teaching_tests: CXX_EXECUTABLE_LINKER__industrialvision_teaching_tests_Debug CMakeFiles/industrialvision_teaching_tests.dir/industrialvision_teaching_tests_autogen/mocs_compilation.cpp.o CMakeFiles/industrialvision_teaching_tests.dir/tests/teaching_tests.cpp.o | libindustrialvision_teaching.a /usr/lib/aarch64-linux-gnu/libQt6Test.so.6.8.2 /usr/lib/aarch64-linux-gnu/libQt6Concurrent.so.6.8.2 libindustrialvision_ui_support.a /usr/lib/aarch64-linux-gnu/libQt6Widgets.so.6.8.2 /usr/lib/aarch64-linux-gnu/libQt6Gui.so.6.8.2 /usr/lib/aarch64-linux-gnu/libGLX.so /usr/lib/aarch64-linux-gnu/libOpenGL.so /usr/lib/aarch64-linux-gnu/libopencv_videoio.so.4.10.0 /usr/lib/aarch64-linux-gnu/libopencv_imgcodecs.so.4.10.0 /usr/lib/aarch64-linux-gnu/libopencv_imgproc.so.4.10.0 /usr/lib/aarch64-linux-gnu/libopencv_core.so.4.10.0 /usr/lib/aarch64-linux-gnu/libsqlite3.so /usr/lib/aarch64-linux-gnu/libQt6Network.so.6.8.2 /usr/lib/aarch64-linux-gnu/libQt6Core.so.6.8.2 || industrialvision_teaching_tests_autogen industrialvision_teaching_tests_autogen_timestamp_deps libindustrialvision_teaching.a libindustrialvision_ui_support.a
   DEP_FILE = CMakeFiles/industrialvision_teaching_tests.dir/link.d
   FLAGS = -g
   LINK_FLAGS = -Wl,--dependency-file=CMakeFiles/industrialvision_teaching_tests.dir/link.d
-  LINK_LIBRARIES = libindustrialvision_teaching.a  /usr/lib/aarch64-linux-gnu/libQt6Test.so.6.8.2  /usr/lib/aarch64-linux-gnu/libQt6Widgets.so.6.8.2  /usr/lib/aarch64-linux-gnu/libQt6Gui.so.6.8.2  /usr/lib/aarch64-linux-gnu/libGLX.so  /usr/lib/aarch64-linux-gnu/libOpenGL.so  /usr/lib/aarch64-linux-gnu/libQt6Concurrent.so.6.8.2  /usr/lib/aarch64-linux-gnu/libopencv_videoio.so.4.10.0  /usr/lib/aarch64-linux-gnu/libopencv_imgcodecs.so.4.10.0  /usr/lib/aarch64-linux-gnu/libopencv_imgproc.so.4.10.0  /usr/lib/aarch64-linux-gnu/libopencv_core.so.4.10.0  /usr/lib/aarch64-linux-gnu/libQt6Core.so.6.8.2
+  LINK_LIBRARIES = libindustrialvision_teaching.a  /usr/lib/aarch64-linux-gnu/libQt6Test.so.6.8.2  /usr/lib/aarch64-linux-gnu/libQt6Concurrent.so.6.8.2  libindustrialvision_ui_support.a  /usr/lib/aarch64-linux-gnu/libQt6Widgets.so.6.8.2  /usr/lib/aarch64-linux-gnu/libQt6Gui.so.6.8.2  /usr/lib/aarch64-linux-gnu/libGLX.so  /usr/lib/aarch64-linux-gnu/libOpenGL.so  /usr/lib/aarch64-linux-gnu/libopencv_videoio.so.4.10.0  /usr/lib/aarch64-linux-gnu/libopencv_imgcodecs.so.4.10.0  /usr/lib/aarch64-linux-gnu/libopencv_imgproc.so.4.10.0  /usr/lib/aarch64-linux-gnu/libopencv_core.so.4.10.0  /usr/lib/aarch64-linux-gnu/libsqlite3.so  /usr/lib/aarch64-linux-gnu/libQt6Network.so.6.8.2  /usr/lib/aarch64-linux-gnu/libQt6Core.so.6.8.2
   OBJECT_DIR = CMakeFiles/industrialvision_teaching_tests.dir
   POST_BUILD = :
   PRE_LINK = :
@@ -553,21 +610,21 @@ build industrialvision_teaching_tests: CXX_EXECUTABLE_LINKER__industrialvision_t
 #############################################
 # Order-only phony target for industrialvision_teaching_ui_tests
 
-build cmake_object_order_depends_target_industrialvision_teaching_ui_tests: phony || cmake_object_order_depends_target_industrialvision_teaching industrialvision_teaching_ui_tests_autogen industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp industrialvision_teaching_ui_tests_autogen/timestamp industrialvision_teaching_ui_tests_autogen_timestamp_deps
+build cmake_object_order_depends_target_industrialvision_teaching_ui_tests: phony || cmake_object_order_depends_target_industrialvision_teaching cmake_object_order_depends_target_industrialvision_ui_support industrialvision_teaching_ui_tests_autogen industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp industrialvision_teaching_ui_tests_autogen/timestamp industrialvision_teaching_ui_tests_autogen_timestamp_deps
 
 build CMakeFiles/industrialvision_teaching_ui_tests.dir/industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp.o: CXX_COMPILER__industrialvision_teaching_ui_tests_unscanned_Debug /home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp || cmake_object_order_depends_target_industrialvision_teaching_ui_tests
-  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_TESTCASE_BUILDDIR=\"/home/demo/Desktop/OpenVisionInspector/build\" -DQT_TESTCASE_SOURCEDIR=\"/home/demo/Desktop/OpenVisionInspector\" -DQT_TESTLIB_LIB -DQT_WIDGETS_LIB
+  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_TESTCASE_BUILDDIR=\"/home/demo/Desktop/OpenVisionInspector/build\" -DQT_TESTCASE_SOURCEDIR=\"/home/demo/Desktop/OpenVisionInspector\" -DQT_TESTLIB_LIB -DQT_WIDGETS_LIB
   DEP_FILE = CMakeFiles/industrialvision_teaching_ui_tests.dir/industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp.o.d
   FLAGS = -g -std=c++17
-  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_ui_tests_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtTest
+  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_ui_tests_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork -isystem /usr/include/aarch64-linux-gnu/qt6/QtTest
   OBJECT_DIR = CMakeFiles/industrialvision_teaching_ui_tests.dir
   OBJECT_FILE_DIR = CMakeFiles/industrialvision_teaching_ui_tests.dir/industrialvision_teaching_ui_tests_autogen
 
 build CMakeFiles/industrialvision_teaching_ui_tests.dir/tests/teaching_ui_tests.cpp.o: CXX_COMPILER__industrialvision_teaching_ui_tests_unscanned_Debug /home/demo/Desktop/OpenVisionInspector/tests/teaching_ui_tests.cpp || cmake_object_order_depends_target_industrialvision_teaching_ui_tests
-  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_TESTCASE_BUILDDIR=\"/home/demo/Desktop/OpenVisionInspector/build\" -DQT_TESTCASE_SOURCEDIR=\"/home/demo/Desktop/OpenVisionInspector\" -DQT_TESTLIB_LIB -DQT_WIDGETS_LIB
+  DEFINES = -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_TESTCASE_BUILDDIR=\"/home/demo/Desktop/OpenVisionInspector/build\" -DQT_TESTCASE_SOURCEDIR=\"/home/demo/Desktop/OpenVisionInspector\" -DQT_TESTLIB_LIB -DQT_WIDGETS_LIB
   DEP_FILE = CMakeFiles/industrialvision_teaching_ui_tests.dir/tests/teaching_ui_tests.cpp.o.d
   FLAGS = -g -std=c++17
-  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_ui_tests_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtTest
+  INCLUDES = -I/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_ui_tests_autogen/include -I/home/demo/Desktop/OpenVisionInspector/include -isystem /usr/include/opencv4 -isystem /usr/include/aarch64-linux-gnu/qt6/QtWidgets -isystem /usr/include/aarch64-linux-gnu/qt6 -isystem /usr/include/aarch64-linux-gnu/qt6/QtCore -isystem /usr/lib/aarch64-linux-gnu/qt6/mkspecs/linux-g++ -isystem /usr/include/aarch64-linux-gnu/qt6/QtGui -isystem /usr/include/aarch64-linux-gnu/qt6/QtConcurrent -isystem /usr/include/aarch64-linux-gnu/qt6/QtNetwork -isystem /usr/include/aarch64-linux-gnu/qt6/QtTest
   OBJECT_DIR = CMakeFiles/industrialvision_teaching_ui_tests.dir
   OBJECT_FILE_DIR = CMakeFiles/industrialvision_teaching_ui_tests.dir/tests
 
@@ -579,11 +636,11 @@ build CMakeFiles/industrialvision_teaching_ui_tests.dir/tests/teaching_ui_tests.
 #############################################
 # Link the executable industrialvision_teaching_ui_tests
 
-build industrialvision_teaching_ui_tests: CXX_EXECUTABLE_LINKER__industrialvision_teaching_ui_tests_Debug CMakeFiles/industrialvision_teaching_ui_tests.dir/industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp.o CMakeFiles/industrialvision_teaching_ui_tests.dir/tests/teaching_ui_tests.cpp.o | libindustrialvision_teaching.a /usr/lib/aarch64-linux-gnu/libQt6Test.so.6.8.2 /usr/lib/aarch64-linux-gnu/libQt6Widgets.so.6.8.2 /usr/lib/aarch64-linux-gnu/libQt6Gui.so.6.8.2 /usr/lib/aarch64-linux-gnu/libGLX.so /usr/lib/aarch64-linux-gnu/libOpenGL.so /usr/lib/aarch64-linux-gnu/libQt6Concurrent.so.6.8.2 /usr/lib/aarch64-linux-gnu/libopencv_videoio.so.4.10.0 /usr/lib/aarch64-linux-gnu/libopencv_imgcodecs.so.4.10.0 /usr/lib/aarch64-linux-gnu/libopencv_imgproc.so.4.10.0 /usr/lib/aarch64-linux-gnu/libopencv_core.so.4.10.0 /usr/lib/aarch64-linux-gnu/libQt6Core.so.6.8.2 || industrialvision_teaching_ui_tests_autogen industrialvision_teaching_ui_tests_autogen_timestamp_deps libindustrialvision_teaching.a
+build industrialvision_teaching_ui_tests: CXX_EXECUTABLE_LINKER__industrialvision_teaching_ui_tests_Debug CMakeFiles/industrialvision_teaching_ui_tests.dir/industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp.o CMakeFiles/industrialvision_teaching_ui_tests.dir/tests/teaching_ui_tests.cpp.o | libindustrialvision_teaching.a /usr/lib/aarch64-linux-gnu/libQt6Test.so.6.8.2 /usr/lib/aarch64-linux-gnu/libQt6Concurrent.so.6.8.2 libindustrialvision_ui_support.a /usr/lib/aarch64-linux-gnu/libQt6Widgets.so.6.8.2 /usr/lib/aarch64-linux-gnu/libQt6Gui.so.6.8.2 /usr/lib/aarch64-linux-gnu/libGLX.so /usr/lib/aarch64-linux-gnu/libOpenGL.so /usr/lib/aarch64-linux-gnu/libopencv_videoio.so.4.10.0 /usr/lib/aarch64-linux-gnu/libopencv_imgcodecs.so.4.10.0 /usr/lib/aarch64-linux-gnu/libopencv_imgproc.so.4.10.0 /usr/lib/aarch64-linux-gnu/libopencv_core.so.4.10.0 /usr/lib/aarch64-linux-gnu/libsqlite3.so /usr/lib/aarch64-linux-gnu/libQt6Network.so.6.8.2 /usr/lib/aarch64-linux-gnu/libQt6Core.so.6.8.2 || industrialvision_teaching_ui_tests_autogen industrialvision_teaching_ui_tests_autogen_timestamp_deps libindustrialvision_teaching.a libindustrialvision_ui_support.a
   DEP_FILE = CMakeFiles/industrialvision_teaching_ui_tests.dir/link.d
   FLAGS = -g
   LINK_FLAGS = -Wl,--dependency-file=CMakeFiles/industrialvision_teaching_ui_tests.dir/link.d
-  LINK_LIBRARIES = libindustrialvision_teaching.a  /usr/lib/aarch64-linux-gnu/libQt6Test.so.6.8.2  /usr/lib/aarch64-linux-gnu/libQt6Widgets.so.6.8.2  /usr/lib/aarch64-linux-gnu/libQt6Gui.so.6.8.2  /usr/lib/aarch64-linux-gnu/libGLX.so  /usr/lib/aarch64-linux-gnu/libOpenGL.so  /usr/lib/aarch64-linux-gnu/libQt6Concurrent.so.6.8.2  /usr/lib/aarch64-linux-gnu/libopencv_videoio.so.4.10.0  /usr/lib/aarch64-linux-gnu/libopencv_imgcodecs.so.4.10.0  /usr/lib/aarch64-linux-gnu/libopencv_imgproc.so.4.10.0  /usr/lib/aarch64-linux-gnu/libopencv_core.so.4.10.0  /usr/lib/aarch64-linux-gnu/libQt6Core.so.6.8.2
+  LINK_LIBRARIES = libindustrialvision_teaching.a  /usr/lib/aarch64-linux-gnu/libQt6Test.so.6.8.2  /usr/lib/aarch64-linux-gnu/libQt6Concurrent.so.6.8.2  libindustrialvision_ui_support.a  /usr/lib/aarch64-linux-gnu/libQt6Widgets.so.6.8.2  /usr/lib/aarch64-linux-gnu/libQt6Gui.so.6.8.2  /usr/lib/aarch64-linux-gnu/libGLX.so  /usr/lib/aarch64-linux-gnu/libOpenGL.so  /usr/lib/aarch64-linux-gnu/libopencv_videoio.so.4.10.0  /usr/lib/aarch64-linux-gnu/libopencv_imgcodecs.so.4.10.0  /usr/lib/aarch64-linux-gnu/libopencv_imgproc.so.4.10.0  /usr/lib/aarch64-linux-gnu/libopencv_core.so.4.10.0  /usr/lib/aarch64-linux-gnu/libsqlite3.so  /usr/lib/aarch64-linux-gnu/libQt6Network.so.6.8.2  /usr/lib/aarch64-linux-gnu/libQt6Core.so.6.8.2
   OBJECT_DIR = CMakeFiles/industrialvision_teaching_ui_tests.dir
   POST_BUILD = :
   PRE_LINK = :
@@ -683,9 +740,21 @@ build industrialvision_camera_autogen: phony CMakeFiles/industrialvision_camera_
 
 
 #############################################
+# Utility command for industrialvision_ui_support_autogen_timestamp_deps
+
+build industrialvision_ui_support_autogen_timestamp_deps: phony
+
+
+#############################################
+# Utility command for industrialvision_ui_support_autogen
+
+build industrialvision_ui_support_autogen: phony CMakeFiles/industrialvision_ui_support_autogen industrialvision_ui_support_autogen/timestamp industrialvision_ui_support_autogen/mocs_compilation.cpp industrialvision_ui_support_autogen_timestamp_deps
+
+
+#############################################
 # Utility command for industrialvision_teaching_autogen_timestamp_deps
 
-build industrialvision_teaching_autogen_timestamp_deps: phony
+build industrialvision_teaching_autogen_timestamp_deps: phony libindustrialvision_ui_support.a
 
 
 #############################################
@@ -1002,9 +1071,20 @@ build industrialvision_camera_autogen/timestamp industrialvision_camera_autogen/
 
 
 #############################################
+# Custom command for industrialvision_ui_support_autogen/timestamp
+
+build industrialvision_ui_support_autogen/timestamp industrialvision_ui_support_autogen/mocs_compilation.cpp | ${cmake_ninja_workdir}industrialvision_ui_support_autogen/timestamp ${cmake_ninja_workdir}industrialvision_ui_support_autogen/mocs_compilation.cpp: CUSTOM_COMMAND /usr/lib/qt6/libexec/moc || industrialvision_ui_support_autogen_timestamp_deps
+  COMMAND = cd /home/demo/Desktop/OpenVisionInspector/build && /usr/bin/cmake -E cmake_autogen /home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/industrialvision_ui_support_autogen.dir/AutogenInfo.json Debug && /usr/bin/cmake -E touch /home/demo/Desktop/OpenVisionInspector/build/industrialvision_ui_support_autogen/timestamp && /usr/bin/cmake -E cmake_transform_depfile Ninja gccdepfile /home/demo/Desktop/OpenVisionInspector /home/demo/Desktop/OpenVisionInspector /home/demo/Desktop/OpenVisionInspector/build /home/demo/Desktop/OpenVisionInspector/build /home/demo/Desktop/OpenVisionInspector/build/industrialvision_ui_support_autogen/deps /home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/d/e201c4052c828084552c35cf8560ac9cc361799adb42ab87a2e890e02df4b0e2.d
+  DESC = Automatic MOC for target industrialvision_ui_support
+  depfile = CMakeFiles/d/e201c4052c828084552c35cf8560ac9cc361799adb42ab87a2e890e02df4b0e2.d
+  deps = gcc
+  restat = 1
+
+
+#############################################
 # Custom command for industrialvision_teaching_autogen/timestamp
 
-build industrialvision_teaching_autogen/timestamp industrialvision_teaching_autogen/mocs_compilation.cpp | ${cmake_ninja_workdir}industrialvision_teaching_autogen/timestamp ${cmake_ninja_workdir}industrialvision_teaching_autogen/mocs_compilation.cpp: CUSTOM_COMMAND /usr/lib/qt6/libexec/moc || industrialvision_teaching_autogen_timestamp_deps
+build industrialvision_teaching_autogen/timestamp industrialvision_teaching_autogen/mocs_compilation.cpp | ${cmake_ninja_workdir}industrialvision_teaching_autogen/timestamp ${cmake_ninja_workdir}industrialvision_teaching_autogen/mocs_compilation.cpp: CUSTOM_COMMAND /usr/lib/qt6/libexec/moc || industrialvision_teaching_autogen_timestamp_deps industrialvision_ui_support_autogen industrialvision_ui_support_autogen_timestamp_deps libindustrialvision_ui_support.a
   COMMAND = cd /home/demo/Desktop/OpenVisionInspector/build && /usr/bin/cmake -E cmake_autogen /home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/industrialvision_teaching_autogen.dir/AutogenInfo.json Debug && /usr/bin/cmake -E touch /home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/timestamp && /usr/bin/cmake -E cmake_transform_depfile Ninja gccdepfile /home/demo/Desktop/OpenVisionInspector /home/demo/Desktop/OpenVisionInspector /home/demo/Desktop/OpenVisionInspector/build /home/demo/Desktop/OpenVisionInspector/build /home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_autogen/deps /home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/d/f4322dee99e144118000f61830f4177253c22cf0ec6aebb6542b9c708deb8246.d
   DESC = Automatic MOC for target industrialvision_teaching
   depfile = CMakeFiles/d/f4322dee99e144118000f61830f4177253c22cf0ec6aebb6542b9c708deb8246.d
@@ -1015,7 +1095,7 @@ build industrialvision_teaching_autogen/timestamp industrialvision_teaching_auto
 #############################################
 # Custom command for industrialvision_app_autogen/timestamp
 
-build industrialvision_app_autogen/timestamp industrialvision_app_autogen/mocs_compilation.cpp | ${cmake_ninja_workdir}industrialvision_app_autogen/timestamp ${cmake_ninja_workdir}industrialvision_app_autogen/mocs_compilation.cpp: CUSTOM_COMMAND /usr/lib/qt6/libexec/moc || industrialvision_app_autogen_timestamp_deps industrialvision_camera_autogen industrialvision_camera_autogen_timestamp_deps industrialvision_teaching_autogen industrialvision_teaching_autogen_timestamp_deps libindustrialvision_camera.a libindustrialvision_teaching.a
+build industrialvision_app_autogen/timestamp industrialvision_app_autogen/mocs_compilation.cpp | ${cmake_ninja_workdir}industrialvision_app_autogen/timestamp ${cmake_ninja_workdir}industrialvision_app_autogen/mocs_compilation.cpp: CUSTOM_COMMAND /usr/lib/qt6/libexec/moc || industrialvision_app_autogen_timestamp_deps industrialvision_camera_autogen industrialvision_camera_autogen_timestamp_deps industrialvision_teaching_autogen industrialvision_teaching_autogen_timestamp_deps industrialvision_ui_support_autogen industrialvision_ui_support_autogen_timestamp_deps libindustrialvision_camera.a libindustrialvision_teaching.a libindustrialvision_ui_support.a
   COMMAND = cd /home/demo/Desktop/OpenVisionInspector/build && /usr/bin/cmake -E cmake_autogen /home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/industrialvision_app_autogen.dir/AutogenInfo.json Debug && /usr/bin/cmake -E touch /home/demo/Desktop/OpenVisionInspector/build/industrialvision_app_autogen/timestamp && /usr/bin/cmake -E cmake_transform_depfile Ninja gccdepfile /home/demo/Desktop/OpenVisionInspector /home/demo/Desktop/OpenVisionInspector /home/demo/Desktop/OpenVisionInspector/build /home/demo/Desktop/OpenVisionInspector/build /home/demo/Desktop/OpenVisionInspector/build/industrialvision_app_autogen/deps /home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/d/b441e2934eebd264bf5aa74618131f3971f10a7068758ef51b37e659954ac982.d
   DESC = Automatic MOC for target industrialvision_app
   depfile = CMakeFiles/d/b441e2934eebd264bf5aa74618131f3971f10a7068758ef51b37e659954ac982.d
@@ -1037,7 +1117,7 @@ build industrialvision_tests_autogen/timestamp industrialvision_tests_autogen/mo
 #############################################
 # Custom command for industrialvision_ui_tests_autogen/timestamp
 
-build industrialvision_ui_tests_autogen/timestamp industrialvision_ui_tests_autogen/mocs_compilation.cpp | ${cmake_ninja_workdir}industrialvision_ui_tests_autogen/timestamp ${cmake_ninja_workdir}industrialvision_ui_tests_autogen/mocs_compilation.cpp: CUSTOM_COMMAND /usr/lib/qt6/libexec/moc || industrialvision_camera_autogen industrialvision_camera_autogen_timestamp_deps industrialvision_teaching_autogen industrialvision_teaching_autogen_timestamp_deps industrialvision_ui_tests_autogen_timestamp_deps libindustrialvision_camera.a libindustrialvision_teaching.a
+build industrialvision_ui_tests_autogen/timestamp industrialvision_ui_tests_autogen/mocs_compilation.cpp | ${cmake_ninja_workdir}industrialvision_ui_tests_autogen/timestamp ${cmake_ninja_workdir}industrialvision_ui_tests_autogen/mocs_compilation.cpp: CUSTOM_COMMAND /usr/lib/qt6/libexec/moc || industrialvision_camera_autogen industrialvision_camera_autogen_timestamp_deps industrialvision_teaching_autogen industrialvision_teaching_autogen_timestamp_deps industrialvision_ui_support_autogen industrialvision_ui_support_autogen_timestamp_deps industrialvision_ui_tests_autogen_timestamp_deps libindustrialvision_camera.a libindustrialvision_teaching.a libindustrialvision_ui_support.a
   COMMAND = cd /home/demo/Desktop/OpenVisionInspector/build && /usr/bin/cmake -E cmake_autogen /home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/industrialvision_ui_tests_autogen.dir/AutogenInfo.json Debug && /usr/bin/cmake -E touch /home/demo/Desktop/OpenVisionInspector/build/industrialvision_ui_tests_autogen/timestamp && /usr/bin/cmake -E cmake_transform_depfile Ninja gccdepfile /home/demo/Desktop/OpenVisionInspector /home/demo/Desktop/OpenVisionInspector /home/demo/Desktop/OpenVisionInspector/build /home/demo/Desktop/OpenVisionInspector/build /home/demo/Desktop/OpenVisionInspector/build/industrialvision_ui_tests_autogen/deps /home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/d/dfb796d7148c6706629e5e700293bcd3db33c75ea3fe780042a67474a28f6e17.d
   DESC = Automatic MOC for target industrialvision_ui_tests
   depfile = CMakeFiles/d/dfb796d7148c6706629e5e700293bcd3db33c75ea3fe780042a67474a28f6e17.d
@@ -1048,7 +1128,7 @@ build industrialvision_ui_tests_autogen/timestamp industrialvision_ui_tests_auto
 #############################################
 # Custom command for industrialvision_teaching_tests_autogen/timestamp
 
-build industrialvision_teaching_tests_autogen/timestamp industrialvision_teaching_tests_autogen/mocs_compilation.cpp | ${cmake_ninja_workdir}industrialvision_teaching_tests_autogen/timestamp ${cmake_ninja_workdir}industrialvision_teaching_tests_autogen/mocs_compilation.cpp: CUSTOM_COMMAND /usr/lib/qt6/libexec/moc || industrialvision_teaching_autogen industrialvision_teaching_autogen_timestamp_deps industrialvision_teaching_tests_autogen_timestamp_deps libindustrialvision_teaching.a
+build industrialvision_teaching_tests_autogen/timestamp industrialvision_teaching_tests_autogen/mocs_compilation.cpp | ${cmake_ninja_workdir}industrialvision_teaching_tests_autogen/timestamp ${cmake_ninja_workdir}industrialvision_teaching_tests_autogen/mocs_compilation.cpp: CUSTOM_COMMAND /usr/lib/qt6/libexec/moc || industrialvision_teaching_autogen industrialvision_teaching_autogen_timestamp_deps industrialvision_teaching_tests_autogen_timestamp_deps industrialvision_ui_support_autogen industrialvision_ui_support_autogen_timestamp_deps libindustrialvision_teaching.a libindustrialvision_ui_support.a
   COMMAND = cd /home/demo/Desktop/OpenVisionInspector/build && /usr/bin/cmake -E cmake_autogen /home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/industrialvision_teaching_tests_autogen.dir/AutogenInfo.json Debug && /usr/bin/cmake -E touch /home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_tests_autogen/timestamp && /usr/bin/cmake -E cmake_transform_depfile Ninja gccdepfile /home/demo/Desktop/OpenVisionInspector /home/demo/Desktop/OpenVisionInspector /home/demo/Desktop/OpenVisionInspector/build /home/demo/Desktop/OpenVisionInspector/build /home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_tests_autogen/deps /home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/d/4c3aa64a80cbabac95adaca926ef7b6dfe64b19df4ca590a17a5418ceddca327.d
   DESC = Automatic MOC for target industrialvision_teaching_tests
   depfile = CMakeFiles/d/4c3aa64a80cbabac95adaca926ef7b6dfe64b19df4ca590a17a5418ceddca327.d
@@ -1059,7 +1139,7 @@ build industrialvision_teaching_tests_autogen/timestamp industrialvision_teachin
 #############################################
 # Custom command for industrialvision_teaching_ui_tests_autogen/timestamp
 
-build industrialvision_teaching_ui_tests_autogen/timestamp industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp | ${cmake_ninja_workdir}industrialvision_teaching_ui_tests_autogen/timestamp ${cmake_ninja_workdir}industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp: CUSTOM_COMMAND /usr/lib/qt6/libexec/moc || industrialvision_teaching_autogen industrialvision_teaching_autogen_timestamp_deps industrialvision_teaching_ui_tests_autogen_timestamp_deps libindustrialvision_teaching.a
+build industrialvision_teaching_ui_tests_autogen/timestamp industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp | ${cmake_ninja_workdir}industrialvision_teaching_ui_tests_autogen/timestamp ${cmake_ninja_workdir}industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp: CUSTOM_COMMAND /usr/lib/qt6/libexec/moc || industrialvision_teaching_autogen industrialvision_teaching_autogen_timestamp_deps industrialvision_teaching_ui_tests_autogen_timestamp_deps industrialvision_ui_support_autogen industrialvision_ui_support_autogen_timestamp_deps libindustrialvision_teaching.a libindustrialvision_ui_support.a
   COMMAND = cd /home/demo/Desktop/OpenVisionInspector/build && /usr/bin/cmake -E cmake_autogen /home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/industrialvision_teaching_ui_tests_autogen.dir/AutogenInfo.json Debug && /usr/bin/cmake -E touch /home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_ui_tests_autogen/timestamp && /usr/bin/cmake -E cmake_transform_depfile Ninja gccdepfile /home/demo/Desktop/OpenVisionInspector /home/demo/Desktop/OpenVisionInspector /home/demo/Desktop/OpenVisionInspector/build /home/demo/Desktop/OpenVisionInspector/build /home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_ui_tests_autogen/deps /home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/d/1d352567767e53dffe251e21c9557967f4d15546acdf429df70f5df8ec3f52c2.d
   DESC = Automatic MOC for target industrialvision_teaching_ui_tests
   depfile = CMakeFiles/d/1d352567767e53dffe251e21c9557967f4d15546acdf429df70f5df8ec3f52c2.d
@@ -1085,15 +1165,21 @@ build CMakeFiles/industrialvision_camera_autogen | ${cmake_ninja_workdir}CMakeFi
 
 
 #############################################
+# Phony custom command for CMakeFiles/industrialvision_ui_support_autogen
+
+build CMakeFiles/industrialvision_ui_support_autogen | ${cmake_ninja_workdir}CMakeFiles/industrialvision_ui_support_autogen: phony industrialvision_ui_support_autogen/timestamp || industrialvision_ui_support_autogen_timestamp_deps
+
+
+#############################################
 # Phony custom command for CMakeFiles/industrialvision_teaching_autogen
 
-build CMakeFiles/industrialvision_teaching_autogen | ${cmake_ninja_workdir}CMakeFiles/industrialvision_teaching_autogen: phony industrialvision_teaching_autogen/timestamp || industrialvision_teaching_autogen_timestamp_deps
+build CMakeFiles/industrialvision_teaching_autogen | ${cmake_ninja_workdir}CMakeFiles/industrialvision_teaching_autogen: phony industrialvision_teaching_autogen/timestamp || industrialvision_teaching_autogen_timestamp_deps industrialvision_ui_support_autogen industrialvision_ui_support_autogen_timestamp_deps libindustrialvision_ui_support.a
 
 
 #############################################
 # Phony custom command for CMakeFiles/industrialvision_app_autogen
 
-build CMakeFiles/industrialvision_app_autogen | ${cmake_ninja_workdir}CMakeFiles/industrialvision_app_autogen: phony industrialvision_app_autogen/timestamp || industrialvision_app_autogen_timestamp_deps industrialvision_camera_autogen industrialvision_camera_autogen_timestamp_deps industrialvision_teaching_autogen industrialvision_teaching_autogen_timestamp_deps libindustrialvision_camera.a libindustrialvision_teaching.a
+build CMakeFiles/industrialvision_app_autogen | ${cmake_ninja_workdir}CMakeFiles/industrialvision_app_autogen: phony industrialvision_app_autogen/timestamp || industrialvision_app_autogen_timestamp_deps industrialvision_camera_autogen industrialvision_camera_autogen_timestamp_deps industrialvision_teaching_autogen industrialvision_teaching_autogen_timestamp_deps industrialvision_ui_support_autogen industrialvision_ui_support_autogen_timestamp_deps libindustrialvision_camera.a libindustrialvision_teaching.a libindustrialvision_ui_support.a
 
 
 #############################################
@@ -1105,19 +1191,19 @@ build CMakeFiles/industrialvision_tests_autogen | ${cmake_ninja_workdir}CMakeFil
 #############################################
 # Phony custom command for CMakeFiles/industrialvision_ui_tests_autogen
 
-build CMakeFiles/industrialvision_ui_tests_autogen | ${cmake_ninja_workdir}CMakeFiles/industrialvision_ui_tests_autogen: phony industrialvision_ui_tests_autogen/timestamp || industrialvision_camera_autogen industrialvision_camera_autogen_timestamp_deps industrialvision_teaching_autogen industrialvision_teaching_autogen_timestamp_deps industrialvision_ui_tests_autogen_timestamp_deps libindustrialvision_camera.a libindustrialvision_teaching.a
+build CMakeFiles/industrialvision_ui_tests_autogen | ${cmake_ninja_workdir}CMakeFiles/industrialvision_ui_tests_autogen: phony industrialvision_ui_tests_autogen/timestamp || industrialvision_camera_autogen industrialvision_camera_autogen_timestamp_deps industrialvision_teaching_autogen industrialvision_teaching_autogen_timestamp_deps industrialvision_ui_support_autogen industrialvision_ui_support_autogen_timestamp_deps industrialvision_ui_tests_autogen_timestamp_deps libindustrialvision_camera.a libindustrialvision_teaching.a libindustrialvision_ui_support.a
 
 
 #############################################
 # Phony custom command for CMakeFiles/industrialvision_teaching_tests_autogen
 
-build CMakeFiles/industrialvision_teaching_tests_autogen | ${cmake_ninja_workdir}CMakeFiles/industrialvision_teaching_tests_autogen: phony industrialvision_teaching_tests_autogen/timestamp || industrialvision_teaching_autogen industrialvision_teaching_autogen_timestamp_deps industrialvision_teaching_tests_autogen_timestamp_deps libindustrialvision_teaching.a
+build CMakeFiles/industrialvision_teaching_tests_autogen | ${cmake_ninja_workdir}CMakeFiles/industrialvision_teaching_tests_autogen: phony industrialvision_teaching_tests_autogen/timestamp || industrialvision_teaching_autogen industrialvision_teaching_autogen_timestamp_deps industrialvision_teaching_tests_autogen_timestamp_deps industrialvision_ui_support_autogen industrialvision_ui_support_autogen_timestamp_deps libindustrialvision_teaching.a libindustrialvision_ui_support.a
 
 
 #############################################
 # Phony custom command for CMakeFiles/industrialvision_teaching_ui_tests_autogen
 
-build CMakeFiles/industrialvision_teaching_ui_tests_autogen | ${cmake_ninja_workdir}CMakeFiles/industrialvision_teaching_ui_tests_autogen: phony industrialvision_teaching_ui_tests_autogen/timestamp || industrialvision_teaching_autogen industrialvision_teaching_autogen_timestamp_deps industrialvision_teaching_ui_tests_autogen_timestamp_deps libindustrialvision_teaching.a
+build CMakeFiles/industrialvision_teaching_ui_tests_autogen | ${cmake_ninja_workdir}CMakeFiles/industrialvision_teaching_ui_tests_autogen: phony industrialvision_teaching_ui_tests_autogen/timestamp || industrialvision_teaching_autogen industrialvision_teaching_autogen_timestamp_deps industrialvision_teaching_ui_tests_autogen_timestamp_deps industrialvision_ui_support_autogen industrialvision_ui_support_autogen_timestamp_deps libindustrialvision_teaching.a libindustrialvision_ui_support.a
 
 
 #############################################
@@ -1132,6 +1218,8 @@ build industrialvision_camera: phony libindustrialvision_camera.a
 
 build industrialvision_teaching: phony libindustrialvision_teaching.a
 
+build industrialvision_ui_support: phony libindustrialvision_ui_support.a
+
 # =============================================================================
 # Folder targets.
 
@@ -1140,7 +1228,7 @@ build industrialvision_teaching: phony libindustrialvision_teaching.a
 #############################################
 # Folder: /home/demo/Desktop/OpenVisionInspector/build
 
-build all: phony libindustrialvision_camera.a libindustrialvision_teaching.a industrialvision_app industrialvision_tests industrialvision_ui_tests industrialvision_teaching_tests industrialvision_teaching_ui_tests industrialvision_camera_tests
+build all: phony libindustrialvision_camera.a libindustrialvision_ui_support.a libindustrialvision_teaching.a industrialvision_app industrialvision_tests industrialvision_ui_tests industrialvision_teaching_tests industrialvision_teaching_ui_tests industrialvision_camera_tests
 
 # =============================================================================
 # Built-in targets

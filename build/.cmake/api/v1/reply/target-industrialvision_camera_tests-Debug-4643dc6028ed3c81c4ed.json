@@ -2,7 +2,7 @@
 	"artifacts" : 
 	[
 		{
-			"path" : "industrialvision_teaching_ui_tests"
+			"path" : "industrialvision_camera_tests"
 		}
 	],
 	"backtrace" : 1,
@@ -12,20 +12,20 @@
 		[
 			"add_executable",
 			"target_link_libraries",
-			"set_target_properties",
-			"include",
-			"find_package",
 			"set_property",
+			"find_package",
 			"find_dependency",
 			"_qt_internal_find_third_party_dependencies",
-			"_qt_internal_find_qt_dependencies"
+			"include",
+			"_qt_internal_find_qt_dependencies",
+			"set_target_properties",
+			"_pkg_create_imp_target",
+			"_pkg_recalculate",
+			"pkg_check_modules"
 		],
 		"files" : 
 		[
 			"CMakeLists.txt",
-			"/usr/lib/aarch64-linux-gnu/cmake/Qt6Widgets/Qt6WidgetsTargets.cmake",
-			"/usr/lib/aarch64-linux-gnu/cmake/Qt6Widgets/Qt6WidgetsConfig.cmake",
-			"/usr/lib/aarch64-linux-gnu/cmake/Qt6/Qt6Config.cmake",
 			"/usr/share/cmake-3.31/Modules/FindOpenGL.cmake",
 			"/usr/lib/aarch64-linux-gnu/cmake/Qt6/FindWrapOpenGL.cmake",
 			"/usr/share/cmake-3.31/Modules/CMakeFindDependencyMacro.cmake",
@@ -33,6 +33,9 @@
 			"/usr/lib/aarch64-linux-gnu/cmake/Qt6Gui/Qt6GuiDependencies.cmake",
 			"/usr/lib/aarch64-linux-gnu/cmake/Qt6Gui/Qt6GuiConfig.cmake",
 			"/usr/lib/aarch64-linux-gnu/cmake/Qt6Widgets/Qt6WidgetsDependencies.cmake",
+			"/usr/lib/aarch64-linux-gnu/cmake/Qt6Widgets/Qt6WidgetsConfig.cmake",
+			"/usr/lib/aarch64-linux-gnu/cmake/Qt6/Qt6Config.cmake",
+			"/usr/share/cmake-3.31/Modules/FindPkgConfig.cmake",
 			"/usr/lib/aarch64-linux-gnu/cmake/Qt6Test/Qt6TestTargets.cmake",
 			"/usr/lib/aarch64-linux-gnu/cmake/Qt6Test/Qt6TestConfig.cmake"
 		],
@@ -44,178 +47,186 @@
 			{
 				"command" : 0,
 				"file" : 0,
-				"line" : 94,
+				"line" : 111,
 				"parent" : 0
 			},
 			{
 				"command" : 1,
 				"file" : 0,
-				"line" : 95,
+				"line" : 114,
 				"parent" : 0
 			},
 			{
 				"command" : 1,
 				"file" : 0,
-				"line" : 61,
+				"line" : 37,
 				"parent" : 0
 			},
 			{
-				"command" : 4,
+				"command" : 3,
 				"file" : 0,
 				"line" : 11,
 				"parent" : 0
 			},
 			{
-				"file" : 3,
+				"file" : 9,
 				"parent" : 4
 			},
 			{
-				"command" : 4,
-				"file" : 3,
+				"command" : 3,
+				"file" : 9,
 				"line" : 200,
 				"parent" : 5
 			},
 			{
-				"file" : 2,
+				"file" : 8,
 				"parent" : 6
 			},
 			{
-				"command" : 3,
-				"file" : 2,
-				"line" : 65,
-				"parent" : 7
-			},
-			{
-				"file" : 1,
-				"parent" : 8
-			},
-			{
-				"command" : 2,
-				"file" : 1,
-				"line" : 71,
-				"parent" : 9
-			},
-			{
-				"command" : 3,
-				"file" : 2,
+				"command" : 6,
+				"file" : 8,
 				"line" : 53,
 				"parent" : 7
 			},
 			{
-				"file" : 10,
+				"file" : 7,
+				"parent" : 8
+			},
+			{
+				"command" : 7,
+				"file" : 7,
+				"line" : 45,
+				"parent" : 9
+			},
+			{
+				"command" : 4,
+				"file" : 4,
+				"line" : 145,
+				"parent" : 10
+			},
+			{
+				"command" : 3,
+				"file" : 3,
+				"line" : 76,
 				"parent" : 11
 			},
 			{
-				"command" : 8,
-				"file" : 10,
-				"line" : 45,
+				"file" : 6,
 				"parent" : 12
 			},
 			{
 				"command" : 6,
-				"file" : 7,
-				"line" : 145,
+				"file" : 6,
+				"line" : 53,
 				"parent" : 13
 			},
 			{
-				"command" : 4,
-				"file" : 6,
-				"line" : 76,
+				"file" : 5,
 				"parent" : 14
 			},
 			{
-				"file" : 9,
+				"command" : 5,
+				"file" : 5,
+				"line" : 37,
 				"parent" : 15
 			},
 			{
-				"command" : 3,
-				"file" : 9,
-				"line" : 53,
+				"command" : 4,
+				"file" : 4,
+				"line" : 36,
 				"parent" : 16
 			},
 			{
-				"file" : 8,
+				"command" : 3,
+				"file" : 3,
+				"line" : 76,
 				"parent" : 17
 			},
 			{
-				"command" : 7,
-				"file" : 8,
-				"line" : 37,
+				"file" : 2,
 				"parent" : 18
 			},
 			{
-				"command" : 6,
-				"file" : 7,
-				"line" : 36,
+				"command" : 3,
+				"file" : 2,
+				"line" : 13,
 				"parent" : 19
 			},
 			{
-				"command" : 4,
-				"file" : 6,
-				"line" : 76,
+				"file" : 1,
 				"parent" : 20
 			},
 			{
-				"file" : 5,
+				"command" : 2,
+				"file" : 1,
+				"line" : 712,
 				"parent" : 21
 			},
 			{
-				"command" : 4,
-				"file" : 5,
-				"line" : 13,
-				"parent" : 22
-			},
-			{
-				"file" : 4,
-				"parent" : 23
-			},
-			{
-				"command" : 5,
-				"file" : 4,
-				"line" : 712,
-				"parent" : 24
-			},
-			{
-				"command" : 2,
-				"file" : 4,
+				"command" : 8,
+				"file" : 1,
 				"line" : 710,
-				"parent" : 24
+				"parent" : 21
 			},
 			{
-				"command" : 4,
+				"command" : 11,
 				"file" : 0,
-				"line" : 74,
+				"line" : 14,
 				"parent" : 0
 			},
 			{
-				"file" : 3,
-				"parent" : 27
+				"command" : 10,
+				"file" : 10,
+				"line" : 881,
+				"parent" : 24
 			},
 			{
-				"command" : 4,
-				"file" : 3,
-				"line" : 200,
-				"parent" : 28
-			},
-			{
-				"file" : 12,
-				"parent" : 29
-			},
-			{
-				"command" : 3,
-				"file" : 12,
-				"line" : 65,
-				"parent" : 30
-			},
-			{
-				"file" : 11,
-				"parent" : 31
+				"command" : 9,
+				"file" : 10,
+				"line" : 365,
+				"parent" : 25
 			},
 			{
 				"command" : 2,
+				"file" : 10,
+				"line" : 346,
+				"parent" : 26
+			},
+			{
+				"command" : 3,
+				"file" : 0,
+				"line" : 86,
+				"parent" : 0
+			},
+			{
+				"file" : 9,
+				"parent" : 28
+			},
+			{
+				"command" : 3,
+				"file" : 9,
+				"line" : 200,
+				"parent" : 29
+			},
+			{
+				"file" : 12,
+				"parent" : 30
+			},
+			{
+				"command" : 6,
+				"file" : 12,
+				"line" : 65,
+				"parent" : 31
+			},
+			{
+				"file" : 11,
+				"parent" : 32
+			},
+			{
+				"command" : 8,
 				"file" : 11,
 				"line" : 71,
-				"parent" : 32
+				"parent" : 33
 			}
 		]
 	},
@@ -230,10 +241,6 @@
 			],
 			"defines" : 
 			[
-				{
-					"backtrace" : 2,
-					"define" : "QT_CONCURRENT_LIB"
-				},
 				{
 					"backtrace" : 2,
 					"define" : "QT_CORE_LIB"
@@ -253,17 +260,13 @@
 				{
 					"backtrace" : 2,
 					"define" : "QT_TESTLIB_LIB"
-				},
-				{
-					"backtrace" : 2,
-					"define" : "QT_WIDGETS_LIB"
 				}
 			],
 			"includes" : 
 			[
 				{
 					"backtrace" : 0,
-					"path" : "/home/demo/Desktop/OpenVisionInspector/build/industrialvision_teaching_ui_tests_autogen/include"
+					"path" : "/home/demo/Desktop/OpenVisionInspector/build/industrialvision_camera_tests_autogen/include"
 				},
 				{
 					"backtrace" : 2,
@@ -277,7 +280,7 @@
 				{
 					"backtrace" : 2,
 					"isSystem" : true,
-					"path" : "/usr/include/aarch64-linux-gnu/qt6/QtWidgets"
+					"path" : "/usr/include/aarch64-linux-gnu/qt6/QtGui"
 				},
 				{
 					"backtrace" : 2,
@@ -297,12 +300,7 @@
 				{
 					"backtrace" : 2,
 					"isSystem" : true,
-					"path" : "/usr/include/aarch64-linux-gnu/qt6/QtGui"
-				},
-				{
-					"backtrace" : 2,
-					"isSystem" : true,
-					"path" : "/usr/include/aarch64-linux-gnu/qt6/QtConcurrent"
+					"path" : "/usr/include/libcamera"
 				},
 				{
 					"backtrace" : 2,
@@ -332,17 +330,17 @@
 	[
 		{
 			"backtrace" : 2,
-			"id" : "industrialvision_teaching::@6890427a1f51a3e7e1df"
+			"id" : "industrialvision_camera::@6890427a1f51a3e7e1df"
 		},
 		{
-			"id" : "industrialvision_teaching_ui_tests_autogen_timestamp_deps::@6890427a1f51a3e7e1df"
+			"id" : "industrialvision_camera_tests_autogen_timestamp_deps::@6890427a1f51a3e7e1df"
 		},
 		{
 			"backtrace" : 0,
-			"id" : "industrialvision_teaching_ui_tests_autogen::@6890427a1f51a3e7e1df"
+			"id" : "industrialvision_camera_tests_autogen::@6890427a1f51a3e7e1df"
 		}
 	],
-	"id" : "industrialvision_teaching_ui_tests::@6890427a1f51a3e7e1df",
+	"id" : "industrialvision_camera_tests::@6890427a1f51a3e7e1df",
 	"link" : 
 	{
 		"commandFragments" : 
@@ -357,7 +355,7 @@
 			},
 			{
 				"backtrace" : 2,
-				"fragment" : "libindustrialvision_teaching.a",
+				"fragment" : "libindustrialvision_camera.a",
 				"role" : "libraries"
 			},
 			{
@@ -367,27 +365,27 @@
 			},
 			{
 				"backtrace" : 3,
-				"fragment" : "/usr/lib/aarch64-linux-gnu/libQt6Widgets.so.6.8.2",
-				"role" : "libraries"
-			},
-			{
-				"backtrace" : 10,
 				"fragment" : "/usr/lib/aarch64-linux-gnu/libQt6Gui.so.6.8.2",
 				"role" : "libraries"
 			},
 			{
-				"backtrace" : 25,
+				"backtrace" : 22,
 				"fragment" : "/usr/lib/aarch64-linux-gnu/libGLX.so",
 				"role" : "libraries"
 			},
 			{
-				"backtrace" : 26,
+				"backtrace" : 23,
 				"fragment" : "/usr/lib/aarch64-linux-gnu/libOpenGL.so",
 				"role" : "libraries"
 			},
 			{
-				"backtrace" : 3,
-				"fragment" : "/usr/lib/aarch64-linux-gnu/libQt6Concurrent.so.6.8.2",
+				"backtrace" : 27,
+				"fragment" : "/usr/lib/aarch64-linux-gnu/libcamera.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 27,
+				"fragment" : "/usr/lib/aarch64-linux-gnu/libcamera-base.so",
 				"role" : "libraries"
 			},
 			{
@@ -411,15 +409,15 @@
 				"role" : "libraries"
 			},
 			{
-				"backtrace" : 33,
+				"backtrace" : 34,
 				"fragment" : "/usr/lib/aarch64-linux-gnu/libQt6Core.so.6.8.2",
 				"role" : "libraries"
 			}
 		],
 		"language" : "CXX"
 	},
-	"name" : "industrialvision_teaching_ui_tests",
-	"nameOnDisk" : "industrialvision_teaching_ui_tests",
+	"name" : "industrialvision_camera_tests",
+	"nameOnDisk" : "industrialvision_camera_tests",
 	"paths" : 
 	{
 		"build" : ".",
@@ -456,25 +454,25 @@
 			"backtrace" : 0,
 			"compileGroupIndex" : 0,
 			"isGenerated" : true,
-			"path" : "build/industrialvision_teaching_ui_tests_autogen/mocs_compilation.cpp",
+			"path" : "build/industrialvision_camera_tests_autogen/mocs_compilation.cpp",
 			"sourceGroupIndex" : 0
 		},
 		{
 			"backtrace" : 1,
 			"compileGroupIndex" : 0,
-			"path" : "tests/teaching_ui_tests.cpp",
+			"path" : "tests/camera_manager_tests.cpp",
 			"sourceGroupIndex" : 0
 		},
 		{
 			"backtrace" : 0,
 			"isGenerated" : true,
-			"path" : "build/industrialvision_teaching_ui_tests_autogen/timestamp",
+			"path" : "build/industrialvision_camera_tests_autogen/timestamp",
 			"sourceGroupIndex" : 1
 		},
 		{
 			"backtrace" : 0,
 			"isGenerated" : true,
-			"path" : "build/industrialvision_teaching_ui_tests_autogen/timestamp.rule",
+			"path" : "build/industrialvision_camera_tests_autogen/timestamp.rule",
 			"sourceGroupIndex" : 2
 		}
 	],

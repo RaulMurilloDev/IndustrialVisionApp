@@ -41,6 +41,18 @@ target_include_directories(industrialvision_camera PUBLIC ${OpenCV_INCLUDE_DIRS}
 target_compile_features(industrialvision_camera PRIVATE cxx_std_20)
 set_source_files_properties(src/camera_manager.cpp PROPERTIES COMPILE_DEFINITIONS QT_NO_KEYWORDS)
 
+add_library(industrialvision_ui_support STATIC
+    src/login_dialog.cpp
+    src/i18n.cpp
+    src/i18n_es.cpp
+    include/industrialvision/ui/login_dialog.hpp
+    include/industrialvision/ui/i18n.hpp
+)
+target_include_directories(industrialvision_ui_support PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+target_link_libraries(industrialvision_ui_support PUBLIC industrialvision Qt6::Widgets Qt6::Network)
+
 add_library(industrialvision_teaching STATIC
     src/teaching/roi_geometry.cpp
     src/teaching/template_recognizer.cpp
@@ -58,7 +70,7 @@ target_include_directories(industrialvision_teaching PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
     ${OpenCV_INCLUDE_DIRS}
 )
-target_link_libraries(industrialvision_teaching PUBLIC Qt6::Widgets Qt6::Concurrent ${OpenCV_LIBS})
+target_link_libraries(industrialvision_teaching PUBLIC Qt6::Widgets Qt6::Concurrent ${OpenCV_LIBS} industrialvision_ui_support)
 
 add_executable(industrialvision_app
     src/main.cpp
