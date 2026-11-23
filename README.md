@@ -71,6 +71,8 @@ cmake --build build --parallel
 
 The application window opens before camera discovery starts. It searches for libcamera and V4L2 inputs, prefers a USB/V4L2 device when no saved camera is available, and automatically retries discovery every three seconds if a camera is disconnected or unavailable. You can also use **Refresh devices** or select another camera, including a compatible USB microscope. The Production page remains available without a camera; live capture and inspection require an available input. The scanner-triggered workflow is for engineering evaluation only. Do not use its test results to accept/reject production parts.
 
+If `rpicam-hello --list-cameras` finds the camera in the Raspberry Pi desktop terminal but the app cannot see any camera devices in your editor session, run the app from that desktop terminal. Stop any running `rpicam-hello` preview with Ctrl+C first so it releases the camera.
+
 ## Engineering Tests
 
 1. In **Recipe Library**, create a recipe.

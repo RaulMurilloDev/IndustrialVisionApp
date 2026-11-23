@@ -374,9 +374,9 @@ protected:
             return false;
         }
         if (type == QEvent::Show) {
-            const bool is_window = widget->isWindow();
             syncTree(widget);
-            if (is_window && widget->layout()) {
+            // Qt positions and sizes transient popups, including combo box lists.
+            if (widget->isWindow() && widget->windowType() != Qt::Popup && widget->layout()) {
                 QTimer::singleShot(0, widget, [widget] { widget->adjustSize(); });
             }
         } else if (qobject_cast<QLabel*>(widget) || qobject_cast<QAbstractButton*>(widget)) {

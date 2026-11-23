@@ -141,7 +141,7 @@ void TeachingPage::buildUi() {
     pan_button_->setCheckable(true);
     zoom_in_button_->setToolTip(tr("Zoom in (Ctrl + mouse wheel)"));
     zoom_out_button_->setToolTip(tr("Zoom out (Ctrl + mouse wheel)"));
-    pan_button_->setToolTip(tr("Drag to move the image; turn off to draw or edit the ROI"));
+    pan_button_->setToolTip(tr("Click to toggle Hand. Hold the mouse wheel and drag to pan temporarily."));
     const auto zoom_icon = [](bool plus) {
         QPixmap pixmap(18, 18);
         pixmap.fill(Qt::transparent);
@@ -1532,6 +1532,7 @@ void TeachingPage::showViewer(const QString& title, const cv::Mat& image, const 
     auto* layout = new QVBoxLayout(&dialog);
     auto* viewer = new ImageSelectionCanvas(&dialog);
     viewer->setObjectName("teachExampleViewerCanvas");
+    viewer->setMarkerAppearance(canvas_->markerAppearance());
     viewer->setImage(bgrToImage(image));
     std::vector<ImageSelectionCanvas::Marker> markers;
     for (const QRect& rect : dashed) {

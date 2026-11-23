@@ -939,7 +939,7 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     camera_device_selector_ = new QComboBox(readiness_card);
     camera_device_selector_->setObjectName("cameraDeviceSelector");
     camera_device_selector_->setMinimumWidth(280);
-    camera_device_selector_->setEnabled(false);
+    camera_device_selector_->addItem("No video input available");
     auto* refresh_camera_devices_button = new QPushButton("Refresh devices", readiness_card);
     refresh_camera_devices_button->setObjectName("refreshCameraDevicesButton");
     camera_device_row->addWidget(new QLabel("Video input", readiness_card));
@@ -1027,7 +1027,6 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     production_diagnostics_layout->addWidget(production_diagnostics_);
     production_diagnostics_->setVisible(false);
     connect(diagnostics_group, &QGroupBox::toggled, production_diagnostics_, &QWidget::setVisible);
-    production_info_layout->addLayout(camera_device_row);
     production_info_layout->addWidget(diagnostics_group);
     camera_preview_ = new CameraPreview(production_splitter_);
     camera_preview_->setText("Waiting for camera frame");
@@ -1043,6 +1042,7 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     production_info_panel_->setMinimumWidth(280);
     production_splitter_->setSizes({360, 840});
     production_info_panel_->hide();
+    readiness_layout->addLayout(camera_device_row);
     readiness_layout->addWidget(production_splitter_, 1);
     production_layout->addWidget(readiness_card, 1);
     pages_->addWidget(production_page);
@@ -1552,8 +1552,6 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
             this, &MainWindow::startLandmarkCapture);
     connect(save_settings_button, &QPushButton::clicked, this, &MainWindow::saveVisionSettings);
     engineer_tabs->addTab(vision_tab, "Vision Lab");
-    // Vision Lab is hidden for now; its widgets and logic stay alive and are reachable by index 0.
-    engineer_tabs->setTabVisible(0, false);
 
     teaching_page_ = new TeachingPage([this] { return latest_camera_image_; }, engineer_tabs);
     engineer_tabs->addTab(teaching_page_, "Object Teaching");
@@ -1598,7 +1596,7 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     auto* hand_button = new QPushButton("Hand", image_panel);
     hand_button->setObjectName("recipePanButton");
     hand_button->setCheckable(true);
-    hand_button->setToolTip("Drag to move the image; turn off to edit the ROI");
+    hand_button->setToolTip("Click to toggle Hand. Hold the mouse wheel and drag to pan temporarily.");
     image_actions->addWidget(load_rule_image_button, 0, 0);
     image_actions->addWidget(use_rule_live_button, 0, 1);
     image_actions->addWidget(zoom_in_button, 1, 0);
@@ -1979,6 +1977,9 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     });
     updateVisionSettingsSummary();
     engineer_tabs->addTab(rules_tab, "Recipe Rules");
+    engineer_tabs->setCurrentWidget(teaching_page_);
+    // Keep the Vision Lab implementation available for tests while its tab is hidden.
+    engineer_tabs->setTabVisible(engineer_tabs->indexOf(vision_tab), false);
     engineer_layout->addWidget(engineer_tabs);
     pages_->addWidget(engineer_page);
 
@@ -2082,6 +2083,38 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     administration_layout->addWidget(language_toggle);
     connect(language_toggle, &QCheckBox::toggled, this, [](bool spanish) {
         i18n::setLanguage(spanish ? i18n::Language::Spanish : i18n::Language::English);
+    });
+    auto* marker_settings = new QGroupBox("Engineering overlays", administration_page);
+    auto* marker_form = new QFormLayout(marker_settings);
+    auto* label_size = new QSpinBox(marker_settings);
+    label_size->setObjectName("overlayLabelSize");
+    label_size->setRange(8, 36);
+    label_size->setSuffix(" px");
+    auto* box_width = new QSpinBox(marker_settings);
+    box_width->setObjectName("overlayBoxWidth");
+    box_width->setRange(1, 12);
+    box_width->setSuffix(" px");
+    const ImageSelectionCanvas::MarkerAppearance defaults;
+    const QSettings overlay_settings;
+    label_size->setValue(overlay_settings.value("ui/overlay_label_px", defaults.label_pixels).toInt());
+    box_width->setValue(overlay_settings.value("ui/overlay_box_px", defaults.stroke_pixels).toInt());
+    marker_form->addRow("Label font size", label_size);
+    marker_form->addRow("Bounding box line width", box_width);
+    administration_layout->addWidget(marker_settings);
+    const auto apply_marker_appearance = [this, label_size, box_width] {
+        const ImageSelectionCanvas::MarkerAppearance appearance{label_size->value(), box_width->value()};
+        for (auto* canvas : findChildren<ImageSelectionCanvas*>()) {
+            canvas->setMarkerAppearance(appearance);
+        }
+    };
+    apply_marker_appearance();
+    connect(label_size, &QSpinBox::valueChanged, this, [apply_marker_appearance](int value) {
+        QSettings().setValue("ui/overlay_label_px", value);
+        apply_marker_appearance();
+    });
+    connect(box_width, &QSpinBox::valueChanged, this, [apply_marker_appearance](int value) {
+        QSettings().setValue("ui/overlay_box_px", value);
+        apply_marker_appearance();
     });
     scan_linkage_enabled_check_ = new QCheckBox(
         "Enable part-number and serial-number scan linkage in Production", administration_page);
@@ -2291,7 +2324,8 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
         camera_retry_timer_ = new QTimer(this);
         camera_retry_timer_->setInterval(3000);
         connect(camera_retry_timer_, &QTimer::timeout, this, [this] {
-            if (camera_capture_ && !camera_capture_->isRunning()) {
+            if (camera_capture_ && !camera_capture_->isRunning() &&
+                !camera_device_selector_->view()->isVisible()) {
                 refreshCameraDevices();
             }
         });
@@ -2366,7 +2400,14 @@ bool MainWindow::signIn() {
         return false;
     }
     current_username_ = dialog.user().username;
-    current_role_ = dialog.user().role;
+    current_role_ = dialog.user().role.trimmed();
+    for (const QString& role : {QStringLiteral("Operator"), QStringLiteral("Engineer"),
+                                QStringLiteral("Administrator")}) {
+        if (current_role_.compare(role, Qt::CaseInsensitive) == 0) {
+            current_role_ = role;
+            break;
+        }
+    }
     applyPermissions();
     navigateTo(0);
     refreshUsers();
@@ -2397,15 +2438,17 @@ void MainWindow::navigateTo(int page_index) {
                                  "Your account does not have access to this section.");
         return;
     }
+    if (page_index == 2) {
+        findChild<QTabWidget*>("engineerTabs")->setCurrentWidget(teaching_page_);
+    }
     pages_->setCurrentIndex(page_index);
     if (page_index == 0) {
         QTimer::singleShot(0, this, [this] {
-            if (barcode_input_) {
+            if (pages_->currentIndex() == 0 && !camera_device_selector_->hasFocus() &&
+                !camera_device_selector_->view()->isVisible()) {
                 barcode_input_->setFocus(Qt::OtherFocusReason);
             }
         });
-    }
-    if (page_index == 0) {
         production_navigation_expanded_ = false;
         sidebar_->hide();
         top_bar_widget_->hide();
@@ -5954,12 +5997,14 @@ void MainWindow::refreshCameraDevices() {
             camera_device_selector_->addItem(QString::fromStdString(device.display_name),
                                              QString::fromStdString(device.id));
         }
-        camera_device_selector_->setEnabled(!devices.empty());
         if (devices.empty()) {
+            const QString detail = enumeration_error.isEmpty()
+                                       ? QStringLiteral("No compatible devices detected")
+                                       : enumeration_error;
+            camera_device_selector_->addItem("No video input available");
+            camera_device_selector_->setToolTip(detail);
             camera_status_->setText(
-                "CAMERA UNAVAILABLE  •  " +
-                (enumeration_error.isEmpty() ? QStringLiteral("No compatible devices detected")
-                                             : enumeration_error) +
+                "CAMERA UNAVAILABLE  •  " + detail +
                 "  •  Retry in 3 seconds; connect CAM-0 or a USB microscope");
             camera_status_->setProperty("ready", false);
             camera_status_->style()->unpolish(camera_status_);
@@ -5967,6 +6012,7 @@ void MainWindow::refreshCameraDevices() {
             updateDiagnostics();
             return;
         }
+        camera_device_selector_->setToolTip({});
 
         int selected_index = camera_device_selector_->findData(
             QString::fromStdString(camera_capture_->selectedCamera()));
@@ -6059,6 +6105,9 @@ void MainWindow::refreshUsers() {
 }
 
 void MainWindow::addUser() {
+    if (!pageAllowed(5)) {
+        return;
+    }
     if (!user_repository_) {
         qWarning("User repository unavailable in addUser");
         QMessageBox::critical(this, "User storage unavailable", "The local database is not ready.");
@@ -6121,7 +6170,7 @@ void MainWindow::addUser() {
 }
 
 void MainWindow::changeUserRole() {
-    if (!user_repository_) {
+    if (!pageAllowed(5) || !user_repository_) {
         return;
     }
     const int row = users_table_->currentRow();
@@ -6130,7 +6179,7 @@ void MainWindow::changeUserRole() {
         return;
     }
     const QString username = users_table_->item(row, 0)->text();
-    const QString current_role = users_table_->item(row, 2)->data(Qt::UserRole).toString();
+    const QString current_role = users_table_->item(row, 2)->data(Qt::UserRole).toString().trimmed();
     if (require_login_ && username == current_username_) {
         QMessageBox::information(this, "Role change blocked",
                                  "You cannot change the role of the account you are signed in with.");
@@ -6144,7 +6193,7 @@ void MainWindow::changeUserRole() {
     for (const char* name : {"Operator", "Engineer", "Administrator"}) {
         role->addItem(name, QString::fromLatin1(name));
     }
-    role->setCurrentIndex(std::max(0, role->findData(current_role)));
+    role->setCurrentIndex(std::max(0, role->findData(current_role, Qt::UserRole, Qt::MatchFixedString)));
     form->addRow("Role for " + username, role);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
     form->addRow(buttons);
@@ -6154,8 +6203,10 @@ void MainWindow::changeUserRole() {
         return;
     }
     const QString new_role = role->currentData().toString();
-    if (current_role == "Administrator" && new_role != "Administrator" &&
-        database_->queryCount("SELECT COUNT(*) FROM users WHERE role = 'Administrator'") <= 1) {
+    if (current_role.compare("Administrator", Qt::CaseInsensitive) == 0 &&
+        new_role != "Administrator" &&
+        database_->queryCount("SELECT COUNT(*) FROM users "
+                              "WHERE trim(role) = 'Administrator' COLLATE NOCASE") <= 1) {
         QMessageBox::warning(this, "Role change blocked", "At least one Administrator account must remain.");
         return;
     }
@@ -6167,7 +6218,7 @@ void MainWindow::changeUserRole() {
 }
 
 void MainWindow::removeUser() {
-    if (!user_repository_) {
+    if (!pageAllowed(5) || !user_repository_) {
         return;
     }
     const int row = users_table_->currentRow();
@@ -6181,8 +6232,10 @@ void MainWindow::removeUser() {
                                  "You cannot remove the account you are signed in with.");
         return;
     }
-    if (users_table_->item(row, 2)->data(Qt::UserRole).toString() == "Administrator" &&
-        database_->queryCount("SELECT COUNT(*) FROM users WHERE role = 'Administrator'") <= 1) {
+    if (users_table_->item(row, 2)->data(Qt::UserRole).toString().trimmed()
+            .compare("Administrator", Qt::CaseInsensitive) == 0 &&
+        database_->queryCount("SELECT COUNT(*) FROM users "
+                              "WHERE trim(role) = 'Administrator' COLLATE NOCASE") <= 1) {
         QMessageBox::warning(this, "User removal blocked", "At least one Administrator account must remain.");
         return;
     }
@@ -7506,6 +7559,9 @@ void MainWindow::applyIndustrialTheme() {
         QPushButton { background: #253743; color: #e7edf2; border: 1px solid #3b505d; border-radius: 4px; padding: 10px 16px; font-weight: 600; }
         QPushButton:hover { background: #304854; }
         QPushButton:pressed { background: #1c2b34; }
+        QPushButton#teachPanButton:checked, QPushButton#recipePanButton:checked {
+            background: #244337; color: #a7e4bf; border-color: #54be80;
+        }
         QPushButton:disabled { background: #202a30; color: #73828a; border-color: #313b40; }
         QPushButton[navigation="true"] { text-align: left; background: transparent; border: none; padding-left: 14px; color: #b7c4cc; }
         QPushButton[navigation="true"]:hover { background: #22323c; }

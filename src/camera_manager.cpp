@@ -12,6 +12,7 @@
 #include <libcamera/controls.h>
 #include <libcamera/formats.h>
 #include <libcamera/framebuffer_allocator.h>
+#include <libcamera/property_ids.h>
 #include <libcamera/request.h>
 #include <libcamera/stream.h>
 
@@ -27,6 +28,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <sys/mman.h>
 #include <sys/ioctl.h>
@@ -249,23 +251,25 @@ public:
     }
 
     // libcamera aborts the process if a second CameraManager exists, so reuse the live one while streaming.
-    bool enumerateLibcamera(std::vector<CameraDevice>& devices, QString& error) const {
-        if (manager_) {
-            for (const auto& camera : manager_->cameras()) {
-                devices.push_back({camera->id(), camera->id()});
+    void enumerateLibcamera(std::vector<CameraDevice>& devices, QString& error) const {
+        const auto appendCameras = [&devices](const libcamera::CameraManager& manager) {
+            for (const auto& camera : manager.cameras()) {
+                const auto model = camera->properties().get(libcamera::properties::Model);
+                const auto& id = camera->id();
+                devices.push_back({id, model && !model->empty() ? std::string(*model) + " (" + id + ")" : id});
             }
-            return true;
+        };
+        if (manager_) {
+            appendCameras(*manager_);
+            return;
         }
         libcamera::CameraManager temporary;
         if (temporary.start() != 0) {
             error = "libcamera could not start the camera manager";
-            return false;
+            return;
         }
-        for (const auto& camera : temporary.cameras()) {
-            devices.push_back({camera->id(), camera->id()});
-        }
+        appendCameras(temporary);
         temporary.stop();
-        return true;
     }
 
 private:
@@ -524,6 +528,8 @@ std::vector<CameraDevice> CameraManager::enumerate(QString* error_message) const
     std::vector<CameraDevice> camera_ids;
     QString libcamera_error;
     impl_->enumerateLibcamera(camera_ids, libcamera_error);
+    QString device_access_error;
+    bool video_nodes_visible = false;
 
     std::error_code directory_error;
     std::filesystem::directory_iterator entry("/dev", directory_error);
@@ -534,14 +540,22 @@ std::vector<CameraDevice> CameraManager::enumerate(QString* error_message) const
         }
         const std::filesystem::path device_path = entry->path();
         const std::string name = device_path.filename().string();
+        if (name.rfind("media", 0) == 0) {
+            video_nodes_visible = true;
+        }
         if (name.rfind("video", 0) != 0 || name.size() == 5 ||
             !std::all_of(name.begin() + 5, name.end(), [](unsigned char character) {
                 return std::isdigit(character) != 0;
             })) {
             continue;
         }
+        video_nodes_visible = true;
         const int descriptor = ::open(device_path.c_str(), O_RDONLY | O_NONBLOCK);
         if (descriptor < 0) {
+            if ((errno == EACCES || errno == EPERM) && device_access_error.isEmpty()) {
+                device_access_error = QString("Linux denied access to video device '%1'")
+                                          .arg(QString::fromStdString(device_path.string()));
+            }
             continue;
         }
         v4l2_capability capabilities{};
@@ -554,6 +568,13 @@ std::vector<CameraDevice> CameraManager::enumerate(QString* error_message) const
             capabilities.capabilities & V4L2_CAP_DEVICE_CAPS
                 ? capabilities.device_caps
                 : capabilities.capabilities;
+        const auto* driver = reinterpret_cast<const char*>(capabilities.driver);
+        const std::string_view driver_name(driver, strnlen(driver, sizeof(capabilities.driver)));
+        // Raspberry Pi CSI receivers and ISPs expose internal capture nodes that libcamera manages.
+        if (driver_name == "rp1-cfe" || driver_name == "pispbe" ||
+            driver_name == "unicam" || driver_name == "bcm2835-isp") {
+            continue;
+        }
         if ((device_capabilities & (V4L2_CAP_VIDEO_CAPTURE | V4L2_CAP_VIDEO_CAPTURE_MPLANE)) != 0 &&
             (device_capabilities & V4L2_CAP_STREAMING) != 0) {
             const auto* card = reinterpret_cast<const char*>(capabilities.card);
@@ -567,12 +588,19 @@ std::vector<CameraDevice> CameraManager::enumerate(QString* error_message) const
     }
 
     if (camera_ids.empty() && error_message) {
-        *error_message = directory_error
-                             ? QString("Unable to enumerate video devices: %1")
-                                   .arg(QString::fromStdString(directory_error.message()))
-                             : !libcamera_error.isEmpty()
-                                   ? libcamera_error
-                                   : QStringLiteral("No compatible camera devices were detected");
+        if (!device_access_error.isEmpty()) {
+            *error_message = device_access_error;
+        } else if (directory_error) {
+            *error_message = QString("Unable to enumerate video devices: %1")
+                                 .arg(QString::fromStdString(directory_error.message()));
+        } else if (!video_nodes_visible) {
+            *error_message = QStringLiteral("This session cannot see any Linux camera devices. "
+                                            "If the camera works in a Raspberry Pi terminal, launch the app there.");
+        } else if (!libcamera_error.isEmpty()) {
+            *error_message = libcamera_error;
+        } else {
+            *error_message = QStringLiteral("No compatible camera devices were detected");
+        }
     } else if (error_message) {
         error_message->clear();
     }

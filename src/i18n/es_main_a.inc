@@ -224,7 +224,7 @@
 {"Zoom out (Ctrl + mouse wheel)", "Alejar (Ctrl + rueda del mouse)"},
 {"Fit", "Ajustar"},
 {"Hand", "Mano"},
-{"Drag to move the image; turn off to edit the ROI", "Arrastre para mover la imagen; desactive para editar el ROI"},
+{"Click to toggle Hand. Hold the mouse wheel and drag to pan temporarily.", "Haga clic para activar o desactivar Mano. Mantenga presionada la rueda y arrastre para mover la imagen temporalmente."},
 {"Recipe version", "Versión de receta"},
 {"Refresh", "Actualizar"},
 {"State", "Estado"},

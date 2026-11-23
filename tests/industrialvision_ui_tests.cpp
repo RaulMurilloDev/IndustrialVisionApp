@@ -30,10 +30,12 @@
 #include <QDir>
 #include <QWheelEvent>
 #include <QSettings>
+#include <QScopeGuard>
 
 #include <algorithm>
 #include <array>
 
+#include "industrialvision/camera/camera_manager.hpp"
 #include "industrialvision/ui/main_window.hpp"
 #include "industrialvision/ui/i18n.hpp"
 #include "industrialvision/ui/image_selection_canvas.hpp"
@@ -65,6 +67,60 @@ private slots:
     void cleanup() {
         QSettings().setValue("production/scan_linkage_enabled", false);
         industrialvision::i18n::setLanguage(industrialvision::i18n::Language::English);
+    }
+
+    void temporaryHandToolRestoresPreviousMode_data() {
+        QTest::addColumn<bool>("recipe_rules");
+        QTest::newRow("Object Teaching") << false;
+        QTest::newRow("Recipe Rules") << true;
+    }
+
+    void temporaryHandToolRestoresPreviousMode() {
+        QFETCH(bool, recipe_rules);
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        industrialvision::ui::MainWindow window(nullptr, false, directory.filePath("pan.sqlite3"));
+        window.show();
+        window.findChild<QPushButton*>("navEngineer")->click();
+        auto* tabs = window.findChild<QTabWidget*>("engineerTabs");
+        if (recipe_rules) {
+            tabs->setCurrentIndex(tabs->count() - 1);
+        }
+        auto* canvas = window.findChild<industrialvision::ui::ImageSelectionCanvas*>(
+            recipe_rules ? "recipeRulesCanvas" : "teachCanvas");
+        auto* hand = window.findChild<QPushButton*>(recipe_rules ? "recipePanButton" : "teachPanButton");
+        QVERIFY(canvas && hand && canvas->isVisible() && hand->isVisible());
+        QImage image(1000, 800, QImage::Format_RGB32);
+        image.fill(Qt::black);
+        canvas->setImage(image);
+        canvas->setTeachMode(true);
+        canvas->zoomIn();
+        canvas->zoomIn();
+        const QRect selection(210, 180, 60, 60);
+        canvas->setSelectionRect(selection);
+
+        for (const bool hand_selected : {false, true}) {
+            QCOMPARE(hand->isChecked(), hand_selected);
+            const auto view_before = canvas->viewTransform().viewRect();
+            const QPoint start = canvas->viewTransform().displayRect().center().toPoint();
+            const QPoint end = start + QPoint(30, 25);
+            QTest::mousePress(canvas, Qt::MiddleButton, {}, start);
+            QCOMPARE(canvas->cursor().shape(), Qt::ClosedHandCursor);
+            QTest::mouseMove(canvas, end);
+            QTest::mouseRelease(canvas, Qt::MiddleButton, {}, end);
+            QVERIFY(canvas->viewTransform().viewRect().topLeft() != view_before.topLeft());
+            QCOMPARE(canvas->selection(), selection);
+            QCOMPARE(hand->isChecked(), hand_selected);
+            QCOMPARE(canvas->cursor().shape(), hand_selected ? Qt::OpenHandCursor : Qt::CrossCursor);
+            QTest::mouseClick(hand, Qt::LeftButton);
+        }
+        QVERIFY(!hand->isChecked());
+        const QPoint start = canvas->viewTransform().displayRect().center().toPoint();
+        QTest::mousePress(canvas, Qt::LeftButton, {}, start);
+        QTest::mouseMove(canvas, start + QPoint(35, 25));
+        QTest::mouseRelease(canvas, Qt::LeftButton, {}, start + QPoint(35, 25));
+        QVERIFY(canvas->selection() != selection);
+        QVERIFY(!canvas->selection().isEmpty());
     }
 
     void recipeRulesWorkspaceSupportsZoomPanAndSideControls() {
@@ -192,25 +248,89 @@ private slots:
         QVERIFY(window.findChild<QTableWidget*>("inspectionRulesTable"));
     }
 
-    void teachingTabIsAvailableWithoutCamera() {
+    void engineerLabOpensObjectTeaching_data() {
+        QTest::addColumn<bool>("spanish");
+        QTest::addColumn<QString>("tab_title");
+        QTest::newRow("English") << false << QStringLiteral("Object Teaching");
+        QTest::newRow("Spanish") << true << QStringLiteral("Enseñanza de objetos");
+    }
+
+    void engineerLabOpensObjectTeaching() {
+        QFETCH(bool, spanish);
+        QFETCH(QString, tab_title);
+        using industrialvision::i18n::Language;
+        industrialvision::i18n::setLanguage(spanish ? Language::Spanish : Language::English);
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
         industrialvision::ui::MainWindow window(nullptr, false,
                                                 QDir(directory.path()).filePath("teach.sqlite3"));
         window.show();
+        auto* engineer = window.findChild<QPushButton*>("navEngineer");
         auto* tabs = window.findChild<QTabWidget*>("engineerTabs");
-        QVERIFY(tabs);
-        bool found = false;
-        for (int index = 0; index < tabs->count(); ++index) {
-            found = found || tabs->tabText(index) == "Object Teaching";
-        }
-        QVERIFY(found);
+        auto* teaching = window.findChild<QWidget*>("teachingPage");
+        QVERIFY(engineer && tabs && teaching);
+        QTest::mouseClick(window.findChild<QPushButton*>("productionNavigationButton"), Qt::LeftButton);
+        QTest::mouseClick(engineer, Qt::LeftButton);
+        QCOMPARE(tabs->currentWidget(), teaching);
+        QCOMPARE(tabs->tabText(tabs->currentIndex()), tab_title);
         auto* canvas = window.findChild<QWidget*>("teachCanvas");
-        QVERIFY(canvas);
+        QVERIFY(canvas && canvas->isVisible());
+        tabs->setCurrentIndex(tabs->count() - 1);
+        QVERIFY(tabs->currentWidget() != teaching);
+        QTest::mouseClick(window.findChild<QPushButton*>("navRecipes"), Qt::LeftButton);
+        QTest::mouseClick(engineer, Qt::LeftButton);
+        QCOMPARE(tabs->currentWidget(), teaching);
+        QVERIFY(canvas->isVisible());
         auto* freeze = window.findChild<QPushButton*>("teachFreezeButton");
         QVERIFY(freeze);
         freeze->click();  // No camera running: must report, not crash.
-        QVERIFY(window.findChild<QLabel*>("teachImageLabel")->text().contains("No camera frame"));
+        QTRY_COMPARE(window.findChild<QLabel*>("teachImageLabel")->text(),
+                     industrialvision::i18n::translate(
+                         "No camera frame available. Open an image file instead."));
+    }
+
+    void administratorOverlaySettingsApplyAndPersist() {
+        const QString label_key = "ui/overlay_label_px";
+        const QString box_key = "ui/overlay_box_px";
+        QSettings settings;
+        const QVariant old_label = settings.value(label_key);
+        const QVariant old_box = settings.value(box_key);
+        const auto restore = qScopeGuard([&] {
+            settings.remove(label_key);
+            settings.remove(box_key);
+            if (old_label.isValid()) {
+                settings.setValue(label_key, old_label);
+            }
+            if (old_box.isValid()) {
+                settings.setValue(box_key, old_box);
+            }
+        });
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto database_path = directory.filePath("overlays.sqlite3");
+        {
+            industrialvision::ui::MainWindow window(nullptr, false, database_path);
+            auto* label_size = window.findChild<QSpinBox*>("overlayLabelSize");
+            auto* box_width = window.findChild<QSpinBox*>("overlayBoxWidth");
+            QVERIFY(label_size && box_width);
+            label_size->setValue(24);
+            box_width->setValue(5);
+            for (const char* name : {"teachCanvas", "recipeRulesCanvas"}) {
+                auto* canvas = window.findChild<industrialvision::ui::ImageSelectionCanvas*>(name);
+                QVERIFY(canvas);
+                QCOMPARE(canvas->markerAppearance().label_pixels, 24);
+                QCOMPARE(canvas->markerAppearance().stroke_pixels, 5);
+            }
+        }
+        industrialvision::ui::MainWindow reopened(nullptr, false, database_path);
+        QCOMPARE(reopened.findChild<QSpinBox*>("overlayLabelSize")->value(), 24);
+        QCOMPARE(reopened.findChild<QSpinBox*>("overlayBoxWidth")->value(), 5);
+        for (const char* name : {"teachCanvas", "recipeRulesCanvas"}) {
+            auto* canvas = reopened.findChild<industrialvision::ui::ImageSelectionCanvas*>(name);
+            QVERIFY(canvas);
+            QCOMPARE(canvas->markerAppearance().label_pixels, 24);
+            QCOMPARE(canvas->markerAppearance().stroke_pixels, 5);
+        }
     }
 
     void navigationChangesPages() {
@@ -218,9 +338,12 @@ private slots:
         window.show();
         auto* scale = window.findChild<QComboBox*>("uiScaleSelector");
         QVERIFY(scale);
-        QVERIFY(window.findChild<QComboBox*>("cameraDeviceSelector"));
+        auto* camera_selector = window.findChild<QComboBox*>("cameraDeviceSelector");
+        QVERIFY(camera_selector);
+        QCOMPARE(camera_selector->currentText(), QString("No video input available"));
         QVERIFY(window.findChild<QPushButton*>("refreshCameraDevicesButton"));
         QTest::mouseClick(window.findChild<QPushButton*>("refreshCameraDevicesButton"), Qt::LeftButton);
+        QVERIFY(camera_selector->isEnabled());
         QCOMPARE(window.currentPageIndex(), 0);
         QCOMPARE(scale->count(), 3);
         scale->setCurrentIndex(2);
@@ -234,6 +357,87 @@ private slots:
         QVERIFY(recipes_button->isChecked());
         QTest::mouseClick(window.findChild<QPushButton*>("navProduction"), Qt::LeftButton);
         QTRY_VERIFY(window.findChild<QLineEdit*>("barcodeInput")->hasFocus());
+        QTest::mouseClick(camera_selector, Qt::LeftButton);
+        QTRY_VERIFY(camera_selector->view()->isVisible());
+        camera_selector->hidePopup();
+    }
+
+    void cameraDropdownCanSelectAnInput_data() {
+        QTest::addColumn<bool>("spanish");
+        QTest::newRow("English") << false;
+        QTest::newRow("Spanish") << true;
+    }
+
+    void cameraDropdownCanSelectAnInput() {
+        QFETCH(bool, spanish);
+        using industrialvision::i18n::Language;
+        industrialvision::i18n::setLanguage(spanish ? Language::English : Language::Spanish);
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        industrialvision::ui::MainWindow window(nullptr, false, directory.filePath("camera.sqlite3"));
+        window.showMaximized();
+        QTest::mouseClick(window.findChild<QPushButton*>("productionNavigationButton"), Qt::LeftButton);
+        QTest::mouseClick(window.findChild<QPushButton*>("navAdministration"), Qt::LeftButton);
+        QCOMPARE(window.currentPageIndex(), 5);
+        auto* language_toggle = window.findChild<QCheckBox*>("languageToggle");
+        QVERIFY(language_toggle);
+        language_toggle->setChecked(spanish);
+        QCOMPARE(industrialvision::i18n::language(), spanish ? Language::Spanish : Language::English);
+        QTest::mouseClick(window.findChild<QPushButton*>("navProduction"), Qt::LeftButton);
+        QCOMPARE(window.currentPageIndex(), 0);
+        auto* selector = window.findChild<QComboBox*>("cameraDeviceSelector");
+        QVERIFY(selector);
+        selector->addItem("IMX477", "imx477");
+        const QString device_id = "v4l2:/dev/industrialvision-test-device";
+        selector->addItem("USB microscope", device_id);
+        QCoreApplication::processEvents();
+
+        QTest::mouseClick(selector, Qt::LeftButton);
+        auto* view = selector->view();
+        QVERIFY(view->isVisible());
+        const QSize popup_size = view->window()->size();
+        QCoreApplication::processEvents();
+        QCOMPARE(view->window()->size(), popup_size);
+        const int device_index = selector->findData(device_id);
+        const QPoint target = view->visualRect(selector->model()->index(device_index, 0)).center();
+        QVERIFY(view->viewport()->rect().contains(target));
+        QTest::qWait(QApplication::doubleClickInterval() + 1);
+        QTest::mouseMove(view->viewport(), target);
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, target);
+        QCOMPARE(selector->currentData().toString(), device_id);
+        QVERIFY(!view->isVisible());
+    }
+
+    void raspberryPiCameraAppearsInProductionSelector() {
+        industrialvision::camera::CameraManager discovery;
+        const auto devices = discovery.enumerate();
+        const auto sensor = std::find_if(devices.begin(), devices.end(), [](const auto& device) {
+            return device.id.find("/imx477@") != std::string::npos;
+        });
+        if (sensor == devices.end()) {
+            QSKIP("No IMX477 camera accessible to this session.");
+        }
+        industrialvision::i18n::setLanguage(industrialvision::i18n::Language::Spanish);
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        industrialvision::ui::MainWindow window(nullptr, true, directory.filePath("camera.sqlite3"));
+        window.show();
+
+        auto* selector = window.findChild<QComboBox*>("cameraDeviceSelector");
+        auto* status = window.findChild<QLabel*>("cameraStatus");
+        QVERIFY(selector);
+        QVERIFY(status);
+        const auto sensor_id = QString::fromStdString(sensor->id);
+        QTRY_VERIFY(selector->findData(sensor_id) >= 0);
+        for (int i = 0; i < selector->count(); ++i) {
+            QVERIFY(!selector->itemText(i).startsWith("rp1-cfe"));
+            QVERIFY(!selector->itemText(i).startsWith("pispbe"));
+        }
+        QTest::mouseClick(selector, Qt::LeftButton);
+        QTRY_VERIFY(selector->view()->isVisible());
+        selector->hidePopup();
+        selector->setCurrentIndex(selector->findData(sensor_id));
+        QTRY_VERIFY_WITH_TIMEOUT(status->property("ready").toBool(), 5000);
     }
 
     void applyingObjectAsRoiKeepsLiveCameraSource() {
@@ -254,6 +458,8 @@ private slots:
         });
         QTest::mouseClick(window.findChild<QPushButton*>("createRecipeButton"), Qt::LeftButton);
         QTest::mouseClick(window.findChild<QPushButton*>("navEngineer"), Qt::LeftButton);
+        window.setVisionLabVisible(true);
+        window.findChild<QTabWidget*>("engineerTabs")->setCurrentIndex(0);
 
         auto* camera = window.findChild<industrialvision::camera::CameraManager*>();
         QVERIFY(camera);
@@ -361,6 +567,7 @@ private slots:
                 tabs->setCurrentIndex(i);
             }
         }
+        const int recipe_rules_index = tabs->currentIndex();
         auto* canvas = window.findChild<industrialvision::ui::ImageSelectionCanvas*>("recipeRulesCanvas");
         auto* name = window.findChild<QLineEdit*>("presenceVisualName");
         auto* object = window.findChild<QComboBox*>("presenceVisualObject");
@@ -397,6 +604,7 @@ private slots:
         QCOMPARE(overview_objects->count(), 3);
         QVERIFY(!overview_objects->item(0)->icon().isNull());
         QTest::mouseClick(window.findChild<QPushButton*>("navEngineer"), Qt::LeftButton);
+        tabs->setCurrentIndex(recipe_rules_index);
 
         // Saved-rule selection restores geometry; the saved rule tests without drawing again.
         table->selectRow(1);
@@ -511,6 +719,7 @@ private slots:
         window.show();
         QTest::mouseClick(window.findChild<QPushButton*>("productionNavigationButton"), Qt::LeftButton);
         QTest::mouseClick(window.findChild<QPushButton*>("navEngineer"), Qt::LeftButton);
+        window.findChild<QTabWidget*>("engineerTabs")->setCurrentIndex(0);
         auto* camera = window.findChild<industrialvision::camera::CameraManager*>();
         auto* objects = window.findChild<QTableWidget*>("detectedObjectsTable");
         auto* preview = window.findChild<QLabel*>("visionPreview");
@@ -569,6 +778,7 @@ private slots:
         window.show();
         QTest::mouseClick(window.findChild<QPushButton*>("productionNavigationButton"), Qt::LeftButton);
         QTest::mouseClick(window.findChild<QPushButton*>("navEngineer"), Qt::LeftButton);
+        window.findChild<QTabWidget*>("engineerTabs")->setCurrentIndex(0);
         auto* camera = window.findChild<industrialvision::camera::CameraManager*>();
         auto* preview = window.findChild<QLabel*>("visionPreview");
         auto* objects = window.findChild<QTableWidget*>("detectedObjectsTable");
@@ -623,6 +833,7 @@ private slots:
         window.show();
         QTest::mouseClick(window.findChild<QPushButton*>("productionNavigationButton"), Qt::LeftButton);
         QTest::mouseClick(window.findChild<QPushButton*>("navEngineer"), Qt::LeftButton);
+        window.findChild<QTabWidget*>("engineerTabs")->setCurrentIndex(0);
         auto* camera = window.findChild<industrialvision::camera::CameraManager*>();
         auto* preview = window.findChild<QLabel*>("visionPreview");
         auto* algorithm = window.findChild<QComboBox*>("visionAlgorithm");
@@ -698,6 +909,8 @@ private slots:
         });
         QTest::mouseClick(window.findChild<QPushButton*>("createRecipeButton"), Qt::LeftButton);
         QTest::mouseClick(window.findChild<QPushButton*>("navEngineer"), Qt::LeftButton);
+        window.setVisionLabVisible(true);
+        window.findChild<QTabWidget*>("engineerTabs")->setCurrentIndex(0);
         auto* enabled = window.findChild<QCheckBox*>("visionRoiEnabled");
         QVERIFY(enabled);
         enabled->setChecked(true);
@@ -1033,6 +1246,7 @@ private slots:
         QTest::mouseClick(window.findChild<QPushButton*>("createRecipeButton"), Qt::LeftButton);
 
         QTest::mouseClick(window.findChild<QPushButton*>("navEngineer"), Qt::LeftButton);
+        window.findChild<QTabWidget*>("engineerTabs")->setCurrentIndex(0);
         QTimer::singleShot(0, [&window, image_path] {
             auto* dialog = window.findChild<QFileDialog*>("visionImageFileDialog");
             QVERIFY(dialog);
@@ -1111,6 +1325,7 @@ private slots:
         });
         QTest::mouseClick(window.findChild<QPushButton*>("createRecipeButton"), Qt::LeftButton);
         QTest::mouseClick(window.findChild<QPushButton*>("navEngineer"), Qt::LeftButton);
+        window.findChild<QTabWidget*>("engineerTabs")->setCurrentIndex(0);
 
         QTimer::singleShot(0, [&window, image_path] {
             auto* dialog = window.findChild<QFileDialog*>("visionImageFileDialog");
@@ -1324,6 +1539,7 @@ private slots:
         });
         QTest::mouseClick(window.findChild<QPushButton*>("createRecipeButton"), Qt::LeftButton);
         QTest::mouseClick(window.findChild<QPushButton*>("navEngineer"), Qt::LeftButton);
+        window.findChild<QTabWidget*>("engineerTabs")->setCurrentIndex(0);
         QTimer::singleShot(0, [&window, image_path] {
             auto* dialog = window.findChild<QFileDialog*>("visionImageFileDialog");
             QVERIFY(dialog);
@@ -1542,9 +1758,27 @@ private slots:
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
         const QString database_path = QDir(directory.path()).filePath("accounts.sqlite3");
-        industrialvision::ui::MainWindow window(nullptr, false, database_path);
+        industrialvision::database::DatabaseManager database(database_path.toStdString());
+        QVERIFY(database.initializeSchema());
+        industrialvision::database::UserRepository repository(database);
+        QVERIFY(repository.createUser("boss", "Boss", " administrator ", "pw12"));
+
+        industrialvision::ui::MainWindow window(nullptr, false, database_path, true);
+        QTimer::singleShot(0, [] {
+            auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+            QVERIFY(dialog);
+            dialog->findChild<QLineEdit*>("loginUsername")->setText("boss");
+            dialog->findChild<QLineEdit*>("loginPassword")->setText("pw12");
+            dialog->findChild<QPushButton*>("loginButton")->click();
+        });
+        QVERIFY(window.signIn());
+        QCOMPARE(window.currentRole(), QString("Administrator"));
+        QVERIFY(window.findChild<QComboBox*>("cameraDeviceSelector")->isVisibleTo(&window));
+        QVERIFY(!window.findChild<QTabWidget*>("engineerTabs")->isTabVisible(0));
         QTest::mouseClick(window.findChild<QPushButton*>("productionNavigationButton"), Qt::LeftButton);
-        QTest::mouseClick(window.findChild<QPushButton*>("navAdministration"), Qt::LeftButton);
+        auto* administration = window.findChild<QPushButton*>("navAdministration");
+        QVERIFY(administration->isEnabled());
+        QTest::mouseClick(administration, Qt::LeftButton);
         auto* add_button = window.findChild<QPushButton*>("addUserButton");
         auto* table = window.findChild<QTableWidget*>("usersTable");
         QVERIFY(add_button);
@@ -1558,23 +1792,22 @@ private slots:
             dialog->findChild<QLineEdit*>("newUserPassword")->setText("pw12");
             dialog->findChild<QLineEdit*>("newUserQuestion")->setText("First pet?");
             dialog->findChild<QLineEdit*>("newUserAnswer")->setText("Rex");
-            dialog->findChild<QComboBox*>("newUserRole")->setCurrentText("Operator");
+            auto* role = dialog->findChild<QComboBox*>("newUserRole");
+            role->setCurrentIndex(role->findData("Administrator"));
             dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save)->click();
         });
         QTest::mouseClick(add_button, Qt::LeftButton);
-        QCOMPARE(table->rowCount(), 1);
-        QCOMPARE(table->item(0, 0)->text(), QString("vision.engineer"));
+        QCOMPARE(table->rowCount(), 2);
+        QCOMPARE(table->item(1, 0)->text(), QString("vision.engineer"));
 
-        industrialvision::database::DatabaseManager database(database_path.toStdString());
-        QVERIFY(database.open());
-        industrialvision::database::UserRepository repository(database);
         const auto stored = repository.findByUsername("vision.engineer");
         QVERIFY(stored.has_value());
+        QCOMPARE(QString::fromStdString(stored->role), QString("Administrator"));
         QCOMPARE(QString::fromStdString(stored->password_hash), QString("pw12"));
         QCOMPARE(QString::fromStdString(stored->security_question), QString("First pet?"));
         QCOMPARE(QString::fromStdString(stored->security_answer), QString("rex"));
 
-        table->selectRow(0);
+        table->selectRow(1);
         QTimer::singleShot(0, [&window] {
             auto* dialog = window.findChild<QDialog*>("changeUserRoleDialog");
             QVERIFY(dialog);
@@ -1582,9 +1815,9 @@ private slots:
             dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save)->click();
         });
         QTest::mouseClick(window.findChild<QPushButton*>("changeUserRoleButton"), Qt::LeftButton);
-        QCOMPARE(table->item(0, 2)->text(), QString("Engineer"));
+        QCOMPARE(table->item(1, 2)->text(), QString("Engineer"));
 
-        table->selectRow(0);
+        table->selectRow(1);
         QTimer::singleShot(0, [] {
             auto* message = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
             if (message) {
@@ -1592,7 +1825,7 @@ private slots:
             }
         });
         QTest::mouseClick(window.findChild<QPushButton*>("removeUserButton"), Qt::LeftButton);
-        QCOMPARE(table->rowCount(), 0);
+        QCOMPARE(table->rowCount(), 1);
     }
 
     void visionLabTabIsHiddenButKeptInTheApplication() {
@@ -1670,6 +1903,7 @@ private slots:
         QCOMPARE(window.currentUsername(), QString("op"));
         QCOMPARE(window.currentRole(), QString("Operator"));
         QCOMPARE(enabledNavs(window), QStringList({"navProduction", "navHistory"}));
+        QVERIFY(!window.findChild<QTabWidget*>("engineerTabs")->isTabVisible(0));
 
         // Forgotten password: the security answer (case-insensitive) allows choosing a new one.
         QTimer::singleShot(0, [] {
@@ -1738,6 +1972,7 @@ private slots:
         QVERIFY(preview->height() > window.height() * 0.75);
         QTest::mouseClick(window.findChild<QPushButton*>("productionNavigationButton"), Qt::LeftButton);
         QTest::mouseClick(window.findChild<QPushButton*>("navEngineer"), Qt::LeftButton);
+        window.setVisionLabVisible(true);
         window.findChild<QTabWidget*>("engineerTabs")->setCurrentIndex(0);
         QTest::mouseClick(window.findChild<QPushButton*>("runVisionButton"), Qt::LeftButton);
         QVERIFY2(window.findChild<QLabel*>("visionResult")->text().startsWith("OpenCV "),

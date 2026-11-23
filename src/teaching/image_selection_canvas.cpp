@@ -31,7 +31,7 @@ void ImageSelectionCanvas::setImage(const QImage& image) {
     image_ = image;
     zoom_ = 1.0;
     view_origin_ = {};
-    panning_ = false;
+    pan_drag_button_ = Qt::NoButton;
     updateCursor();
     drag_mode_ = DragMode::None;
     markers_.clear();
@@ -74,6 +74,11 @@ void ImageSelectionCanvas::clearMarkers() {
     update();
 }
 
+void ImageSelectionCanvas::setMarkerAppearance(MarkerAppearance appearance) {
+    marker_appearance_ = appearance;
+    update();
+}
+
 void ImageSelectionCanvas::setNavigationEnabled(bool enabled) {
     navigation_enabled_ = enabled;
     if (!enabled) {
@@ -84,13 +89,13 @@ void ImageSelectionCanvas::setNavigationEnabled(bool enabled) {
 
 void ImageSelectionCanvas::setPanMode(bool enabled) {
     pan_mode_ = navigation_enabled_ && enabled;
-    panning_ = false;
+    pan_drag_button_ = Qt::NoButton;
     drag_mode_ = DragMode::None;
     updateCursor();
 }
 
 void ImageSelectionCanvas::updateCursor() {
-    setCursor(panning_ ? Qt::ClosedHandCursor
+    setCursor(pan_drag_button_ != Qt::NoButton ? Qt::ClosedHandCursor
                       : pan_mode_ ? Qt::OpenHandCursor
                                   : teach_mode_ ? Qt::CrossCursor : Qt::ArrowCursor);
 }
@@ -166,9 +171,16 @@ int ImageSelectionCanvas::hitTestEdges(const QPointF& widget_point) const {
 }
 
 void ImageSelectionCanvas::mousePressEvent(QMouseEvent* event) {
-    if (navigation_enabled_ && pan_mode_ && event->button() == Qt::LeftButton &&
+    if (pan_drag_button_ != Qt::NoButton) {
+        event->accept();
+        return;
+    }
+    const bool pan_requested = event->button() == Qt::MiddleButton ||
+                               (pan_mode_ && event->button() == Qt::LeftButton);
+    if (navigation_enabled_ && pan_requested &&
         !image_.isNull() && viewTransform().displayContains(event->position())) {
-        panning_ = true;
+        pan_drag_button_ = event->button();
+        drag_mode_ = DragMode::None;
         pan_anchor_ = event->position();
         pan_start_view_ = viewTransform().viewRect();
         updateCursor();
@@ -248,7 +260,7 @@ void ImageSelectionCanvas::updateDrag(const QPointF& widget_point) {
 }
 
 void ImageSelectionCanvas::mouseMoveEvent(QMouseEvent* event) {
-    if (panning_) {
+    if (pan_drag_button_ != Qt::NoButton) {
         const double scale = viewTransform().scale();
         const QPointF delta = (event->position() - pan_anchor_) / scale;
         view_origin_ = QPointF(
@@ -269,8 +281,8 @@ void ImageSelectionCanvas::mouseMoveEvent(QMouseEvent* event) {
 }
 
 void ImageSelectionCanvas::mouseReleaseEvent(QMouseEvent* event) {
-    if (panning_ && event->button() == Qt::LeftButton) {
-        panning_ = false;
+    if (event->button() == pan_drag_button_) {
+        pan_drag_button_ = Qt::NoButton;
         updateCursor();
         event->accept();
         return;
@@ -321,8 +333,11 @@ void ImageSelectionCanvas::paintEvent(QPaintEvent*) {
 
     painter.setClipRect(transform.displayRect());
     painter.setRenderHint(QPainter::Antialiasing, false);
+    QFont marker_font = painter.font();
+    marker_font.setPixelSize(marker_appearance_.label_pixels);
+    painter.setFont(marker_font);
     for (const Marker& marker : markers_) {
-        QPen pen(marker.color, 3);
+        QPen pen(marker.color, marker_appearance_.stroke_pixels);
         pen.setStyle(marker.dashed ? Qt::DashLine : Qt::SolidLine);
         painter.setPen(pen);
         painter.setBrush(Qt::NoBrush);
@@ -338,7 +353,8 @@ void ImageSelectionCanvas::paintEvent(QPaintEvent*) {
         }
         if (!marker.label.isEmpty()) {
             const QFontMetrics metrics(painter.font());
-            const QRectF label_box(box.left(), std::max(0.0, box.top() - metrics.height() - 4),
+            const QRectF label_box(box.left(),
+                                   std::max(transform.displayRect().top(), box.top() - metrics.height() - 4),
                                    metrics.horizontalAdvance(marker.label) + 10, metrics.height() + 4);
             painter.fillRect(label_box, marker.color);
             painter.setPen(Qt::black);

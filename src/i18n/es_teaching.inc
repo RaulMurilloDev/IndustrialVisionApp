@@ -7,7 +7,6 @@
 {"Hand", "Mano"},
 {"Zoom in (Ctrl + mouse wheel)", "Acercar (Ctrl + rueda del ratón)"},
 {"Zoom out (Ctrl + mouse wheel)", "Alejar (Ctrl + rueda del ratón)"},
-{"Drag to move the image; turn off to draw or edit the ROI", "Arrastre para mover la imagen; desactive para dibujar o editar el ROI"},
 {"Draw Object ROI", "Dibujar ROI del objeto"},
 {"Drag on the image to draw a rectangle; drag its edges or body to adjust it.", "Arrastre sobre la imagen para dibujar un rectángulo; arrastre sus bordes o su interior para ajustarlo."},
 {"Cancel Selection", "Cancelar selección"},

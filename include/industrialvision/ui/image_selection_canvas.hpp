@@ -27,6 +27,11 @@ public:
         std::vector<QPointF> corners; // optional rotated quadrilateral in image pixels
     };
 
+    struct MarkerAppearance {
+        int label_pixels = 13;
+        int stroke_pixels = 2;
+    };
+
     explicit ImageSelectionCanvas(QWidget* parent = nullptr);
 
     void setImage(const QImage& image);
@@ -41,6 +46,8 @@ public:
 
     void setMarkers(std::vector<Marker> markers);
     void clearMarkers();
+    void setMarkerAppearance(MarkerAppearance appearance);
+    MarkerAppearance markerAppearance() const { return marker_appearance_; }
 
     void setNavigationEnabled(bool enabled);
     void setPanMode(bool enabled);
@@ -74,13 +81,14 @@ private:
     bool teach_mode_ = false;
     QRect selection_;
     std::vector<Marker> markers_;
+    MarkerAppearance marker_appearance_;
     DragMode drag_mode_ = DragMode::None;
     int drag_edges_ = 0;
     QPointF drag_anchor_;
     QRect drag_start_selection_;
     bool navigation_enabled_ = false;
     bool pan_mode_ = false;
-    bool panning_ = false;
+    Qt::MouseButton pan_drag_button_ = Qt::NoButton;
     QPointF pan_anchor_;
     QRectF pan_start_view_;
     double zoom_ = 1.0;
