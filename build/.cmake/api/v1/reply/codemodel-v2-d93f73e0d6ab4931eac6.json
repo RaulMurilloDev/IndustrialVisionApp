@@ -1,0 +1,594 @@
+{
+	"configurations" : 
+	[
+		{
+			"directories" : 
+			[
+				{
+					"build" : ".",
+					"childIndexes" : 
+					[
+						1
+					],
+					"hasInstallRule" : true,
+					"jsonFile" : "directory-.-Debug-f5ebdc15457944623624.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.16"
+					},
+					"projectIndex" : 0,
+					"source" : ".",
+					"targetIndexes" : 
+					[
+						0,
+						1,
+						2,
+						3,
+						4,
+						5,
+						6,
+						7,
+						8,
+						9,
+						10,
+						11,
+						12,
+						13,
+						14,
+						15,
+						16,
+						17,
+						18,
+						19,
+						20,
+						21,
+						22,
+						23,
+						24,
+						25,
+						26,
+						27,
+						28,
+						29,
+						30,
+						31,
+						32,
+						33,
+						34,
+						35,
+						36,
+						37,
+						38,
+						39,
+						40,
+						41,
+						42,
+						43,
+						44,
+						45,
+						46,
+						47,
+						48,
+						49,
+						50,
+						51,
+						52,
+						53,
+						54
+					]
+				},
+				{
+					"build" : "packaging",
+					"hasInstallRule" : true,
+					"jsonFile" : "directory-packaging-Debug-19b315dcf40ff402bd3e.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.16"
+					},
+					"parentIndex" : 0,
+					"projectIndex" : 0,
+					"source" : "packaging",
+					"targetIndexes" : 
+					[
+						55,
+						56,
+						57
+					]
+				}
+			],
+			"name" : "Debug",
+			"projects" : 
+			[
+				{
+					"directoryIndexes" : 
+					[
+						0,
+						1
+					],
+					"name" : "IndustrialVision",
+					"targetIndexes" : 
+					[
+						0,
+						1,
+						2,
+						3,
+						4,
+						5,
+						6,
+						7,
+						8,
+						9,
+						10,
+						11,
+						12,
+						13,
+						14,
+						15,
+						16,
+						17,
+						18,
+						19,
+						20,
+						21,
+						22,
+						23,
+						24,
+						25,
+						26,
+						27,
+						28,
+						29,
+						30,
+						31,
+						32,
+						33,
+						34,
+						35,
+						36,
+						37,
+						38,
+						39,
+						40,
+						41,
+						42,
+						43,
+						44,
+						45,
+						46,
+						47,
+						48,
+						49,
+						50,
+						51,
+						52,
+						53,
+						54,
+						55,
+						56,
+						57
+					]
+				}
+			],
+			"targets" : 
+			[
+				{
+					"directoryIndex" : 0,
+					"id" : "Continuous::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-Continuous-Debug-eb501438f4e72214203d.json",
+					"name" : "Continuous",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "ContinuousBuild::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-ContinuousBuild-Debug-f5d0cfa35d7458635b7c.json",
+					"name" : "ContinuousBuild",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "ContinuousConfigure::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-ContinuousConfigure-Debug-81e816c0bec38cc47333.json",
+					"name" : "ContinuousConfigure",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "ContinuousCoverage::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-ContinuousCoverage-Debug-f9fb96c6f59de200b901.json",
+					"name" : "ContinuousCoverage",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "ContinuousMemCheck::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-ContinuousMemCheck-Debug-fa2bf10129662b2f6164.json",
+					"name" : "ContinuousMemCheck",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "ContinuousStart::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-ContinuousStart-Debug-848000624988df1ee3ee.json",
+					"name" : "ContinuousStart",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "ContinuousSubmit::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-ContinuousSubmit-Debug-9707546863ea7269d3b7.json",
+					"name" : "ContinuousSubmit",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "ContinuousTest::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-ContinuousTest-Debug-0ecaae641eb557c59c38.json",
+					"name" : "ContinuousTest",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "ContinuousUpdate::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-ContinuousUpdate-Debug-8f81875ed005e05042ea.json",
+					"name" : "ContinuousUpdate",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "Experimental::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-Experimental-Debug-1ced00958798d18f09ec.json",
+					"name" : "Experimental",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "ExperimentalBuild::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-ExperimentalBuild-Debug-144a1b82d8f45c57d2d4.json",
+					"name" : "ExperimentalBuild",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "ExperimentalConfigure::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-ExperimentalConfigure-Debug-1b1f3843e9b1c9abbefa.json",
+					"name" : "ExperimentalConfigure",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "ExperimentalCoverage::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-ExperimentalCoverage-Debug-5e47050fad5a95fdd4ab.json",
+					"name" : "ExperimentalCoverage",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "ExperimentalMemCheck::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-ExperimentalMemCheck-Debug-5a3a607477c487f8e8f3.json",
+					"name" : "ExperimentalMemCheck",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "ExperimentalStart::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-ExperimentalStart-Debug-26b82bf39ca3da6dbbcb.json",
+					"name" : "ExperimentalStart",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "ExperimentalSubmit::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-ExperimentalSubmit-Debug-0be9a3c3d2ec0b116410.json",
+					"name" : "ExperimentalSubmit",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "ExperimentalTest::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-ExperimentalTest-Debug-2caa0829f7c262527f3c.json",
+					"name" : "ExperimentalTest",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "ExperimentalUpdate::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-ExperimentalUpdate-Debug-74fcbdb07c53e5de5259.json",
+					"name" : "ExperimentalUpdate",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "Nightly::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-Nightly-Debug-31f0bc36f5f0375e7c88.json",
+					"name" : "Nightly",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "NightlyBuild::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-NightlyBuild-Debug-153b925ac8b5d4546dc3.json",
+					"name" : "NightlyBuild",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "NightlyConfigure::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-NightlyConfigure-Debug-283f4160e1cd727f4c85.json",
+					"name" : "NightlyConfigure",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "NightlyCoverage::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-NightlyCoverage-Debug-216989dd2a29e7217251.json",
+					"name" : "NightlyCoverage",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "NightlyMemCheck::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-NightlyMemCheck-Debug-710dc0b906e6095e7bd2.json",
+					"name" : "NightlyMemCheck",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "NightlyMemoryCheck::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-NightlyMemoryCheck-Debug-8d45d41e3e5059d9e9a9.json",
+					"name" : "NightlyMemoryCheck",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "NightlyStart::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-NightlyStart-Debug-bfd4d9fb2f5f86039230.json",
+					"name" : "NightlyStart",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "NightlySubmit::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-NightlySubmit-Debug-bd8cbe11af1c298d12f6.json",
+					"name" : "NightlySubmit",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "NightlyTest::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-NightlyTest-Debug-434078b6509789cb8a08.json",
+					"name" : "NightlyTest",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "NightlyUpdate::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-NightlyUpdate-Debug-66e7af53753cc78fc7a3.json",
+					"name" : "NightlyUpdate",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_app::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_app-Debug-08223ecabbb07cb26ca6.json",
+					"name" : "industrialvision_app",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_app_autogen::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_app_autogen-Debug-a0cde8baac4f800feda2.json",
+					"name" : "industrialvision_app_autogen",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_app_autogen_timestamp_deps::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_app_autogen_timestamp_deps-Debug-d7ca88f32fade81bdb9d.json",
+					"name" : "industrialvision_app_autogen_timestamp_deps",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_camera::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_camera-Debug-f1d122bd13839c479b3d.json",
+					"name" : "industrialvision_camera",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_camera_autogen::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_camera_autogen-Debug-9a3d7c56137199757035.json",
+					"name" : "industrialvision_camera_autogen",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_camera_autogen_timestamp_deps::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_camera_autogen_timestamp_deps-Debug-0eb46ca73e8f8bf12676.json",
+					"name" : "industrialvision_camera_autogen_timestamp_deps",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_camera_tests::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_camera_tests-Debug-6b7ba4b385ce5f35bddf.json",
+					"name" : "industrialvision_camera_tests",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_camera_tests_autogen::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_camera_tests_autogen-Debug-9658dffb991fb31d29f0.json",
+					"name" : "industrialvision_camera_tests_autogen",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_camera_tests_autogen_timestamp_deps::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_camera_tests_autogen_timestamp_deps-Debug-7cdf3983e83065d83017.json",
+					"name" : "industrialvision_camera_tests_autogen_timestamp_deps",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_teaching::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_teaching-Debug-b470436553ca3f8155a3.json",
+					"name" : "industrialvision_teaching",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_teaching_autogen::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_teaching_autogen-Debug-46648a73388502c6785d.json",
+					"name" : "industrialvision_teaching_autogen",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_teaching_autogen_timestamp_deps::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_teaching_autogen_timestamp_deps-Debug-a792163cf65e5f8519d6.json",
+					"name" : "industrialvision_teaching_autogen_timestamp_deps",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_teaching_tests::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_teaching_tests-Debug-9b41126d1ad968ce7e84.json",
+					"name" : "industrialvision_teaching_tests",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_teaching_tests_autogen::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_teaching_tests_autogen-Debug-8404261da33c64b4236b.json",
+					"name" : "industrialvision_teaching_tests_autogen",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_teaching_tests_autogen_timestamp_deps::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_teaching_tests_autogen_timestamp_deps-Debug-b717fae4988e13a16103.json",
+					"name" : "industrialvision_teaching_tests_autogen_timestamp_deps",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_teaching_ui_tests::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_teaching_ui_tests-Debug-7a3b3855bcef6b2b025e.json",
+					"name" : "industrialvision_teaching_ui_tests",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_teaching_ui_tests_autogen::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_teaching_ui_tests_autogen-Debug-3a3ac841df08a9c8d9eb.json",
+					"name" : "industrialvision_teaching_ui_tests_autogen",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_teaching_ui_tests_autogen_timestamp_deps::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_teaching_ui_tests_autogen_timestamp_deps-Debug-e3998ee5303e72863e96.json",
+					"name" : "industrialvision_teaching_ui_tests_autogen_timestamp_deps",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_tests::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_tests-Debug-77b6b7c6a891ac273d5e.json",
+					"name" : "industrialvision_tests",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_tests_autogen::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_tests_autogen-Debug-5f524a5a9b31d65bdc5e.json",
+					"name" : "industrialvision_tests_autogen",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_tests_autogen_timestamp_deps::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_tests_autogen_timestamp_deps-Debug-b45c56034ac95651ddf2.json",
+					"name" : "industrialvision_tests_autogen_timestamp_deps",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_ui_support::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_ui_support-Debug-504e3de5f038f16ee4f3.json",
+					"name" : "industrialvision_ui_support",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_ui_support_autogen::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_ui_support_autogen-Debug-aa81550801f0ca789d95.json",
+					"name" : "industrialvision_ui_support_autogen",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_ui_support_autogen_timestamp_deps::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_ui_support_autogen_timestamp_deps-Debug-75110b8902314e3c0523.json",
+					"name" : "industrialvision_ui_support_autogen_timestamp_deps",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_ui_tests::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_ui_tests-Debug-0b8e453f429079d9804b.json",
+					"name" : "industrialvision_ui_tests",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_ui_tests_autogen::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_ui_tests_autogen-Debug-a0a2791bab2c5daf1c93.json",
+					"name" : "industrialvision_ui_tests_autogen",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "industrialvision_ui_tests_autogen_timestamp_deps::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-industrialvision_ui_tests_autogen_timestamp_deps-Debug-19c81c8d9f3338a6f969.json",
+					"name" : "industrialvision_ui_tests_autogen_timestamp_deps",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "package-appimage::@6b0b3dc35e3c51a36a77",
+					"jsonFile" : "target-package-appimage-Debug-a0dfd9c2a86f06f3842b.json",
+					"name" : "package-appimage",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "package-deb::@6b0b3dc35e3c51a36a77",
+					"jsonFile" : "target-package-deb-Debug-ea0b69c78128f97d98a1.json",
+					"name" : "package-deb",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "packages::@6b0b3dc35e3c51a36a77",
+					"jsonFile" : "target-packages-Debug-5a07af972dee4e53af85.json",
+					"name" : "packages",
+					"projectIndex" : 0
+				}
+			]
+		}
+	],
+	"kind" : "codemodel",
+	"paths" : 
+	{
+		"build" : "/home/demo/Desktop/OpenVisionInspector/build",
+		"source" : "/home/demo/Desktop/OpenVisionInspector"
+	},
+	"version" : 
+	{
+		"major" : 2,
+		"minor" : 7
+	}
+}

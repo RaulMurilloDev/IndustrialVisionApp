@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+app_dir=$(dirname "$(readlink -f "$0")")
+if [ -x "$app_dir/usr/bin/industrialvision" ]; then
+    export QT_PLUGIN_PATH="/usr/lib/aarch64-linux-gnu/qt6/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
+    exec "$app_dir/usr/bin/industrialvision" "$@"
+fi
+exec "$app_dir/usr/bin/industrialvision_app" "$@"

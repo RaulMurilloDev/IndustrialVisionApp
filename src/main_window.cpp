@@ -6,6 +6,7 @@
 #include <QColor>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QDesktopServices>
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
@@ -35,6 +36,7 @@
 #include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QSettings>
+#include <QTransform>
 #include <QResizeEvent>
 #include <QStandardPaths>
 #include <QSignalBlocker>
@@ -49,7 +51,9 @@
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTableWidgetItem>
+#include <QTemporaryFile>
 #include <QTimer>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <QWidget>
 #include <QMouseEvent>
@@ -58,6 +62,7 @@
 #include <array>
 #include <algorithm>
 #include <cmath>
+#include <ctime>
 #include <functional>
 #include <iomanip>
 #include <limits>
@@ -85,6 +90,9 @@ public:
         : QLabel(parent) {}
 
     void setFrame(const QImage& image) {
+        if (image.isNull() && !image_.isNull()) {
+            clear();
+        }
         image_ = image;
         updatePixmap();
     }
@@ -202,6 +210,37 @@ private:
 
 namespace {
 
+constexpr auto databaseFolderSetting = "storage/database_folder";
+constexpr auto passFolderSetting = "storage/pass_folder";
+constexpr auto rejectFolderSetting = "storage/reject_folder";
+constexpr auto databaseFileName = "industrialvision.sqlite3";
+
+bool saveStorageFolderSetting(const char* key, const QString& folder) {
+    // Keep the existing settings file. The default constructor reports AccessError
+    // when Qt has no organization name, even if it can write the fallback file.
+    const QSettings application_settings;
+    QSettings settings(application_settings.fileName(), application_settings.format());
+    const QVariant previous = settings.value(key);
+    settings.setValue(key, folder);
+    settings.sync();
+    if (settings.status() == QSettings::NoError) {
+        return true;
+    }
+    if (previous.isValid()) {
+        settings.setValue(key, previous);
+    } else {
+        settings.remove(key);
+    }
+    return false;
+}
+
+void openStorageFolder(QWidget* parent, const QString& path) {
+    if (!QFileInfo(path).isDir() || !QDesktopServices::openUrl(QUrl::fromLocalFile(path))) {
+        QMessageBox::warning(parent, "Cannot Open Folder",
+                             i18n::translate("Could not open folder: %1").arg(path));
+    }
+}
+
 QLabel* makeSectionTitle(const QString& text, QWidget* parent = nullptr) {
     auto* label = new QLabel(text, parent);
     label->setObjectName("sectionTitle");
@@ -250,6 +289,31 @@ QImage bgrToImage(const cv::Mat& bgr) {
     cv::cvtColor(bgr, rgb, cv::COLOR_BGR2RGB);
     return QImage(rgb.data, rgb.cols, rgb.rows, static_cast<int>(rgb.step),
                   QImage::Format_RGB888).copy();
+}
+
+ImageSelectionCanvas::Marker silhouetteMarker(const std::vector<cv::Point>& points,
+                                               const QColor& color, const QString& label = {}) {
+    const auto bounds = cv::boundingRect(points);
+    ImageSelectionCanvas::Marker marker{{bounds.x, bounds.y, bounds.width, bounds.height},
+                                        color, label, false, {}, true};
+    for (const auto& point : points) {
+        marker.corners.emplace_back(point.x, point.y);
+    }
+    return marker;
+}
+
+void addLandmarkMarkers(std::vector<ImageSelectionCanvas::Marker>& markers,
+                        const inspection::PresenceRuleResult& result) {
+    if (!result.landmark) {
+        return;
+    }
+    const cv::Point point(*result.landmark);
+    if (result.comparison_landmark) {
+        const double distance = result.separation_mm.value_or(result.separation_px.value_or(0.0));
+        markers.push_back(silhouetteMarker({point, cv::Point(*result.comparison_landmark)}, QColor("#ffc552"),
+            QString("%1 %2").arg(distance, 0, 'f', 2).arg(result.separation_mm ? "mm" : "px")));
+    }
+    markers.push_back(silhouetteMarker({point}, QColor("#ffc552"), QString::fromStdString(result.landmark_name)));
 }
 
 void drawRoiOverlay(cv::Mat& image, const vision::ROI& roi,
@@ -360,6 +424,47 @@ bool isLatestRecipeVersion(const std::vector<inspection::RecipeVersion>& recipes
         }
     }
     return true;
+}
+
+bool inspectionActive(const inspection::RecipeVersion& recipe) {
+    const auto found = recipe.parameters.find("inspection.active");
+    return found == recipe.parameters.end() || found->second != "0";
+}
+
+int latestActiveInspection(const std::vector<inspection::RecipeVersion>& recipes) {
+    for (std::size_t i = recipes.size(); i > 0; --i) {
+        if (inspectionActive(recipes[i - 1]) && isLatestRecipeVersion(recipes, i - 1)) {
+            return static_cast<int>(i - 1);
+        }
+    }
+    return -1;
+}
+
+int defaultCameraProfile() {
+    QFile model("/proc/device-tree/model");
+    return model.open(QIODevice::ReadOnly) && model.readAll().contains("Raspberry Pi Zero 2") ? 0 : 2;
+}
+
+constexpr std::array<camera::Resolution, 6> camera_resolutions{{
+    {640, 360}, {640, 480}, {800, 600}, {960, 540}, {1280, 720}, {1920, 1080}
+}};
+
+QString cameraPreferenceKey(const QString& device, const QString& preference) {
+    const QString group = device.isEmpty() ? QStringLiteral("defaults")
+                                          : QString::fromLatin1(device.toUtf8().toHex());
+    return "camera/devices/" + group + "/" + preference;
+}
+
+QSize requestedCameraSize(const QSettings& settings, const QString& device, int default_index) {
+    const QSize saved = settings.value(cameraPreferenceKey(device, "resolution"),
+        settings.value(cameraPreferenceKey({}, "resolution"))).toSize();
+    if (saved.isValid() && !saved.isEmpty()) {
+        return saved;
+    }
+    const auto legacy = camera_resolutions[std::clamp(
+        settings.value("camera/resolution", default_index).toInt(), 0,
+        static_cast<int>(camera_resolutions.size()) - 1)];
+    return {legacy.width, legacy.height};
 }
 
 QSpinBox* makeSpinBox(int minimum, int maximum, int value, QWidget* parent) {
@@ -1629,7 +1734,11 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     auto* refresh_rules_button = new QPushButton("Refresh", rules_tab);
     refresh_rules_button->setObjectName("refreshRecipeRulesButton");
     rule_select_row->addWidget(refresh_rules_button);
-    side_layout->addLayout(rule_select_row);
+    rules_layout->insertLayout(0, rule_select_row);
+    auto* segmentation_button = new QPushButton("Silhouette and Separation…", rules_tab);
+    segmentation_button->setObjectName("presenceSegmentationButton");
+    rule_select_row->addWidget(segmentation_button);
+    connect(segmentation_button, &QPushButton::clicked, this, &MainWindow::editPresenceSegmentation);
     auto* config_layout = new QFormLayout();
     config_layout->setRowWrapPolicy(QFormLayout::WrapLongRows);
 
@@ -1874,10 +1983,11 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     }
     connect(presence_enabled_check_, &QCheckBox::toggled, this, mark_dirty);
     connect(presence_state_combo_, qOverload<int>(&QComboBox::activated), this, mark_dirty);
-    connect(presence_object_combo_, qOverload<int>(&QComboBox::activated), this, [this, mark_dirty](int) {
+    connect(presence_object_combo_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this, mark_dirty](int) {
         pending_required_state_id_.clear();
         pending_state_conditions_.clear();
-        populatePresenceStates();
+        presence_segmentation_draft_ = {};
+        refreshPresenceObjectPreview();
         mark_dirty();
     });
     connect(recipe_rules_canvas_, &industrialvision::ui::ImageSelectionCanvas::selectionChanged, this,
@@ -1885,13 +1995,18 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     connect(add_inspection_button, &QPushButton::clicked, this, [this, hand_button] {
         hand_button->setChecked(false);
         presence_creating_new_ = true;
-        presence_rules_table_->clearSelection();
-        presence_rules_table_->setCurrentCell(-1, -1);
+        {
+            const QSignalBlocker blocker(presence_rules_table_);
+            presence_rules_table_->setCurrentCell(-1, -1);
+            presence_rules_table_->clearSelection();
+        }
+        refreshRecipeRulesVisual();
         recipe_rules_canvas_->clearSelection();
         recipe_rules_canvas_->setTeachMode(true);
         presence_name_edit_->clear();
         pending_required_state_id_.clear();
         pending_state_conditions_.clear();
+        presence_segmentation_draft_ = {};
         populatePresenceStates();
         markPresenceDirty(true);
         presence_test_result_->setText("New inspection: pick the taught object, then draw the ROI or press "
@@ -1913,8 +2028,6 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
                                                        .arg(selection.width()).arg(selection.height()));
                 }
             });
-    connect(presence_object_combo_, qOverload<int>(&QComboBox::currentIndexChanged),
-            this, [this](int) { refreshRecipeRulesVisual(); });
     connect(presence_rules_table_, &QTableWidget::itemSelectionChanged, this, [this] {
         if (presence_rules_table_->currentRow() >= 0) {
             presence_creating_new_ = false;
@@ -2004,6 +2117,38 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     history_table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     history_table_->verticalHeader()->setVisible(false);
     history_layout->addWidget(history_table_, 1);
+    auto* open_evidence_button = new QPushButton("Open Selected Evidence Folder", history_page);
+    open_evidence_button->setObjectName("openSelectedEvidenceFolderButton");
+    open_evidence_button->setEnabled(false);
+    history_layout->addWidget(open_evidence_button, 0, Qt::AlignLeft);
+    const auto selected_evidence_folder = [this] {
+        const int row = history_table_->currentRow();
+        const auto* id = history_table_->item(row, 8);
+        const auto* details = history_table_->item(row, 6);
+        if (!id || !details) {
+            return QString{};
+        }
+        const QString notes = details->text();
+        const QString marker = "; image=";
+        const QString end_marker = "/inspection_" + id->text() + ".png; original_image=";
+        const qsizetype start = notes.indexOf(marker);
+        const qsizetype end = notes.indexOf(end_marker, start + marker.size());
+        if (start < 0 || end < 0) {
+            return QString{};
+        }
+        const QString path = notes.mid(start + marker.size(), end - start - marker.size() + 1);
+        return QDir::isAbsolutePath(path) ? QDir::cleanPath(path) : QString{};
+    };
+    connect(history_table_, &QTableWidget::currentCellChanged, this,
+            [open_evidence_button, selected_evidence_folder] {
+                open_evidence_button->setEnabled(!selected_evidence_folder().isEmpty());
+            });
+    connect(open_evidence_button, &QPushButton::clicked, this, [this, selected_evidence_folder] {
+        const QString folder = selected_evidence_folder();
+        if (!folder.isEmpty()) {
+            openStorageFolder(this, folder);
+        }
+    });
     pages_->addWidget(history_page);
     auto* diagnostics_page = new QWidget(pages_);
     auto* diagnostics_layout = new QVBoxLayout(diagnostics_page);
@@ -2035,6 +2180,70 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
         label->setTextInteractionFlags(Qt::TextSelectableByMouse);
         diagnostics_card_layout->addWidget(label);
     }
+    auto* performance_enabled = new QCheckBox("Show live performance diagnostics", diagnostics_card);
+    auto* performance = new QLabel(diagnostics_card);
+    performance->setWordWrap(true);
+    performance->hide();
+    diagnostics_card_layout->addWidget(performance_enabled);
+    diagnostics_card_layout->addWidget(performance);
+    auto* performance_timer = new QTimer(diagnostics_card);
+    performance_timer->setInterval(1000);
+    connect(performance_enabled, &QCheckBox::toggled, diagnostics_card, [=](bool enabled) {
+        performance->setVisible(enabled);
+        if (enabled) {
+            performance_timer->start();
+        } else {
+            performance_timer->stop();
+        }
+    });
+    connect(performance_timer, &QTimer::timeout, diagnostics_card,
+            [this, diagnostics_page, performance, previous = camera::CaptureCounts{},
+             last_displayed = quint64{}, last_cpu = std::clock(),
+             last_sample = std::chrono::steady_clock::now(), preview_fps = 0.0]() mutable {
+        const auto counts = camera_capture_->counts();
+        const auto now = std::chrono::steady_clock::now();
+        const double seconds = std::chrono::duration<double>(now - last_sample).count();
+        const auto cpu = std::clock();
+        const double cpu_percent = 100.0 * (cpu - last_cpu) / CLOCKS_PER_SEC / seconds;
+        const double acquire_fps = (counts.acquired - previous.acquired) / seconds;
+        if (displayed_frames_ != last_displayed) {
+            preview_fps = (displayed_frames_ - last_displayed) / seconds;
+        }
+        previous = counts;
+        last_displayed = displayed_frames_;
+        last_cpu = cpu;
+        last_sample = now;
+        if (!diagnostics_page->isVisible()) {
+            return;
+        }
+        const auto read_memory = [](const QString& path, const QByteArray& key) {
+            QFile file(path);
+            if (file.open(QIODevice::ReadOnly)) {
+                for (QByteArray line = file.readLine(); !line.isEmpty(); line = file.readLine()) {
+                    if (line.startsWith(key)) {
+                        return QString::number(line.mid(key.size()).simplified().split(' ').front().toDouble() / 1024,
+                                               'f', 1) + " MiB";
+                    }
+                }
+            }
+            return QStringLiteral("unavailable");
+        };
+        QFile thermal("/sys/class/thermal/thermal_zone0/temp");
+        bool temperature_valid = false;
+        const double temperature = thermal.open(QIODevice::ReadOnly)
+            ? thermal.readAll().trimmed().toDouble(&temperature_valid) / 1000 : 0;
+        performance->setText(QString("Acquisition %1 FPS  •  Last active preview %2 FPS  •  Dropped before UI %3  •  Process CPU %4%\n"
+                                     "RSS %5  •  System available %6  •  CPU temperature %7  •  Throttling unavailable\n"
+                                     "Preview render %8 ms  •  Last inspection %9 ms")
+                                 .arg(acquire_fps, 0, 'f', 1).arg(preview_fps, 0, 'f', 1)
+                                 .arg(counts.dropped).arg(cpu_percent, 0, 'f', 1)
+                                 .arg(read_memory("/proc/self/status", "VmRSS:"))
+                                 .arg(read_memory("/proc/meminfo", "MemAvailable:"))
+                                 .arg(temperature_valid ? QString::number(temperature, 'f', 1) + " °C" : "unavailable")
+                                 .arg(last_preview_render_ms_, 0, 'f', 1)
+                                 .arg(last_inspection_ms_, 0, 'f', 1));
+        updateDiagnostics();
+    });
     diagnostics_layout->addWidget(diagnostics_card);
     auto* diagnostics_actions = new QHBoxLayout();
     auto* refresh_diagnostics_button = new QPushButton("Refresh Diagnostics", diagnostics_page);
@@ -2045,6 +2254,120 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     auto* open_vision_lab_button = new QPushButton("Open Vision Lab", diagnostics_page);
     open_vision_lab_button->setObjectName("diagnosticsOpenVisionButton");
     open_vision_lab_button->setVisible(false);
+    auto* camera_settings_button = new QPushButton("Camera Settings", diagnostics_page);
+    camera_settings_button->setObjectName("cameraSettingsButton");
+    diagnostics_actions->addWidget(camera_settings_button);
+    connect(camera_settings_button, &QPushButton::clicked, this, [this] {
+        if (!pageAllowed(4) || inspection_in_progress_) {
+            return;
+        }
+        QDialog dialog(this);
+        dialog.setWindowTitle("Camera Settings");
+        auto* form = new QFormLayout(&dialog);
+        auto* device = new QComboBox(&dialog);
+        for (int i = 0; i < camera_device_selector_->count(); ++i) {
+            device->addItem(camera_device_selector_->itemText(i), camera_device_selector_->itemData(i));
+        }
+        device->setCurrentIndex(camera_device_selector_->currentIndex());
+        auto* profile = new QComboBox(&dialog);
+        profile->setObjectName("cameraPerformanceProfile");
+        profile->addItems({"Low Resource", "Balanced", "High Performance"});
+        const QSettings saved;
+        profile->setCurrentIndex(std::clamp(saved.value("camera/profile", defaultCameraProfile()).toInt(), 0, 2));
+        auto* resolution = new QComboBox(&dialog);
+        resolution->setObjectName("cameraCaptureResolution");
+        auto* rotate = new QPushButton(&dialog);
+        rotate->setObjectName("cameraRotateButton");
+        int rotation = 0;
+        const auto show_angle = [&] {
+            rotate->setText(QString("Rotate 90° clockwise (%1°)").arg(rotation));
+        };
+        const auto load_device = [&] {
+            const auto id = device->currentData().toString();
+            auto modes = camera_capture_->usbResolutions(id.toStdString());
+            if (modes.empty()) {
+                modes.assign(camera_resolutions.begin(), camera_resolutions.end());
+            }
+            resolution->clear();
+            const QSize requested = requestedCameraSize(saved, id, defaultCameraProfile() == 0 ? 1 : 5);
+            for (const auto& mode : modes) {
+                resolution->addItem(QString("%1×%2").arg(mode.width).arg(mode.height),
+                                    QSize(mode.width, mode.height));
+            }
+            const int requested_index = resolution->findData(requested);
+            if (requested_index >= 0) {
+                resolution->setCurrentIndex(requested_index);
+            }
+            rotation = saved.value(cameraPreferenceKey(id, "rotation"), 0).toInt();
+            show_angle();
+        };
+        connect(device, &QComboBox::currentIndexChanged, &dialog, load_device);
+        connect(rotate, &QPushButton::clicked, &dialog, [&] {
+            rotation = (rotation + 90) % 360;
+            show_angle();
+        });
+        load_device();
+        auto* fps = new QComboBox(&dialog);
+        fps->addItems({"5", "10", "15", "20", "25", "30"});
+        auto* preview = makeSpinBox(1, 30, saved.value("camera/preview_fps", defaultCameraProfile() == 0 ? 10 : 30).toInt(), &dialog);
+        auto* threads = makeSpinBox(1, 8, saved.value("camera/threads", defaultCameraProfile() == 0 ? 2 : 4).toInt(), &dialog);
+        auto* buffers = makeSpinBox(2, 8, saved.value("camera/buffers", defaultCameraProfile() == 0 ? 3 : 4).toInt(), &dialog);
+        fps->setCurrentIndex(std::clamp(saved.value("camera/fps", defaultCameraProfile() == 0 ? 10 : 30).toInt() / 5 - 1, 0, 5));
+        form->addRow("Camera", device);
+        form->addRow("Profile", profile);
+        form->addRow("Resolution", resolution);
+        form->addRow("Orientation", rotate);
+        form->addRow("Acquisition FPS", fps);
+        form->addRow("Preview FPS limit", preview);
+        form->addRow("OpenCV threads", threads);
+        form->addRow("Camera buffers", buffers);
+        auto* defaults = new QPushButton("Restore Profile Defaults", &dialog);
+        defaults->setObjectName("restoreCameraProfileDefaults");
+        const auto restore = [=] {
+            const int index = profile->currentIndex();
+            const auto mode = camera_resolutions[std::array{1, 4, 5}[index]];
+            const QSize target(mode.width, mode.height);
+            const int mode_index = resolution->findData(target);
+            if (mode_index >= 0) {
+                resolution->setCurrentIndex(mode_index);
+            }
+            fps->setCurrentIndex(std::array{1, 2, 5}[index]);
+            preview->setValue(fps->currentText().toInt());
+            threads->setValue(std::array{2, 3, 4}[index]);
+            buffers->setValue(index == 0 ? 3 : 4);
+        };
+        connect(defaults, &QPushButton::clicked, &dialog, restore);
+        connect(profile, &QComboBox::activated, &dialog, restore);
+        form->addRow(defaults);
+        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+        buttons->button(QDialogButtonBox::Ok)->setText("Apply");
+        form->addRow(buttons);
+        connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+        connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        if (dialog.exec() != QDialog::Accepted || !pageAllowed(4) || inspection_in_progress_) {
+            return;
+        }
+        QSettings settings;
+        settings.setValue("camera/profile", profile->currentIndex());
+        settings.setValue("camera/fps", fps->currentText().toInt());
+        settings.setValue("camera/preview_fps", preview->value());
+        settings.setValue("camera/threads", threads->value());
+        settings.setValue("camera/buffers", buffers->value());
+        const auto id = device->currentData().toString();
+        if (!id.isEmpty()) {
+            settings.setValue("camera/device", id);
+            settings.setValue(cameraPreferenceKey(id, "rotation"), rotation);
+        }
+        settings.setValue(cameraPreferenceKey(id, "resolution"), resolution->currentData());
+        preview_fps_limit_ = preview->value();
+        cv::setNumThreads(threads->value());
+        camera_capture_->stop();
+        latest_camera_image_ = {};
+        if (camera_retry_timer_) {
+            refreshCameraDevices();
+        }
+        updateDiagnostics();
+    });
     diagnostics_actions->addWidget(refresh_diagnostics_button);
     diagnostics_actions->addWidget(refresh_diagnostic_cameras_button);
     diagnostics_actions->addWidget(open_vision_lab_button);
@@ -2084,6 +2407,73 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     connect(language_toggle, &QCheckBox::toggled, this, [](bool spanish) {
         i18n::setLanguage(spanish ? i18n::Language::Spanish : i18n::Language::English);
     });
+    auto* storage_settings = new QGroupBox("Storage Locations", administration_page);
+    auto* storage_form = new QFormLayout(storage_settings);
+    const auto add_location = [&](const char* label, const char* name, const QString& path,
+                                  const char* evidence_setting, bool editable) {
+        auto* row = new QWidget(storage_settings);
+        auto* layout = new QHBoxLayout(row);
+        layout->setContentsMargins(0, 0, 0, 0);
+        auto* location = new QLineEdit(row);
+        location->setObjectName(name);
+        location->setReadOnly(true);
+        layout->addWidget(location, 1);
+        const bool database = &path == &database_path_;
+        if (editable) {
+            auto* choose = new QPushButton("Choose Folder…", row);
+            choose->setObjectName(QString::fromLatin1(name) + "Choose");
+            layout->addWidget(choose);
+            connect(choose, &QPushButton::clicked, this, [this, label, &path, evidence_setting, database] {
+                if (!pageAllowed(5)) {
+                    return;
+                }
+                const QString current = database ? QFileInfo(path).absolutePath() : path;
+                const QString selected = QFileDialog::getExistingDirectory(
+                    this, i18n::translate(label), QFileInfo(current).isDir() ? current : QString{});
+                if (selected.isEmpty()) {
+                    return;
+                }
+                if (database) {
+                    if (!relocateDatabase(selected)) {
+                        return;
+                    }
+                } else {
+                    const QString folder = QFileInfo(selected).canonicalFilePath();
+                    const QString& other = evidence_setting == passFolderSetting
+                                               ? reject_image_directory_ : pass_image_directory_;
+                    if (folder == other || folder == QFileInfo(other).canonicalFilePath()) {
+                        QMessageBox::warning(this, "Storage Locations",
+                                             "Choose different folders for PASS and REJECT evidence.");
+                        return;
+                    }
+                    QTemporaryFile probe(QDir(folder).filePath(".industrialvision-write-XXXXXX"));
+                    if (folder.isEmpty() || !probe.open()) {
+                        QMessageBox::warning(this, "Storage Locations",
+                                             i18n::translate("Cannot write to folder: %1").arg(selected));
+                        return;
+                    }
+                    if (!saveStorageFolderSetting(evidence_setting, folder)) {
+                        QMessageBox::warning(this, "Storage Locations", "Could not save storage settings.");
+                        return;
+                    }
+                    (evidence_setting == passFolderSetting ? pass_image_directory_ : reject_image_directory_) = folder;
+                }
+                refreshStorageLocations();
+            });
+        }
+        auto* open = new QPushButton("Open Folder", row);
+        layout->addWidget(open);
+        connect(open, &QPushButton::clicked, this, [this, &path, database] {
+            openStorageFolder(this, database ? QFileInfo(path).absolutePath() : path);
+        });
+        storage_form->addRow(label, row);
+    };
+    add_location("PASS evidence", "passStoragePath", pass_image_directory_, passFolderSetting, true);
+    add_location("REJECT evidence", "rejectStoragePath", reject_image_directory_, rejectFolderSetting, true);
+    add_location("Database file", "databaseStoragePath", database_path_, nullptr,
+                 database_path.isEmpty());
+    add_location("Previous default evidence folder", "legacyStoragePath", legacy_image_directory_, nullptr, false);
+    administration_layout->addWidget(storage_settings);
     auto* marker_settings = new QGroupBox("Engineering overlays", administration_page);
     auto* marker_form = new QFormLayout(marker_settings);
     auto* label_size = new QSpinBox(marker_settings);
@@ -2122,7 +2512,7 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     scan_linkage_enabled_check_->setChecked(
         QSettings().value("production/scan_linkage_enabled", false).toBool());
     scan_linkage_enabled_check_->setToolTip(
-        "When enabled, Production first matches the part number to a recipe and then validates the serial number.");
+        "When enabled, scan a serial-only trigger or scan a part number followed by its serial number.");
     administration_layout->addWidget(scan_linkage_enabled_check_);
     connect(scan_linkage_enabled_check_, &QCheckBox::toggled, this, [this](bool enabled) {
         QSettings().setValue("production/scan_linkage_enabled", enabled);
@@ -2189,16 +2579,24 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     clone_inspection_button->setToolTip(
         "Copy the selected inspection's checks, objects and settings under a new recipe ID and part number.");
     inspection_actions->addWidget(clone_inspection_button);
+    auto* change_inspection_recipe = new QPushButton("Change Inspection Recipe…", administration_page);
+    change_inspection_recipe->setObjectName("changeInspectionRecipeButton");
+    auto* remove_inspection = new QPushButton("Remove Inspection…", administration_page);
+    remove_inspection->setObjectName("removeInspectionButton");
+    inspection_actions->addWidget(change_inspection_recipe);
+    inspection_actions->addWidget(remove_inspection);
     inspection_actions->addStretch();
+    connect(change_inspection_recipe, &QPushButton::clicked, this, &MainWindow::changeInspectionRecipe);
+    connect(remove_inspection, &QPushButton::clicked, this, &MainWindow::removeInspection);
     administration_layout->addLayout(inspection_actions);
     connect(inspections_table_, &QTableWidget::currentCellChanged, this,
             [this] { refreshInspectionDetails(); });
     connect(clone_inspection_button, &QPushButton::clicked, this, &MainWindow::cloneInspection);
 
-    administration_layout->addWidget(makeSectionTitle("Part-number mappings", administration_page));
+    administration_layout->addWidget(makeSectionTitle("Scan mappings", administration_page));
     auto* linkage_description = new QLabel(
-        "Map one or more part-number regular expressions to a recipe. The serial expression is "
-        "validated after the part scan. Changes create a new recipe version; JSON import/export remains available for advanced editing.",
+        "Map a part number followed by a serial, or configure a serial-only trigger. "
+        "Changes create a new recipe version.",
         administration_page);
     linkage_description->setObjectName("scanLinkageDescription");
     linkage_description->setWordWrap(true);
@@ -2227,6 +2625,10 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     linkage_actions->addWidget(add_linkage_button);
     linkage_actions->addWidget(edit_linkage_button);
     linkage_actions->addWidget(remove_linkage_button);
+    auto* serial_only_button = new QPushButton("Serial-only Trigger", administration_page);
+    serial_only_button->setObjectName("serialOnlyTriggerButton");
+    linkage_actions->addWidget(serial_only_button);
+    connect(serial_only_button, &QPushButton::clicked, this, [this] { configureSerialOnlyTrigger(); });
     linkage_actions->addStretch();
     administration_layout->addLayout(linkage_actions);
     connect(add_linkage_button, &QPushButton::clicked, this, &MainWindow::addScanLinkageMapping);
@@ -2265,7 +2667,7 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     clear_history_button->setObjectName("clearInspectionHistoryButton");
     clear_history_button->setToolTip(
         "Delete saved inspection history records. Evidence image files are retained.");
-    administration_layout->addWidget(clear_history_button);
+    administration_layout->insertWidget(administration_layout->indexOf(storage_settings) + 1, clear_history_button);
     connect(clear_history_button, &QPushButton::clicked,
             this, &MainWindow::clearInspectionHistory);
     auto* administration_scroll = new QScrollArea(pages_);
@@ -2287,12 +2689,21 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     camera_capture_ = new camera::CameraManager(this);
     connect(camera_capture_, &camera::CameraManager::frameReady,
             this, [this](const QImage& image, quint64 sequence, qint64 timestamp_ns) {
-                latest_camera_image_ = image;
+                const int rotation = camera_capture_->settings().rotation_degrees;
+                latest_camera_image_ = rotation == 0 ? image : image.transformed(QTransform().rotate(rotation));
                 last_camera_sequence_ = sequence;
                 last_camera_timestamp_ns_ = timestamp_ns;
                 last_camera_frame_received_ = std::chrono::steady_clock::now();
-                if (camera_preview_ && !production_frame_frozen_) {
+                if (camera_preview_ && !production_frame_frozen_ &&
+                    last_camera_frame_received_ - last_preview_display_ >=
+                        std::chrono::microseconds(1000000 / preview_fps_limit_ - 2000)) {
+                    last_preview_display_ = last_camera_frame_received_;
+                    ++displayed_frames_;
                     updateProductionPreview();
+                    last_preview_render_ms_ = std::chrono::duration<double, std::milli>(
+                        std::chrono::steady_clock::now() - last_preview_display_).count();
+                }
+                if (!camera_status_->property("ready").toBool()) {
                     camera_status_->setText(
                         QString("LIVE  •  ENGINEERING TEST MODE  •  NOT PRODUCTION-QUALIFIED  •  %1")
                             .arg(QString::fromStdString(camera_capture_->selectedCamera())));
@@ -2310,6 +2721,8 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     connect(camera_capture_, &camera::CameraManager::captureError,
             this, [this](const QString& message) {
                 camera_capture_->stop();
+                latest_camera_image_ = {};
+                camera_preview_->setFrame({});
                 camera_status_->setText("CAMERA UNAVAILABLE  •  " + message +
                                         "  •  Retrying automatically");
                 camera_status_->setProperty("ready", false);
@@ -2320,6 +2733,10 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
                 }
             });
     if (start_camera) {
+        const QSettings settings;
+        const bool low = defaultCameraProfile() == 0;
+        preview_fps_limit_ = std::clamp(settings.value("camera/preview_fps", low ? 10 : 30).toInt(), 1, 30);
+        cv::setNumThreads(std::clamp(settings.value("camera/threads", low ? 2 : 4).toInt(), 1, 8));
         camera_status_->setText("CAMERA UNAVAILABLE  •  Searching for CAM-0 or USB microscope…");
         camera_retry_timer_ = new QTimer(this);
         camera_retry_timer_->setInterval(3000);
@@ -2392,7 +2809,9 @@ bool MainWindow::signIn() {
         return true;
     }
     if (!user_repository_) {
-        QMessageBox::critical(this, "Sign-in unavailable", "The local account database could not be opened.");
+        QMessageBox::critical(this, "Sign-in unavailable",
+                              i18n::translate("The local account database could not be opened.") + "\n" +
+                                  recipe_notice_->text());
         return false;
     }
     LoginDialog dialog(*user_repository_);
@@ -2482,28 +2901,43 @@ void MainWindow::navigateTo(int page_index) {
 }
 
 void MainWindow::initializeRecipeStorage(const QString& database_path) {
-    QString path = database_path;
-    if (path.isEmpty()) {
-        const QString data_directory = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-        if (data_directory.isEmpty() || !QDir().mkpath(data_directory)) {
-            recipe_notice_->setText("RECIPE STORAGE UNAVAILABLE  •  Cannot create the application data directory.");
-            return;
-        }
-        path = QDir(data_directory).filePath("industrialvision.sqlite3");
-    } else if (path != QStringLiteral(":memory:") &&
-               !QDir().mkpath(QFileInfo(path).absolutePath())) {
-        recipe_notice_->setText("RECIPE STORAGE UNAVAILABLE  •  Cannot create the database directory.");
-        return;
-    }
+    const QSettings settings;
     const QString storage_directory =
-        path == QStringLiteral(":memory:")
+        database_path.isEmpty() || database_path == QStringLiteral(":memory:")
             ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
-            : QFileInfo(path).absolutePath();
+            : QFileInfo(database_path).absolutePath();
     if (!storage_directory.isEmpty()) {
-        inspection_image_directory_ = QDir(storage_directory).filePath("inspection-images");
+        legacy_image_directory_ = QDir(storage_directory).filePath("inspection-images");
         if (teaching_page_) {
             teaching_page_->setStorageRoot(QDir(storage_directory).filePath("object-references"));
         }
+    }
+    pass_image_directory_ = legacy_image_directory_.isEmpty() ? QString{} :
+                            QDir(legacy_image_directory_).filePath("PASS");
+    reject_image_directory_ = legacy_image_directory_.isEmpty() ? QString{} :
+                              QDir(legacy_image_directory_).filePath("REJECT");
+    database_path_ = database_path;
+    if (database_path.isEmpty()) {
+        pass_image_directory_ = settings.value(passFolderSetting, pass_image_directory_).toString();
+        reject_image_directory_ = settings.value(rejectFolderSetting, reject_image_directory_).toString();
+        const QString folder = settings.value(databaseFolderSetting).toString();
+        if (!folder.isEmpty()) {
+            database_path_ = QDir(folder).filePath(databaseFileName);
+            if (!QFileInfo(database_path_).isFile()) {
+                refreshStorageLocations();
+                recipe_notice_->setText(i18n::translate("Database file is unavailable: %1").arg(database_path_));
+                return;
+            }
+        } else if (!storage_directory.isEmpty()) {
+            database_path_ = QDir(storage_directory).filePath(databaseFileName);
+        }
+    }
+    refreshStorageLocations();
+    const QString& path = database_path_;
+    if (path.isEmpty() || (path != QStringLiteral(":memory:") &&
+                           !QDir().mkpath(QFileInfo(path).absolutePath()))) {
+        recipe_notice_->setText("RECIPE STORAGE UNAVAILABLE  •  Cannot create the database directory.");
+        return;
     }
 
     database_ = std::make_unique<database::DatabaseManager>(path.toStdString());
@@ -2542,6 +2976,80 @@ void MainWindow::initializeRecipeStorage(const QString& database_path) {
 
     recipe_notice_->setText(
         QString("Versioned recipes are stored locally in %1").arg(QDir::toNativeSeparators(path)));
+}
+
+void MainWindow::refreshStorageLocations() {
+    const auto show = [this](const char* name, const QString& path) {
+        if (auto* field = findChild<QLineEdit*>(name)) {
+            field->setText(QDir::toNativeSeparators(path));
+            field->setCursorPosition(0);
+            field->setToolTip(field->text());
+        }
+    };
+    show("databaseStoragePath", database_path_);
+    show("passStoragePath", pass_image_directory_);
+    show("rejectStoragePath", reject_image_directory_);
+    show("legacyStoragePath", legacy_image_directory_);
+}
+
+bool MainWindow::relocateDatabase(const QString& folder) {
+    const auto fail = [this](const QString& message) {
+        QMessageBox::warning(this, "Database Location", message);
+        return false;
+    };
+    if (!database_ || !database_->isOpen() || !result_repository_) {
+        return fail(i18n::translate("The current database is unavailable."));
+    }
+    const QString canonical_folder = QFileInfo(folder).canonicalFilePath();
+    if (canonical_folder.isEmpty()) {
+        return fail(i18n::translate("Cannot write to folder: %1").arg(folder));
+    }
+    const QFileInfo current(database_path_);
+    const QString destination = QDir(canonical_folder).filePath(databaseFileName);
+    if (canonical_folder == current.dir().canonicalPath()) {
+        return true;
+    }
+    if (QFileInfo::exists(destination)) {
+        return fail(i18n::translate("A database already exists at %1. Choose a different folder.").arg(destination));
+    }
+    if (QMessageBox::question(
+            this, "Database Location",
+            i18n::translate("Copy the database to %1 and continue using the new copy? The original will be kept.")
+                .arg(destination),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
+        return false;
+    }
+
+    QTemporaryFile staging(QDir(canonical_folder).filePath(".industrialvision-db-XXXXXX"));
+    if (!staging.open()) {
+        return fail(staging.errorString());
+    }
+    staging.close();
+    database::DatabaseManager copy(staging.fileName().toStdString());
+    if (!database_->backupTo(copy)) {
+        return fail(QString::fromStdString(copy.lastError()));
+    }
+    copy.close();
+    if (!QFile::rename(staging.fileName(), destination)) {
+        return fail(i18n::translate("Could not create database file: %1").arg(destination));
+    }
+    auto replacement = std::make_unique<database::DatabaseManager>(destination.toStdString());
+    if (!replacement->open()) {
+        QFile::remove(destination);
+        return fail(QString::fromStdString(replacement->lastError()));
+    }
+    if (!saveStorageFolderSetting(databaseFolderSetting, canonical_folder)) {
+        replacement->close();
+        QFile::remove(destination);
+        return fail(i18n::translate("Could not save storage settings."));
+    }
+    recipe_repository_ = std::make_unique<database::RecipeRepository>(*replacement);
+    user_repository_ = std::make_unique<database::UserRepository>(*replacement);
+    result_repository_ = std::make_unique<database::ResultRepository>(*replacement);
+    database_ = std::move(replacement);
+    database_path_ = destination;
+    recipe_notice_->setText(i18n::translate("Versioned recipes are stored locally in %1").arg(destination));
+    return true;
 }
 
 void MainWindow::refreshRecipeRulesData() {
@@ -2619,7 +3127,6 @@ void MainWindow::refreshRecipeRulesData() {
                 }
             }
         }
-        refreshPresenceRules();
         refreshObjectDefinitions();
         if (presence_dirty_label_) presence_dirty_label_->setText("Saved");
         QMessageBox::information(this, "Recipe rules refreshed",
@@ -2629,7 +3136,7 @@ void MainWindow::refreshRecipeRulesData() {
     }
 }
 
-void MainWindow::refreshRecipes() {
+void MainWindow::refreshRecipes(int selected_recipe_index) {
     if (!recipes_table_) {
         return;
     }
@@ -2649,7 +3156,9 @@ void MainWindow::refreshRecipes() {
     }
     if (engineer_recipe_selector_) {
         const QSignalBlocker blocker(engineer_recipe_selector_);
-        const int selected = engineer_recipe_selector_->currentData().toInt();
+        const int selected = selected_recipe_index >= 0
+                                 ? selected_recipe_index
+                                 : engineer_recipe_selector_->currentData().toInt();
         engineer_recipe_selector_->clear();
         for (std::size_t offset = 0; offset < recipe_rows_.size(); ++offset) {
             const std::size_t i = recipe_rows_.size() - 1 - offset;
@@ -2683,6 +3192,9 @@ void MainWindow::refreshProductionRecipes() {
     for (std::size_t offset = 0; offset < recipe_rows_.size(); ++offset) {
         const std::size_t i = recipe_rows_.size() - 1 - offset;
         const auto& recipe = recipe_rows_[i];
+        if (!inspectionActive(recipe) || !isLatestRecipeVersion(recipe_rows_, i)) {
+            continue;
+        }
         const auto enabled_presence = static_cast<std::size_t>(std::count_if(
             recipe.presence_rules.begin(), recipe.presence_rules.end(),
             [](const inspection::PresenceRule& rule) { return rule.enabled; }));
@@ -2733,6 +3245,7 @@ void MainWindow::refreshPresenceRules() {
     if (!presence_rules_table_ || !engineer_recipe_selector_) {
         return;
     }
+    const QSignalBlocker blocker(presence_rules_table_);
     presence_rules_table_->setRowCount(0);
     const int recipe_index = engineer_recipe_selector_->currentData().toInt();
     if (recipe_index < 0 || static_cast<std::size_t>(recipe_index) >= recipe_rows_.size()) {
@@ -2824,6 +3337,23 @@ void MainWindow::refreshRecipeRulesVisual() {
     }
     const auto& recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
 
+    {
+        const QSignalBlocker blocker(presence_rules_table_);
+        if (!pending_select_rule_id_.empty()) {
+            for (std::size_t i = 0; i < recipe.presence_rules.size(); ++i) {
+                if (recipe.presence_rules[i].id == pending_select_rule_id_) {
+                    presence_creating_new_ = false;
+                    presence_rules_table_->selectRow(static_cast<int>(i));
+                    break;
+                }
+            }
+            pending_select_rule_id_.clear();
+        }
+        if (presence_rules_table_->currentRow() < 0 && !recipe.presence_rules.empty() && !presence_creating_new_) {
+            presence_rules_table_->selectRow(0);
+        }
+    }
+
     std::vector<industrialvision::ui::ImageSelectionCanvas::Marker> markers;
     for (std::size_t i = 0; i < recipe.presence_rules.size(); ++i) {
         const auto& rule = recipe.presence_rules[i];
@@ -2835,23 +3365,9 @@ void MainWindow::refreshRecipeRulesVisual() {
     }
     recipe_rules_canvas_->setMarkers(markers);
 
-    if (!pending_select_rule_id_.empty()) {
-        for (std::size_t i = 0; i < recipe.presence_rules.size(); ++i) {
-            if (recipe.presence_rules[i].id == pending_select_rule_id_) {
-                pending_select_rule_id_.clear();
-                presence_creating_new_ = false;
-                presence_rules_table_->selectRow(static_cast<int>(i));
-                return;
-            }
-        }
-        pending_select_rule_id_.clear();
-    }
-    if (presence_rules_table_->currentRow() < 0 && !recipe.presence_rules.empty() && !presence_creating_new_) {
-        presence_rules_table_->selectRow(0);
-        return;
-    }
     const int row = presence_rules_table_->currentRow();
-    if (row >= 0 && static_cast<std::size_t>(row) < recipe.presence_rules.size()) {
+    if (!presence_creating_new_ && row >= 0 && static_cast<std::size_t>(row) < recipe.presence_rules.size()) {
+        const QSignalBlocker object_blocker(presence_object_combo_);
         const auto& rule = recipe.presence_rules[static_cast<std::size_t>(row)];
         const QSignalBlocker name_blocker(presence_name_edit_);
         const QSignalBlocker threshold_blocker(presence_threshold_spin_);
@@ -2871,6 +3387,7 @@ void MainWindow::refreshRecipeRulesVisual() {
                                                      ? rule.search_margin_y
                                                      : rule.tolerance_y);
         presence_enabled_check_->setChecked(rule.enabled);
+        presence_segmentation_draft_ = rule.segmentation;
         const int object_index = presence_object_combo_->findData(QString::fromStdString(rule.object_id));
         if (object_index >= 0) {
             presence_object_combo_->setCurrentIndex(object_index);
@@ -2886,8 +3403,14 @@ void MainWindow::refreshRecipeRulesVisual() {
         }
         markPresenceDirty(false);
     }
-    populatePresenceStates();
+    refreshPresenceObjectPreview();
+}
 
+void MainWindow::refreshPresenceObjectPreview() {
+    populatePresenceStates();
+    const QString root = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
+                             .filePath("object-references");
+    industrialvision::teaching::ReferenceStore store(root);
     const QString object_id = presence_object_combo_->currentData().toString();
     if (object_id.isEmpty()) {
         presence_object_thumbnail_->setText("No object selected");
@@ -2917,10 +3440,11 @@ void MainWindow::refreshRecipeRulesVisual() {
 }
 
 inspection::RecipeInspectionResult MainWindow::evaluatePresenceRules(
-    const inspection::RecipeVersion& recipe, const cv::Mat& bgr) const {
+    const inspection::RecipeVersion& recipe, const cv::Mat& bgr,
+    const std::string& only_rule_id) const {
     const QString root = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
                              .filePath("object-references");
-    return inspection::evaluateRecipe(recipe, bgr, root);
+    return inspection::evaluateRecipe(recipe, bgr, root, only_rule_id);
 }
 
 void MainWindow::savePresenceRuleFromVisualEditor() {
@@ -2979,6 +3503,7 @@ void MainWindow::savePresenceRuleFromVisualEditor() {
     rule.search_margin_x = presence_search_margin_x_spin_->value();
     rule.search_margin_y = presence_search_margin_y_spin_->value();
     rule.enabled = presence_enabled_check_->isChecked();
+    rule.segmentation = presence_segmentation_draft_;
     rule.state_conditions.clear();
     rule.required_state_id.clear();
     rule.required_state_name.clear();
@@ -3006,6 +3531,378 @@ void MainWindow::savePresenceRuleFromVisualEditor() {
     saveEngineerRecipe(std::move(recipe));
     markPresenceDirty(false);
     presence_test_result_->setText("Rule saved in a new immutable recipe version.");
+}
+
+void MainWindow::editPresenceSegmentation() {
+    const int recipe_index = engineer_recipe_selector_->currentData().toInt();
+    if (recipe_index < 0 || static_cast<std::size_t>(recipe_index) >= recipe_rows_.size()) {
+        QMessageBox::information(this, "Select a recipe", "Select a recipe before editing a silhouette.");
+        return;
+    }
+    const auto& recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
+    const int row = presence_creating_new_ ? -1 : presence_rules_table_->currentRow();
+    const std::string current_id = row >= 0 && static_cast<std::size_t>(row) < recipe.presence_rules.size()
+                                       ? recipe.presence_rules[static_cast<std::size_t>(row)].id
+                                       : std::string{};
+    const QString root = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
+                             .filePath("object-references");
+    const auto loaded = teaching::ReferenceStore(root).load(presence_object_combo_->currentData().toString());
+    if (!loaded.ok || loaded.definition.references.empty()) {
+        QMessageBox::information(this, "Object required", "Select a taught object with reference images.");
+        return;
+    }
+
+    auto draft = presence_segmentation_draft_;
+    QDialog dialog(this);
+    dialog.setObjectName("presenceSegmentationDialog");
+    dialog.setWindowTitle("Silhouette and Separation");
+    dialog.resize(740, 730);
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* hint = new QLabel("Click around the object's outline on each reference. The matched pose places this "
+                            "outline on the inspection image.", &dialog);
+    hint->setWordWrap(true);
+    layout->addWidget(hint);
+    auto* form = new QFormLayout();
+    layout->addLayout(form);
+    auto* reference = new QComboBox(&dialog);
+    reference->setObjectName("segmentationReference");
+    for (const auto& example : loaded.definition.references) {
+        reference->addItem(example.label, example.id);
+    }
+    form->addRow("Taught reference", reference);
+    auto* canvas = new ImageSelectionCanvas(&dialog);
+    canvas->setObjectName("segmentationReferenceCanvas");
+    canvas->setNavigationEnabled(true);
+    canvas->setPointInputEnabled(true);
+    layout->addWidget(canvas, 1);
+    auto* actions = new QHBoxLayout();
+    layout->addLayout(actions);
+    auto* undo = new QPushButton("Undo Point", &dialog);
+    auto* clear = new QPushButton("Clear Silhouette", &dialog);
+    actions->addWidget(undo);
+    actions->addWidget(clear);
+    auto* mark_landmark = new QPushButton("Mark Landmark", &dialog);
+    mark_landmark->setObjectName("markPresenceLandmarkButton");
+    mark_landmark->setCheckable(true);
+    auto* calibrate_mm = new QPushButton("Calibrate mm…", &dialog);
+    calibrate_mm->setObjectName("calibratePresenceDistanceButton");
+    calibrate_mm->setCheckable(true);
+    actions->addWidget(mark_landmark);
+    actions->addWidget(calibrate_mm);
+    actions->addStretch();
+    auto* landmark_name = new QLineEdit(QString::fromStdString(draft.landmark_name), &dialog);
+    landmark_name->setObjectName("presenceLandmarkName");
+    landmark_name->setMaxLength(64);
+    landmark_name->setPlaceholderText("e.g. CPA tip");
+    auto* landmark_row = new QHBoxLayout();
+    auto* clear_landmark = new QPushButton("Clear Landmark", &dialog);
+    landmark_row->addWidget(landmark_name, 1);
+    landmark_row->addWidget(clear_landmark);
+    form->addRow("Landmark name", landmark_row);
+    std::vector<cv::Point> calibration_points;
+
+    auto* comparison = new QComboBox(&dialog);
+    comparison->setObjectName("segmentationComparisonRule");
+    comparison->addItem("No separation check", QString{});
+    for (const auto& candidate : recipe.presence_rules) {
+        if (candidate.enabled && candidate.id != current_id) {
+            comparison->addItem(QString::fromStdString(candidate.display_name.empty()
+                                                           ? candidate.id : candidate.display_name),
+                                QString::fromStdString(candidate.id));
+        }
+    }
+    const auto peer_id = QString::fromStdString(draft.comparison_rule_id);
+    if (!peer_id.isEmpty() && comparison->findData(peer_id) < 0) {
+        comparison->addItem("Comparison inspection unavailable", peer_id);
+    }
+    comparison->setCurrentIndex(comparison->findData(peer_id));
+    auto* gap = new QDoubleSpinBox(&dialog);
+    gap->setObjectName("segmentationMinimumGap");
+    gap->setRange(0.0, 100000.0);
+    gap->setDecimals(4);
+    auto* maximum_enabled = new QCheckBox("Maximum distance", &dialog);
+    maximum_enabled->setObjectName("segmentationMaximumEnabled");
+    maximum_enabled->setChecked(draft.maximum_gap_px.has_value());
+    auto* maximum = new QDoubleSpinBox(&dialog);
+    maximum->setObjectName("segmentationMaximumGap");
+    maximum->setRange(0.0, 100000.0);
+    maximum->setDecimals(4);
+    auto* method = new QComboBox(&dialog);
+    method->setObjectName("presenceDistanceMethod");
+    method->addItem("Closest silhouette edges");
+    method->addItem("Named landmarks");
+    method->setCurrentIndex(draft.point_distance ? 1 : 0);
+    const auto factor = [&] { return draft.mm_per_pixel > 0.0 ? draft.mm_per_pixel : 1.0; };
+    const auto update_units = [&] {
+        const QString suffix = draft.mm_per_pixel > 0.0 ? " mm" : " px";
+        gap->setSuffix(suffix);
+        maximum->setSuffix(suffix);
+    };
+    update_units();
+    gap->setValue(draft.minimum_gap_px * factor());
+    maximum->setValue(draft.maximum_gap_px.value_or(draft.minimum_gap_px) * factor());
+    auto* checks = new QFormLayout();
+    checks->addRow("Measure between", method);
+    checks->addRow("Compare with", comparison);
+    auto* fail_if_missing = new QCheckBox("Fail if either component is not detected", &dialog);
+    fail_if_missing->setChecked(draft.fail_if_missing);
+    checks->addRow(fail_if_missing);
+    checks->addRow("Minimum distance", gap);
+    checks->addRow(maximum_enabled, maximum);
+    layout->addLayout(checks);
+    QImage limit_image;
+    auto* photo_actions = new QHBoxLayout();
+    auto* load_limit_image = new QPushButton("Load Limit Photo…", &dialog);
+    load_limit_image->setObjectName("loadLimitPhotoButton");
+    photo_actions->addWidget(load_limit_image);
+    auto* photo_minimum = new QPushButton("Use Current Frame as Minimum", &dialog);
+    photo_minimum->setObjectName("useFrameAsMinimumButton");
+    auto* photo_maximum = new QPushButton("Use Current Frame as Maximum", &dialog);
+    photo_maximum->setObjectName("useFrameAsMaximumButton");
+    photo_actions->addWidget(photo_minimum);
+    photo_actions->addWidget(photo_maximum);
+    auto* clear_scale = new QPushButton("Use Pixels", &dialog);
+    clear_scale->setEnabled(draft.mm_per_pixel > 0.0);
+    photo_actions->addWidget(clear_scale);
+    layout->addLayout(photo_actions);
+    auto* help = new QLabel(&dialog);
+    help->setWordWrap(true);
+    layout->addWidget(help);
+    auto* measurement_label = new QLabel(&dialog);
+    measurement_label->setWordWrap(true);
+    layout->addWidget(measurement_label);
+    const auto update_comparison = [&] {
+        const bool configured = comparison->currentIndex() > 0;
+        gap->setEnabled(configured);
+        fail_if_missing->setEnabled(configured);
+        maximum_enabled->setEnabled(configured);
+        maximum->setEnabled(configured && maximum_enabled->isChecked());
+        photo_minimum->setEnabled(configured && !current_id.empty());
+        photo_maximum->setEnabled(configured && !current_id.empty());
+        help->setText(method->currentIndex() == 0
+            ? "0 px rejects contact or overlap. Draw a silhouette for the comparison inspection too."
+            : "Name and mark one landmark in each inspection. Mark the same physical point on every reference.");
+    };
+    connect(comparison, &QComboBox::currentIndexChanged, &dialog, update_comparison);
+    connect(method, &QComboBox::currentIndexChanged, &dialog, update_comparison);
+    connect(maximum_enabled, &QCheckBox::toggled, &dialog, update_comparison);
+    update_comparison();
+
+    const auto reference_id = [reference] { return reference->currentData().toString().toStdString(); };
+    const auto refresh = [&] {
+        std::vector<ImageSelectionCanvas::Marker> markers;
+        const auto found = draft.reference_contours.find(reference_id());
+        const bool has_contour = found != draft.reference_contours.end() && !found->second.empty();
+        undo->setEnabled(has_contour);
+        clear->setEnabled(has_contour);
+        if (has_contour) {
+            markers.push_back(silhouetteMarker(found->second, QColor("#00e5ff")));
+        }
+        const auto anchor = draft.reference_landmarks.find(reference_id());
+        clear_landmark->setEnabled(anchor != draft.reference_landmarks.end());
+        if (anchor != draft.reference_landmarks.end()) {
+            markers.push_back(silhouetteMarker({anchor->second}, QColor("#ffc552"), landmark_name->text().trimmed()));
+        }
+        if (!calibration_points.empty()) {
+            markers.push_back(silhouetteMarker(calibration_points, QColor("#78dba5")));
+        }
+        canvas->setMarkers(std::move(markers));
+    };
+    const auto show_reference = [&](int index) {
+        calibration_points.clear();
+        mark_landmark->setChecked(false);
+        calibrate_mm->setChecked(false);
+        canvas->setImage(bgrToImage(loaded.definition.references.at(static_cast<std::size_t>(index)).crop));
+        refresh();
+    };
+    connect(reference, &QComboBox::currentIndexChanged, &dialog, show_reference);
+    connect(clear_landmark, &QPushButton::clicked, &dialog, [&] {
+        draft.reference_landmarks.erase(reference_id());
+        refresh();
+    });
+    connect(clear_scale, &QPushButton::clicked, &dialog, [&] {
+        const double previous_factor = factor();
+        draft.mm_per_pixel = 0.0;
+        draft.calibration_frame_size = {};
+        calibrate_mm->setChecked(false);
+        update_units();
+        gap->setValue(gap->value() / previous_factor);
+        maximum->setValue(maximum->value() / previous_factor);
+        clear_scale->setEnabled(false);
+        measurement_label->clear();
+    });
+    connect(landmark_name, &QLineEdit::textChanged, &dialog, refresh);
+    connect(mark_landmark, &QPushButton::toggled, &dialog, [&](bool active) {
+        if (active) {
+            calibrate_mm->setChecked(false);
+            measurement_label->setText("Click the named landmark on the reference.");
+        }
+    });
+    connect(calibrate_mm, &QPushButton::toggled, &dialog, [&](bool active) {
+        calibration_points.clear();
+        refresh();
+        if (active) {
+            mark_landmark->setChecked(false);
+            measurement_label->setText("Click the two ends of a known length on the reference, in the plane of the parts.");
+        }
+    });
+    connect(canvas, &ImageSelectionCanvas::imagePointClicked, &dialog, [&](const QPoint& point) {
+        const cv::Point vertex(point.x(), point.y());
+        if (mark_landmark->isChecked()) {
+            draft.reference_landmarks[reference_id()] = vertex;
+            mark_landmark->setChecked(false);
+            measurement_label->clear();
+        } else if (calibrate_mm->isChecked()) {
+            if (calibration_points.empty()) {
+                calibration_points.push_back(vertex);
+            } else if (calibration_points.front() != vertex) {
+                calibration_points.push_back(vertex);
+                refresh();
+                bool ok = false;
+                const double known = QInputDialog::getDouble(&dialog, "Calibrate millimetres",
+                    "Known distance (mm)", 10.0, 0.001, 100000.0, 3, &ok);
+                if (ok) {
+                    const double previous_factor = factor();
+                    const double minimum = gap->value();
+                    const double upper = maximum->value();
+                    const bool already_calibrated = draft.mm_per_pixel > 0.0;
+                    draft.mm_per_pixel = known / cv::norm(calibration_points[0] - calibration_points[1]);
+                    draft.calibration_frame_size = loaded.definition.references.at(
+                        static_cast<std::size_t>(reference->currentIndex())).source_size;
+                    update_units();
+                    if (!already_calibrated) {
+                        gap->setValue(minimum * factor() / previous_factor);
+                        maximum->setValue(upper * factor() / previous_factor);
+                    }
+                    clear_scale->setEnabled(true);
+                    measurement_label->setText("Millimetre calibration applied. Use the same camera geometry and image size.");
+                }
+                calibrate_mm->setChecked(false);
+            }
+        } else {
+            auto& points = draft.reference_contours[reference_id()];
+            if (points.size() < 1024 && (points.empty() || points.back() != vertex)) {
+                points.push_back(vertex);
+            }
+        }
+        refresh();
+    });
+    connect(load_limit_image, &QPushButton::clicked, &dialog, [&] {
+        const QString file = QFileDialog::getOpenFileName(&dialog, i18n::translate("Load Limit Photo"),
+                                                         {}, "Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff)");
+        if (file.isEmpty()) {
+            return;
+        }
+        QImage image(file);
+        if (image.isNull()) {
+            measurement_label->setText("Could not read the limit photo.");
+            return;
+        }
+        limit_image = std::move(image);
+        measurement_label->setText(QString("Limit photo: %1").arg(QFileInfo(file).fileName()));
+        photo_minimum->setText("Use Photo as Minimum");
+        photo_maximum->setText("Use Photo as Maximum");
+    });
+    const auto use_frame = [&](bool as_maximum) {
+        const QImage frame = !limit_image.isNull() ? limit_image
+            : !selected_vision_image_.isNull() ? selected_vision_image_ : latest_camera_image_;
+        if (frame.isNull() || current_id.empty()) {
+            measurement_label->setText("Save the inspection and load or capture a test image first.");
+            return;
+        }
+        auto test_recipe = recipe;
+        auto& rule = test_recipe.presence_rules.at(static_cast<std::size_t>(row));
+        rule.segmentation = draft;
+        rule.segmentation.comparison_rule_id = comparison->currentData().toString().toStdString();
+        rule.segmentation.point_distance = method->currentIndex() == 1;
+        rule.segmentation.landmark_name = landmark_name->text().trimmed().toStdString();
+        rule.segmentation.minimum_gap_px = 0.0;
+        rule.segmentation.maximum_gap_px.reset();
+        try {
+            const auto bgr = camera::OpenCvFrameConverter::toBgr(frame.convertToFormat(QImage::Format_RGB888));
+            const auto result = evaluatePresenceRules(test_recipe, bgr, rule.id);
+            if (result.presence_results.empty() || !result.presence_results.front().separation_px) {
+                measurement_label->setText(result.presence_results.empty()
+                    ? QString("No distance could be measured.")
+                    : QString::fromStdString(result.presence_results.front().reason));
+                return;
+            }
+            const double value = *result.presence_results.front().separation_px * factor();
+            if (method->currentIndex() == 0 && value <= 0.0) {
+                measurement_label->setText("The silhouettes touch or overlap. Use a frame with an acceptable separation.");
+                return;
+            }
+            if (as_maximum) {
+                maximum_enabled->setChecked(true);
+                maximum->setValue(std::ceil(value * 10000.0) / 10000.0);
+            } else {
+                gap->setValue(std::floor(value * 10000.0) / 10000.0);
+            }
+            measurement_label->setText(QString("Measured distance: %1%2").arg(value, 0, 'f', 4).arg(gap->suffix()));
+        } catch (const std::exception& error) {
+            measurement_label->setText(QString::fromUtf8(error.what()));
+        }
+    };
+    connect(photo_minimum, &QPushButton::clicked, &dialog, [&] { use_frame(false); });
+    connect(photo_maximum, &QPushButton::clicked, &dialog, [&] { use_frame(true); });
+    connect(undo, &QPushButton::clicked, &dialog, [&] {
+        draft.reference_contours.at(reference_id()).pop_back();
+        refresh();
+    });
+    connect(clear, &QPushButton::clicked, &dialog, [&] {
+        draft.reference_contours.erase(reference_id());
+        refresh();
+    });
+    show_reference(reference->currentIndex());
+
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Apply | QDialogButtonBox::Cancel, &dialog);
+    layout->addWidget(buttons);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(buttons->button(QDialogButtonBox::Apply), &QPushButton::clicked, &dialog, [&] {
+        for (int index = 0; index < reference->count(); ++index) {
+            const auto id = reference->itemData(index).toString().toStdString();
+            const auto found = draft.reference_contours.find(id);
+            if (found != draft.reference_contours.end() && !found->second.empty() &&
+                (found->second.size() < 3 || std::abs(cv::contourArea(found->second)) < 1.0)) {
+                reference->setCurrentIndex(index);
+                QMessageBox::warning(&dialog, "Incomplete silhouette",
+                                     "Mark at least three points around the object, or clear the silhouette.");
+                return;
+            }
+        }
+        for (auto it = draft.reference_contours.begin(); it != draft.reference_contours.end();) {
+            if (it->second.empty() || reference->findData(QString::fromStdString(it->first)) < 0) {
+                it = draft.reference_contours.erase(it);
+            } else {
+                ++it;
+            }
+        }
+        draft.comparison_rule_id = comparison->currentData().toString().toStdString();
+        draft.fail_if_missing = !draft.comparison_rule_id.empty() && fail_if_missing->isChecked();
+        draft.point_distance = method->currentIndex() == 1;
+        draft.landmark_name = landmark_name->text().trimmed().toStdString();
+        if ((!draft.reference_landmarks.empty() && draft.landmark_name.empty()) ||
+            (!draft.comparison_rule_id.empty() && draft.point_distance && draft.reference_landmarks.empty())) {
+            QMessageBox::warning(&dialog, "Named landmark required", "Enter a landmark name and mark its location on the reference.");
+            return;
+        }
+        if (!draft.comparison_rule_id.empty() && !draft.point_distance && draft.reference_contours.empty()) {
+            QMessageBox::warning(&dialog, "Silhouette required", "Mark a silhouette before adding a separation check.");
+            return;
+        }
+        if (!draft.comparison_rule_id.empty() && maximum_enabled->isChecked() && maximum->value() < gap->value()) {
+            QMessageBox::warning(&dialog, "Invalid distance range", "The maximum distance must be at least the minimum.");
+            return;
+        }
+        draft.minimum_gap_px = comparison->currentIndex() > 0 ? gap->value() / factor() : 0.0;
+        draft.maximum_gap_px = comparison->currentIndex() > 0 && maximum_enabled->isChecked()
+                                   ? std::optional<double>(maximum->value() / factor()) : std::nullopt;
+        dialog.accept();
+    });
+    if (dialog.exec() == QDialog::Accepted) {
+        presence_segmentation_draft_ = std::move(draft);
+        markPresenceDirty(true);
+    }
 }
 
 void MainWindow::testSelectedPresenceRule() {
@@ -3063,6 +3960,7 @@ void MainWindow::testSelectedPresenceRule() {
     draft.search_margin_x = presence_search_margin_x_spin_->value();
     draft.search_margin_y = presence_search_margin_y_spin_->value();
     draft.enabled = true;
+    draft.segmentation = presence_segmentation_draft_;
     draft.required_state_id = presence_state_combo_->currentData().toString().toStdString();
     draft.required_state_name = draft.required_state_id.empty() ? std::string{}
                                                                 : presence_state_combo_->currentText().toStdString();
@@ -3072,8 +3970,12 @@ void MainWindow::testSelectedPresenceRule() {
         const cv::Mat bgr = camera::OpenCvFrameConverter::toBgr(
             source.convertToFormat(QImage::Format_RGB888));
         inspection::RecipeVersion test_recipe = recipe;
-        test_recipe.presence_rules = {draft};
-        const auto evaluation = evaluatePresenceRules(test_recipe, bgr);
+        if (row >= 0 && static_cast<std::size_t>(row) < test_recipe.presence_rules.size()) {
+            test_recipe.presence_rules[static_cast<std::size_t>(row)] = draft;
+        } else {
+            test_recipe.presence_rules.push_back(draft);
+        }
+        const auto evaluation = evaluatePresenceRules(test_recipe, bgr, draft.id);
         if (evaluation.presence_results.empty()) {
             presence_test_result_->setText("HOLD — no presence rule was evaluated.");
             return;
@@ -3118,11 +4020,14 @@ void MainWindow::testSelectedPresenceRule() {
             markers.push_back({{result.search_x, result.search_y, result.search_width, result.search_height},
                                QColor("#8fa3b8"), "Search area", true, {}});
         }
-        if (result.detected_width > 0 && result.detected_height > 0) {
+        if (!result.silhouette.empty()) {
+            markers.push_back(silhouetteMarker(result.silhouette, QColor("#4db7ff"), "Silhouette"));
+        } else if (result.detected_width > 0 && result.detected_height > 0) {
             markers.push_back({{result.detected_x, result.detected_y,
                                 result.detected_width, result.detected_height},
                                QColor("#4db7ff"), "Detected footprint", true, {}});
         }
+        addLandmarkMarkers(markers, result);
         recipe_rules_canvas_->setMarkers(markers);
     } catch (const std::exception& error) {
         presence_test_result_->setText(QString("ERROR — %1").arg(QString::fromUtf8(error.what())));
@@ -3244,11 +4149,14 @@ void MainWindow::testCompleteRecipe() {
                                color,
                                QString("%1 — %2").arg(QString::fromStdString(rule_result.rule_name), outcome),
                                false, {}});
-            if (rule_result.detected_width > 0 && rule_result.detected_height > 0) {
+            if (!rule_result.silhouette.empty()) {
+                markers.push_back(silhouetteMarker(rule_result.silhouette, color, "Silhouette"));
+            } else if (rule_result.detected_width > 0 && rule_result.detected_height > 0) {
                 markers.push_back({{rule_result.detected_x, rule_result.detected_y,
                                     rule_result.detected_width, rule_result.detected_height},
                                    QColor("#4db7ff"), "Detected", true, {}});
             }
+            addLandmarkMarkers(markers, rule_result);
         }
         if (recipe_rules_canvas_) {
             recipe_rules_canvas_->setMarkers(markers);
@@ -3746,28 +4654,30 @@ int MainWindow::activeProductionRecipeIndex() const {
     }
     if (scan_linkage_enabled_check_ && scan_linkage_enabled_check_->isChecked()) {
         const int scanned = production_scan_recipe_index_;
-        return scanned >= 0 && static_cast<std::size_t>(scanned) < recipe_rows_.size() ? scanned : -1;
+        return scanned >= 0 && static_cast<std::size_t>(scanned) < recipe_rows_.size() &&
+                       inspectionActive(recipe_rows_[static_cast<std::size_t>(scanned)])
+                   ? scanned : -1;
     }
-    return static_cast<int>(recipe_rows_.size() - 1);
+    return latestActiveInspection(recipe_rows_);
 }
 
 void MainWindow::refreshProductionRuleSummary() {
     if (!production_recipe_summary_) {
         return;
     }
-    if (recipe_rows_.empty()) {
+    if (latestActiveInspection(recipe_rows_) < 0) {
         production_recipe_summary_->setText("No active inspection recipe");
         return;
     }
     std::size_t inspection_count = 0;
     for (std::size_t i = 0; i < recipe_rows_.size(); ++i) {
-        inspection_count += isLatestRecipeVersion(recipe_rows_, i) ? 1 : 0;
+        inspection_count += inspectionActive(recipe_rows_[i]) && isLatestRecipeVersion(recipe_rows_, i) ? 1 : 0;
     }
     const bool linkage = scan_linkage_enabled_check_ && scan_linkage_enabled_check_->isChecked();
     const int index = activeProductionRecipeIndex();
     if (index < 0) {
         production_recipe_summary_->setText(
-            QString("Scan linkage ON — scan a part number to select the inspection (%1 configured).")
+            QString("Scan linkage ON — scan a part number or a serial-only trigger (%1 configured).")
                 .arg(inspection_count));
         return;
     }
@@ -3787,7 +4697,7 @@ void MainWindow::refreshProductionRuleSummary() {
             .arg(enabled).arg(recipe.rules.size()).arg(readiness);
     if (!linkage && inspection_count > 1) {
         text += QString("\n⚠ Scan linkage is OFF: every scan runs the most recently saved recipe. "
-                        "Enable it in Administration to select the inspection by part number (%1 configured).")
+                        "Enable it in Administration to select the inspection by scan pattern (%1 configured).")
                     .arg(inspection_count);
     }
     production_recipe_summary_->setText(text);
@@ -3801,10 +4711,14 @@ void MainWindow::updateProductionPreview() {
     const int recipe_index = activeProductionRecipeIndex();
     if (recipe_index >= 0 && static_cast<std::size_t>(recipe_index) < recipe_rows_.size()) {
         const auto& recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
-        const auto config = pipelineConfigForRecipe(recipe);
         const bool roi_visible = recipeParameter(recipe, "vision.roi.visible", 1) != 0;
-        if (roi_visible && !config.rois.empty()) {
-            drawRoiOverlay(preview, config.rois.front(),
+        const bool roi_enabled = recipeParameter(recipe, "vision.roi.enabled", 0) != 0;
+        if (roi_visible && roi_enabled) {
+            drawRoiOverlay(preview,
+                           vision::ROI{recipeParameter(recipe, "vision.roi.x", 0),
+                                       recipeParameter(recipe, "vision.roi.y", 0),
+                                       recipeParameter(recipe, "vision.roi.width", 1),
+                                       recipeParameter(recipe, "vision.roi.height", 1), true},
                            QString::fromStdString(recipe.product_name));
         }
         for (const auto& presence_rule : recipe.presence_rules) {
@@ -3828,8 +4742,12 @@ void MainWindow::updateDiagnostics() {
     }
     if (camera_capture_ && camera_capture_->isRunning()) {
         diagnostics_camera_->setText(
-            QString("Camera: RUNNING  •  %1")
-                .arg(QString::fromStdString(camera_capture_->selectedCamera())));
+            QString("Camera: RUNNING  •  %1  •  %2  •  Requested %3×%4 at %5 FPS")
+                .arg(camera_capture_->settings().use_libcamera ? "libcamera" : "V4L2")
+                .arg(QString::fromStdString(camera_capture_->selectedCamera()))
+                .arg(camera_capture_->settings().capture_resolution.width)
+                .arg(camera_capture_->settings().capture_resolution.height)
+                .arg(camera_capture_->settings().fps));
     } else {
         const QString selected = camera_device_selector_ && camera_device_selector_->currentIndex() >= 0
                                      ? camera_device_selector_->currentText()
@@ -4837,6 +5755,25 @@ void MainWindow::saveEngineerRecipe(inspection::RecipeVersion recipe, bool captu
     }
     if (capture_pipeline) {
         storePipelineConfig(recipe);
+        const auto current = std::find_if(recipe_rows_.rbegin(), recipe_rows_.rend(),
+            [&recipe](const auto& row) { return row.recipe_id == recipe.recipe_id; });
+        if (current != recipe_rows_.rend()) {
+            const auto managed_in_administration = [](const std::string& key) {
+                return key == "inspection.active" || key.rfind("scan.", 0) == 0;
+            };
+            for (auto it = recipe.parameters.begin(); it != recipe.parameters.end();) {
+                if (managed_in_administration(it->first)) {
+                    it = recipe.parameters.erase(it);
+                } else {
+                    ++it;
+                }
+            }
+            for (const auto& [key, value] : current->parameters) {
+                if (managed_in_administration(key)) {
+                    recipe.parameters[key] = value;
+                }
+            }
+        }
     }
     recipe.version = recipe_manager_.nextVersion(recipe.recipe_id);
     const std::string definition = recipe.exportJson();
@@ -4858,9 +5795,7 @@ void MainWindow::saveEngineerRecipe(inspection::RecipeVersion recipe, bool captu
             return;
         }
         recipe_rows_.push_back(*saved);
-        refreshRecipes();
-        engineer_recipe_selector_->setCurrentIndex(engineer_recipe_selector_->findData(
-            static_cast<int>(recipe_rows_.size() - 1)));
+        refreshRecipes(static_cast<int>(recipe_rows_.size() - 1));
     } catch (const std::exception& error) {
         QMessageBox::critical(this, "Recipe save failed", QString::fromUtf8(error.what()));
     }
@@ -5546,19 +6481,45 @@ void MainWindow::runProductionInspection() {
     const QString scan_value = barcode_input_->text().trimmed();
     if (scan_value.isEmpty()) {
         production_result_->setText(scan_linkage_enabled && production_part_number_.isEmpty()
-                                         ? "PART NUMBER REQUIRED  •  Scan the part number."
+                                         ? "SCAN REQUIRED  •  Scan a part number or a serial-only trigger."
                                          : "SCAN REQUIRED  •  Scan or enter a serial number before running the test.");
         barcode_input_->setFocus();
         return;
     }
+    int serial_only_recipe = -1;
     if (scan_linkage_enabled && production_part_number_.isEmpty()) {
         int selected_recipe = -1;
+        bool has_serial_only_trigger = false;
         int selected_priority = std::numeric_limits<int>::min();
         for (std::size_t recipe_index = 0; recipe_index < recipe_rows_.size(); ++recipe_index) {
-            if (!isLatestRecipeVersion(recipe_rows_, recipe_index)) {
+            if (!isLatestRecipeVersion(recipe_rows_, recipe_index) ||
+                !inspectionActive(recipe_rows_[recipe_index])) {
                 continue;
             }
             const auto& candidate = recipe_rows_[recipe_index];
+            const auto trigger = candidate.parameters.find("scan.serial_only.regex");
+            if (trigger != candidate.parameters.end() && !trigger->second.empty()) {
+                has_serial_only_trigger = true;
+                const QRegularExpression expression(QRegularExpression::anchoredPattern(
+                    QString::fromStdString(trigger->second)));
+                if (!expression.isValid()) {
+                    production_result_->setText(
+                        QString("RECIPE CONFIGURATION ERROR  •  Invalid serial-only pattern in %1.")
+                            .arg(QString::fromStdString(candidate.recipe_id)));
+                    barcode_input_->setFocus();
+                    return;
+                }
+                if (expression.match(scan_value).hasMatch()) {
+                    if (serial_only_recipe >= 0) {
+                        production_result_->setText(
+                            "AMBIGUOUS SCAN  •  Multiple serial-only triggers match. Check the mappings in Administration.");
+                        barcode_input_->selectAll();
+                        barcode_input_->setFocus();
+                        return;
+                    }
+                    serial_only_recipe = static_cast<int>(recipe_index);
+                }
+            }
             for (int pattern_index = 0;; ++pattern_index) {
                 const auto pattern_key = "scan.part.pattern." + std::to_string(pattern_index);
                 const auto pattern = candidate.parameters.find(pattern_key);
@@ -5587,27 +6548,39 @@ void MainWindow::runProductionInspection() {
                 }
             }
         }
-        if (selected_recipe < 0) {
+        if (serial_only_recipe >= 0 && selected_recipe >= 0) {
             production_result_->setText(
-                QString("PART NUMBER NOT RECOGNIZED  •  No recipe pattern matches %1").arg(scan_value));
+                "AMBIGUOUS SCAN  •  A part-number mapping and a serial-only trigger both match. Check the mappings in Administration.");
             barcode_input_->selectAll();
             barcode_input_->setFocus();
             return;
         }
-        production_scan_recipe_index_ = selected_recipe;
-        production_part_number_ = scan_value;
-        refreshProductionRuleSummary();
-        updateProductionPreview();
-        barcode_input_->clear();
-        production_result_->setText(
-            QString("PART ACCEPTED  •  Recipe %1 selected  •  Scan the serial number.")
-                .arg(QString::fromStdString(recipe_rows_[static_cast<std::size_t>(selected_recipe)].recipe_id)));
-        barcode_input_->setFocus();
-        return;
+        if (serial_only_recipe < 0) {
+            if (selected_recipe < 0) {
+                production_result_->setText(
+                    has_serial_only_trigger
+                        ? QString("SCAN NOT RECOGNIZED  •  No part-number or serial-only pattern matches %1").arg(scan_value)
+                        : QString("PART NUMBER NOT RECOGNIZED  •  No recipe pattern matches %1").arg(scan_value));
+                barcode_input_->selectAll();
+                barcode_input_->setFocus();
+                return;
+            }
+            production_scan_recipe_index_ = selected_recipe;
+            production_part_number_ = scan_value;
+            refreshProductionRuleSummary();
+            updateProductionPreview();
+            barcode_input_->clear();
+            production_result_->setText(
+                QString("PART ACCEPTED  •  Recipe %1 selected  •  Scan the serial number.")
+                    .arg(QString::fromStdString(recipe_rows_[static_cast<std::size_t>(selected_recipe)].recipe_id)));
+            barcode_input_->setFocus();
+            return;
+        }
     }
     const QString barcode = scan_value;
-    if (scan_linkage_enabled) {
-        const int recipe_index = production_scan_recipe_index_;
+    const bool part_linkage = scan_linkage_enabled && serial_only_recipe < 0;
+    if (part_linkage) {
+        const int recipe_index = activeProductionRecipeIndex();
         if (recipe_index < 0 || static_cast<std::size_t>(recipe_index) >= recipe_rows_.size()) {
             production_result_->setText("SCAN STATE ERROR  •  Scan the part number again.");
             production_part_number_.clear();
@@ -5643,11 +6616,7 @@ void MainWindow::runProductionInspection() {
             return;
         }
     }
-    const int recipe_index = scan_linkage_enabled
-                                 ? production_scan_recipe_index_
-                                 : (recipe_rows_.empty()
-                                        ? -1
-                                        : static_cast<int>(recipe_rows_.size() - 1));
+    const int recipe_index = serial_only_recipe >= 0 ? serial_only_recipe : activeProductionRecipeIndex();
     if (recipe_index < 0 ||
         static_cast<std::size_t>(recipe_index) >= recipe_rows_.size()) {
         production_result_->setText("No active inspection recipe  •  Create and save a recipe in Engineer Lab.");
@@ -5672,9 +6641,26 @@ void MainWindow::runProductionInspection() {
         return;
     }
 
-    // One frame is captured here and used for every rule; later live frames cannot replace it.
-    const QImage frozen_frame = latest_camera_image_.copy();
     const inspection::RecipeVersion recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
+    if (camera_capture_ && camera_capture_->isRunning()) {
+        const int rotation = recipe.camera_settings.rotation_degrees;
+        if (camera_capture_->settings().rotation_degrees != rotation) {
+            production_result_->setText(QString("ERROR  •  Recipe requires camera orientation %1°.").arg(rotation));
+            return;
+        }
+        const auto capture = recipe.camera_settings.capture_resolution;
+        QSize expected(capture.width, capture.height);
+        if (rotation % 180 != 0) {
+            expected.transpose();
+        }
+        if (latest_camera_image_.size() != expected) {
+            production_result_->setText(QString("ERROR  •  Recipe requires a %1×%2 image. Restore the capture resolution or train a recipe at the current resolution.")
+                                            .arg(expected.width()).arg(expected.height()));
+            return;
+        }
+    }
+    // QImage retains the captured pixels independently of subsequent frame delivery.
+    const QImage frozen_frame = latest_camera_image_;
     const double capture_ms = std::chrono::duration<double, std::milli>(
                                   std::chrono::steady_clock::now() - total_started).count();
     try {
@@ -5741,9 +6727,19 @@ void MainWindow::runProductionInspection() {
         for (const auto& r : presence.presence_results) {
             const cv::Scalar color = outcome_color(r.outcome);
             cv::rectangle(canvas, cv::Rect(r.x, r.y, r.width, r.height), color, thickness);
-            if (r.detected_width > 0 && r.detected_height > 0) {
+            if (!r.silhouette.empty()) {
+                cv::polylines(canvas, r.silhouette, true, color, thickness, cv::LINE_AA);
+            } else if (r.detected_width > 0 && r.detected_height > 0) {
                 cv::rectangle(canvas, cv::Rect(r.detected_x, r.detected_y, r.detected_width, r.detected_height),
                               color, std::max(1, thickness - 1), cv::LINE_AA);
+            }
+            if (r.landmark) {
+                const cv::Point point(*r.landmark);
+                cv::circle(canvas, point, 4, cv::Scalar(80, 205, 255), cv::FILLED, cv::LINE_AA);
+                if (r.comparison_landmark) {
+                    cv::line(canvas, point, cv::Point(*r.comparison_landmark),
+                             cv::Scalar(80, 205, 255), thickness, cv::LINE_AA);
+                }
             }
             const std::string label = r.rule_name + " | " + (r.object_name.empty() ? r.object_id : r.object_name) +
                                       " | " + inspection::outcomeLabel(r.outcome);
@@ -5753,7 +6749,7 @@ void MainWindow::runProductionInspection() {
             cv::putText(canvas, label, cv::Point(r.x, label_y), cv::FONT_HERSHEY_SIMPLEX, font_scale, color,
                         thickness, cv::LINE_AA);
         }
-        const QString traceability_serial = scan_linkage_enabled
+        const QString traceability_serial = part_linkage
                                                 ? production_part_number_ + "_" + barcode + "_" +
                                                       QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss")
                                                 : barcode;
@@ -5769,18 +6765,21 @@ void MainWindow::runProductionInspection() {
                            QString("%1 • %2").arg(QString::fromStdString(recipe.product_name), barcode));
         }
 
-        if (inspection_image_directory_.isEmpty()) {
+        const QString& image_directory = passed ? pass_image_directory_ : reject_image_directory_;
+        if (image_directory.isEmpty()) {
             production_result_->setText("IMAGE SAVE FAILED  •  The image storage directory is unavailable.");
             return;
         }
-        if (!QDir().mkpath(inspection_image_directory_)) {
+        const QString default_directory = QDir(legacy_image_directory_).filePath(passed ? "PASS" : "REJECT");
+        if (!QFileInfo(image_directory).isDir() &&
+            (image_directory != default_directory || !QDir().mkpath(image_directory))) {
             production_result_->setText(QString("IMAGE SAVE FAILED  •  Cannot create image folder: %1")
-                                            .arg(inspection_image_directory_));
+                                            .arg(image_directory));
             return;
         }
         const std::string inspection_id = QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
         latest_production_inspection_id_ = inspection_id;
-        const QString stem = QDir(inspection_image_directory_).filePath(
+        const QString stem = QDir(image_directory).filePath(
             QString("inspection_%1").arg(QString::fromStdString(inspection_id)));
         const QString image_path = stem + ".png";
         const QString original_path = stem + "_original.png";
@@ -5797,6 +6796,7 @@ void MainWindow::runProductionInspection() {
         }
         const double total_ms = std::chrono::duration<double, std::milli>(
                                     std::chrono::steady_clock::now() - total_started).count();
+        last_inspection_ms_ = total_ms;
         {
             QFile json_file(json_path);
             const std::string json = inspection::inspectionEvidenceJson(
@@ -5816,7 +6816,7 @@ void MainWindow::runProductionInspection() {
                                 "presence_enabled=%8; presence_evaluated=%9; presence_pass=%10; presence_fail=%11; "
                                 "presence_hold=%12; presence_error=%13; legacy_rules=%14/%15; total_ms=%16")
                             .arg(inspection::outcomeLabel(overall),
-                                 scan_linkage_enabled ? production_part_number_ : QStringLiteral("(linkage disabled)"),
+                                 part_linkage ? production_part_number_ : QString{},
                                  scan_linkage_enabled ? barcode : QStringLiteral("(single scan)"),
                                  QString::fromStdString(recipe.recipe_id),
                                  image_path, original_path, json_path)
@@ -5860,7 +6860,7 @@ void MainWindow::runProductionInspection() {
                 inspection_id, recipe.recipe_id, recipe.product_id, recipe.product_name, passed, score,
                 is_hold ? "UNKNOWN_HOLD" : (passed ? "TEST_PASS" : "TEST_FAIL"), notes.toStdString(),
                 traceability_serial.toStdString(), recipe.version, retest_of,
-                scan_linkage_enabled ? production_part_number_.toStdString() : std::string{},
+                part_linkage ? production_part_number_.toStdString() : std::string{},
                 scan_linkage_enabled ? barcode.toStdString() : std::string{})) {
             production_result_->setText(
                 QString("HISTORY WRITE FAILED  •  %1\nImage saved: %2")
@@ -6015,7 +7015,7 @@ void MainWindow::refreshCameraDevices() {
         camera_device_selector_->setToolTip({});
 
         int selected_index = camera_device_selector_->findData(
-            QString::fromStdString(camera_capture_->selectedCamera()));
+            QSettings().value("camera/device", QString::fromStdString(camera_capture_->selectedCamera())));
         if (selected_index < 0) {
             selected_index = 0;
             for (int i = 0; i < camera_device_selector_->count(); ++i) {
@@ -6040,7 +7040,7 @@ void MainWindow::refreshCameraDevices() {
 }
 
 void MainWindow::selectCameraDevice(int index) {
-    if (!camera_capture_ || !camera_device_selector_ ||
+    if (inspection_in_progress_ || !camera_capture_ || !camera_device_selector_ ||
         index < 0 || index >= camera_device_selector_->count()) {
         return;
     }
@@ -6052,6 +7052,7 @@ void MainWindow::selectCameraDevice(int index) {
 
     camera_capture_->stop();
     latest_camera_image_ = QImage();
+    camera_preview_->setFrame({});
     production_frame_frozen_ = false;
     if (!camera_capture_->selectCamera(device_id)) {
         camera_status_->setText("CAMERA ERROR  •  Unable to select the requested device");
@@ -6062,6 +7063,14 @@ void MainWindow::selectCameraDevice(int index) {
     }
 
     camera::CameraSettings settings = camera_capture_->settings();
+    const QSettings saved;
+    const bool low = defaultCameraProfile() == 0;
+    const QString id = QString::fromStdString(device_id);
+    const QSize requested = requestedCameraSize(saved, id, low ? 1 : 5);
+    settings.capture_resolution = {requested.width(), requested.height()};
+    settings.rotation_degrees = saved.value(cameraPreferenceKey(id, "rotation"), 0).toInt();
+    settings.fps = std::clamp(saved.value("camera/fps", low ? 10 : 30).toInt(), 5, 30);
+    settings.buffer_count = std::clamp(saved.value("camera/buffers", low ? 3 : 4).toInt(), 2, 8);
     settings.camera_id = device_id;
     settings.use_libcamera = device_id.rfind("v4l2:", 0) != 0;
     QString camera_error;
@@ -6251,6 +7260,9 @@ void MainWindow::removeUser() {
 }
 
 void MainWindow::clearInspectionHistory() {
+    if (!pageAllowed(5)) {
+        return;
+    }
     if (!result_repository_) {
         QMessageBox::critical(this, "History storage unavailable",
                               "Inspection history storage is not available.");
@@ -6323,6 +7335,14 @@ void MainWindow::createRecipe() {
     recipe.product_id = product_id->text().trimmed().toStdString();
     recipe.product_name = product_name->text().trimmed().toStdString();
     recipe.recipe_id = recipe_id->text().trimmed().toStdString();
+    if (camera_capture_ && camera_capture_->isRunning() && !latest_camera_image_.isNull()) {
+        recipe.camera_settings = camera_capture_->settings();
+        QSize capture_size = latest_camera_image_.size();
+        if (recipe.camera_settings.rotation_degrees % 180 != 0) {
+            capture_size.transpose();
+        }
+        recipe.camera_settings.capture_resolution = {capture_size.width(), capture_size.height()};
+    }
     recipe.version = recipe_manager_.nextVersion(recipe.recipe_id);
     storePipelineConfig(recipe);
     const std::string definition = recipe.exportJson();
@@ -6514,17 +7534,31 @@ void MainWindow::refreshScanLinkageMappings() {
             description->setVisible(visible);
         }
         for (const char* object_name : {"addScanLinkageButton", "editScanLinkageButton",
-                                        "removeScanLinkageButton"}) {
+                                        "removeScanLinkageButton", "serialOnlyTriggerButton"}) {
             if (auto* button = findChild<QPushButton*>(object_name)) {
                 button->setVisible(visible);
             }
         }
         scan_linkage_table_->setRowCount(0);
         for (std::size_t recipe_index = 0; recipe_index < recipe_rows_.size(); ++recipe_index) {
-            if (!isLatestRecipeVersion(recipe_rows_, recipe_index)) {
+            if (!isLatestRecipeVersion(recipe_rows_, recipe_index) ||
+                !inspectionActive(recipe_rows_[recipe_index])) {
                 continue;
             }
             const auto& recipe = recipe_rows_[recipe_index];
+            const auto trigger = recipe.parameters.find("scan.serial_only.regex");
+            if (trigger != recipe.parameters.end() && !trigger->second.empty()) {
+                const int row = scan_linkage_table_->rowCount();
+                scan_linkage_table_->insertRow(row);
+                auto* recipe_item = new QTableWidgetItem(QString("%1 v%2").arg(
+                    QString::fromStdString(recipe.recipe_id), QString::fromStdString(recipe.version)));
+                recipe_item->setData(Qt::UserRole, static_cast<int>(recipe_index));
+                recipe_item->setData(Qt::UserRole + 1, -1);
+                scan_linkage_table_->setItem(row, 0, recipe_item);
+                scan_linkage_table_->setItem(row, 1, new QTableWidgetItem("Serial only"));
+                scan_linkage_table_->setItem(row, 2, new QTableWidgetItem);
+                scan_linkage_table_->setItem(row, 3, new QTableWidgetItem(QString::fromStdString(trigger->second)));
+            }
             for (int pattern_index = 0;; ++pattern_index) {
                 const auto pattern_key = "scan.part.pattern." + std::to_string(pattern_index);
                 const auto pattern = recipe.parameters.find(pattern_key);
@@ -6625,7 +7659,7 @@ void MainWindow::refreshInspectionOverview() {
         const QSignalBlocker blocker(inspections_table_);
         inspections_table_->setRowCount(0);
         for (std::size_t index = 0; index < recipe_rows_.size(); ++index) {
-            if (!isLatestRecipeVersion(recipe_rows_, index)) {
+            if (!isLatestRecipeVersion(recipe_rows_, index) || !inspectionActive(recipe_rows_[index])) {
                 continue;
             }
             const auto& recipe = recipe_rows_[index];
@@ -6634,7 +7668,12 @@ void MainWindow::refreshInspectionOverview() {
             for (const auto& [pattern, priority] : patterns) {
                 pattern_labels << QString("%1 (%2)").arg(pattern).arg(priority);
             }
-            if (patterns.empty()) {
+            const auto trigger = recipe.parameters.find("scan.serial_only.regex");
+            const bool serial_only = trigger != recipe.parameters.end() && !trigger->second.empty();
+            if (serial_only) {
+                pattern_labels << "Serial only";
+            }
+            if (pattern_labels.isEmpty()) {
                 unreachable << QString::fromStdString(recipe.recipe_id);
             }
             std::size_t enabled_checks = 0;
@@ -6647,9 +7686,9 @@ void MainWindow::refreshInspectionOverview() {
                 QString::fromStdString(recipe.recipe_id),
                 QString::fromStdString(recipe.product_name),
                 "v" + QString::fromStdString(recipe.version),
-                patterns.empty() ? QStringLiteral("(none — not selectable by part number)")
+                pattern_labels.isEmpty() ? QStringLiteral("(no scan trigger)")
                                  : pattern_labels.join("; "),
-                serialFormatLabel(recipe),
+                serial_only && patterns.empty() ? QString::fromStdString(trigger->second) : serialFormatLabel(recipe),
                 QString("%1 object + %2 measurement").arg(enabled_checks).arg(recipe.rules.size()),
                 QString::number(distinctObjectIds(recipe).size())};
             for (int column = 0; column < cells.size(); ++column) {
@@ -6671,20 +7710,21 @@ void MainWindow::refreshInspectionOverview() {
     }
 
     if (inspection_linkage_status_) {
+        const int latest = latestActiveInspection(recipe_rows_);
         const bool linkage = scan_linkage_enabled_check_ && scan_linkage_enabled_check_->isChecked();
         QString status;
-        if (linkage) {
-            status = QStringLiteral("Scan linkage is ON — Production selects the inspection from the scanned part number.");
+        if (latest < 0) {
+            status = QStringLiteral("No active inspection recipe");
+        } else if (linkage) {
+            status = QStringLiteral("Scan linkage is ON — Production selects the inspection from a part number or serial-only trigger.");
             if (!unreachable.isEmpty()) {
-                status += QString("\n⚠ No part number is mapped for: %1. These inspections will never run.")
+                status += QString("\n⚠ No scan trigger is mapped for %1.")
                               .arg(unreachable.join(", "));
             }
-        } else if (!recipe_rows_.empty()) {
-            status = QString("Scan linkage is OFF — Production runs the most recently saved recipe (%1) for every "
-                             "scan, whatever the part number. Enable linkage above to select by part number.")
-                         .arg(QString::fromStdString(recipe_rows_.back().recipe_id));
         } else {
-            status = QStringLiteral("No inspections yet. Create one in Recipes.");
+            status = QString("Scan linkage is OFF — Production runs the most recently saved recipe (%1) for every "
+                             "scan. Enable linkage above to select an inspection by the scan pattern.")
+                         .arg(QString::fromStdString(recipe_rows_[static_cast<std::size_t>(latest)].recipe_id));
         }
         inspection_linkage_status_->setText(status);
     }
@@ -6767,6 +7807,56 @@ void MainWindow::refreshInspectionDetails() {
     }
 }
 
+namespace {
+
+void setScanPatterns(inspection::RecipeVersion& recipe,
+                     const std::vector<std::pair<QString, int>>& patterns,
+                     const QString& serial_regex, const QString& serial_format) {
+    for (auto it = recipe.parameters.begin(); it != recipe.parameters.end();) {
+        const QString key = QString::fromStdString(it->first);
+        if (key.startsWith("scan.part.pattern.")) {
+            it = recipe.parameters.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    for (std::size_t index = 0; index < patterns.size(); ++index) {
+        const QString key = QString("scan.part.pattern.%1").arg(index);
+        recipe.parameters[key.toStdString()] = patterns[index].first.trimmed().toStdString();
+        recipe.parameters[(key + ".priority").toStdString()] =
+            QString::number(patterns[index].second).toStdString();
+    }
+    if (serial_regex.trimmed().isEmpty()) {
+        recipe.parameters.erase("scan.serial.regex");
+        recipe.parameters.erase("scan.serial.format");
+    } else {
+        recipe.parameters["scan.serial.regex"] = serial_regex.trimmed().toStdString();
+        if (!serial_format.trimmed().isEmpty()) {
+            recipe.parameters["scan.serial.format"] = serial_format.trimmed().toStdString();
+        } else {
+            recipe.parameters.erase("scan.serial.format");
+        }
+    }
+}
+
+QString scanParameter(const inspection::RecipeVersion& recipe, const std::string& key) {
+    const auto found = recipe.parameters.find(key);
+    return found == recipe.parameters.end() ? QString{} : QString::fromStdString(found->second);
+}
+
+void populateRecipeChoices(QComboBox& combo, const std::vector<inspection::RecipeVersion>& recipes) {
+    for (std::size_t i = 0; i < recipes.size(); ++i) {
+        if (isLatestRecipeVersion(recipes, i)) {
+            const auto& recipe = recipes[i];
+            combo.addItem(QString("%1 v%2").arg(QString::fromStdString(recipe.recipe_id),
+                                                 QString::fromStdString(recipe.version)),
+                          static_cast<int>(i));
+        }
+    }
+}
+
+} // namespace
+
     void MainWindow::saveScanLinkageRecipe(
         int recipe_index, const std::vector<std::pair<QString, int>>& patterns,
         const QString& serial_regex, const QString& serial_format) {
@@ -6775,34 +7865,144 @@ void MainWindow::refreshInspectionDetails() {
             return;
         }
         auto recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
-        for (auto it = recipe.parameters.begin(); it != recipe.parameters.end();) {
-            const QString key = QString::fromStdString(it->first);
-            if (key.startsWith("scan.part.pattern.")) {
-                it = recipe.parameters.erase(it);
-            } else {
-                ++it;
-            }
-        }
-        for (std::size_t index = 0; index < patterns.size(); ++index) {
-            const QString key = QString("scan.part.pattern.%1").arg(index);
-            recipe.parameters[key.toStdString()] = patterns[index].first.trimmed().toStdString();
-            recipe.parameters[(key + ".priority").toStdString()] =
-                QString::number(patterns[index].second).toStdString();
-        }
-        if (serial_regex.trimmed().isEmpty()) {
-            recipe.parameters.erase("scan.serial.regex");
-            recipe.parameters.erase("scan.serial.format");
-        } else {
-            recipe.parameters["scan.serial.regex"] = serial_regex.trimmed().toStdString();
-            if (!serial_format.trimmed().isEmpty()) {
-                recipe.parameters["scan.serial.format"] = serial_format.trimmed().toStdString();
-            } else {
-                recipe.parameters.erase("scan.serial.format");
-            }
+        setScanPatterns(recipe, patterns, serial_regex, serial_format);
+        if (!patterns.empty()) {
+            recipe.parameters.erase("inspection.active");
         }
         saveEngineerRecipe(std::move(recipe), false);
         refreshScanLinkageMappings();
     }
+
+bool MainWindow::saveInspectionVersions(std::vector<inspection::RecipeVersion> versions) {
+    std::vector<database::RecipeRecord> records;
+    for (auto& recipe : versions) {
+        recipe.version = recipe_manager_.nextVersion(recipe.recipe_id);
+        const auto json = recipe.exportJson();
+        try {
+            inspection::RecipeVersion::importJson(json);
+        } catch (const std::exception& error) {
+            QMessageBox::warning(this, "Recipe is incomplete", QString::fromUtf8(error.what()));
+            return false;
+        }
+        records.push_back({0, recipe.recipe_id, recipe.product_id, recipe.recipe_id, recipe.version, json});
+    }
+    if (!recipe_repository_ || !recipe_repository_->createRecipeVersions(records)) {
+        QMessageBox::critical(this, "Recipe save failed",
+                              database_ ? QString::fromStdString(database_->lastError()) : QString{});
+        return false;
+    }
+    for (const auto& record : records) {
+        recipe_manager_.importRecipeJson(record.definition_json);
+    }
+    for (auto& recipe : versions) {
+        recipe_rows_.push_back(std::move(recipe));
+    }
+    production_scan_recipe_index_ = -1;
+    production_part_number_.clear();
+    barcode_input_->clear();
+    refreshRecipes();
+    return true;
+}
+
+void MainWindow::removeInspection() {
+    const auto* item = inspections_table_->item(inspections_table_->currentRow(), 0);
+    if (!item) {
+        return;
+    }
+    auto recipe = recipe_rows_.at(static_cast<std::size_t>(item->data(Qt::UserRole).toInt()));
+    QMessageBox confirmation(QMessageBox::Question, "Remove Inspection",
+        QString("Remove inspection %1 and its scan mappings from Production? The recipe and history will be kept.")
+            .arg(QString::fromStdString(recipe.recipe_id)),
+        QMessageBox::Yes | QMessageBox::Cancel, this);
+    confirmation.setObjectName("removeInspectionConfirmation");
+    confirmation.setDefaultButton(QMessageBox::Cancel);
+    if (confirmation.exec() == QMessageBox::Yes) {
+        setScanPatterns(recipe, {}, scanParameter(recipe, "scan.serial.regex"),
+                        scanParameter(recipe, "scan.serial.format"));
+        recipe.parameters.erase("scan.serial_only.regex");
+        recipe.parameters.erase("scan.serial_only.format");
+        recipe.parameters["inspection.active"] = "0";
+        saveInspectionVersions({std::move(recipe)});
+    }
+}
+
+void MainWindow::changeInspectionRecipe() {
+    const auto* item = inspections_table_->item(inspections_table_->currentRow(), 0);
+    if (!item) {
+        return;
+    }
+    const int source_index = item->data(Qt::UserRole).toInt();
+    auto source = recipe_rows_.at(static_cast<std::size_t>(source_index));
+    QDialog dialog(this);
+    dialog.setObjectName("changeInspectionRecipeDialog");
+    dialog.setWindowTitle("Change Inspection Recipe");
+    auto* form = new QFormLayout(&dialog);
+    auto* destination = new QComboBox(&dialog);
+    destination->setObjectName("inspectionDestinationRecipe");
+    populateRecipeChoices(*destination, recipe_rows_);
+    destination->removeItem(destination->findData(source_index));
+    if (destination->count() == 0) {
+        QMessageBox::information(this, "No other recipes", "Create or import a destination recipe first.");
+        return;
+    }
+    form->addRow("Current recipe", new QLabel(QString::fromStdString(source.recipe_id), &dialog));
+    form->addRow("New recipe", destination);
+    auto* help = new QLabel("Move all scan mappings to the new recipe and retire the current inspection.", &dialog);
+    help->setWordWrap(true);
+    form->addRow(help);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+    auto target = recipe_rows_.at(static_cast<std::size_t>(destination->currentData().toInt()));
+    auto target_patterns = scanPartPatterns(target);
+    const auto source_patterns = scanPartPatterns(source);
+    const auto source_serial = scanParameter(source, "scan.serial.regex");
+    auto target_serial = scanParameter(target, "scan.serial.regex");
+    auto target_format = scanParameter(target, "scan.serial.format");
+    if (!source_patterns.empty() && !target_patterns.empty() && source_serial != target_serial) {
+        QMessageBox::warning(this, "Serial formats differ",
+                             "Both recipes have mappings with different serial formats. Match the serial formats before moving all mappings.");
+        return;
+    }
+    if ((!source_patterns.empty() && target_patterns.empty()) || target_serial.isEmpty()) {
+        target_serial = source_serial;
+        target_format = scanParameter(source, "scan.serial.format");
+    }
+    for (const auto& mapping : source_patterns) {
+        const auto existing = std::find_if(target_patterns.begin(), target_patterns.end(),
+                                           [&mapping](const auto& entry) { return entry.first == mapping.first; });
+        if (existing != target_patterns.end() && existing->second != mapping.second) {
+            QMessageBox::warning(this, "Mapping priority conflict",
+                                 "The new recipe already uses the same part-number pattern with a different priority.");
+            return;
+        }
+        if (existing == target_patterns.end()) {
+            target_patterns.push_back(mapping);
+        }
+    }
+    const QString source_trigger = scanParameter(source, "scan.serial_only.regex");
+    const QString target_trigger = scanParameter(target, "scan.serial_only.regex");
+    if (!source_trigger.isEmpty()) {
+        if (!target_trigger.isEmpty() && target_trigger != source_trigger) {
+            QMessageBox::warning(this, "Serial-only triggers differ",
+                                 "The new recipe already has a different serial-only trigger.");
+            return;
+        }
+        target.parameters["scan.serial_only.regex"] = source_trigger.toStdString();
+        target.parameters["scan.serial_only.format"] = scanParameter(source, "scan.serial_only.format").toStdString();
+    }
+    source.parameters.erase("scan.serial_only.regex");
+    source.parameters.erase("scan.serial_only.format");
+    setScanPatterns(source, {}, source_serial, scanParameter(source, "scan.serial.format"));
+    source.parameters["inspection.active"] = "0";
+    setScanPatterns(target, target_patterns, target_serial, target_format);
+    target.parameters.erase("inspection.active");
+    saveInspectionVersions({std::move(source), std::move(target)});
+}
 
     class SerialPatternBuilderWidget : public QGroupBox {
     public:
@@ -7141,6 +8341,61 @@ void MainWindow::refreshInspectionDetails() {
         std::vector<PositionRow> rows_;
     };
 
+void MainWindow::configureSerialOnlyTrigger(int recipe_index) {
+    if (!pageAllowed(5) || recipe_rows_.empty()) {
+        return;
+    }
+    QDialog dialog(this);
+    dialog.setWindowTitle("Serial-only Trigger");
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* form = new QFormLayout;
+    layout->addLayout(form);
+    auto* recipe_combo = new QComboBox(&dialog);
+    populateRecipeChoices(*recipe_combo, recipe_rows_);
+    if (recipe_index >= 0) {
+        recipe_combo->setCurrentIndex(recipe_combo->findData(recipe_index));
+    }
+    form->addRow("Recipe", recipe_combo);
+    auto* enabled = new QCheckBox("Enable serial-only trigger", &dialog);
+    enabled->setObjectName("serialOnlyTriggerEnabled");
+    form->addRow(enabled);
+    auto* builder = new SerialPatternBuilderWidget(&dialog);
+    layout->addWidget(builder);
+    const auto load = [&] {
+        const auto& recipe = recipe_rows_[recipe_combo->currentData().toInt()];
+        const QString pattern = scanParameter(recipe, "scan.serial_only.regex");
+        builder->load(scanParameter(recipe, "scan.serial_only.format"), pattern);
+        enabled->setChecked(!pattern.isEmpty());
+        builder->setEnabled(enabled->isChecked());
+    };
+    connect(recipe_combo, &QComboBox::currentIndexChanged, &dialog, load);
+    connect(enabled, &QCheckBox::toggled, builder, &QWidget::setEnabled);
+    load();
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
+    layout->addWidget(buttons);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, [&] {
+        auto recipe = recipe_rows_[recipe_combo->currentData().toInt()];
+        if (enabled->isChecked()) {
+            QString pattern, format, error;
+            if (!builder->compile(pattern, format, error)) {
+                QMessageBox::warning(&dialog, "Invalid Serial Pattern", error);
+                return;
+            }
+            recipe.parameters["scan.serial_only.regex"] = pattern.toStdString();
+            recipe.parameters["scan.serial_only.format"] = format.toStdString();
+            recipe.parameters.erase("inspection.active");
+        } else {
+            recipe.parameters.erase("scan.serial_only.regex");
+            recipe.parameters.erase("scan.serial_only.format");
+        }
+        if (saveInspectionVersions({std::move(recipe)})) {
+            dialog.accept();
+        }
+    });
+    dialog.exec();
+}
+
     void MainWindow::addScanLinkageMapping() {
         if (recipe_rows_.empty()) {
             QMessageBox::information(this, "No recipes", "Create or import a recipe before adding a mapping.");
@@ -7390,9 +8645,14 @@ void MainWindow::refreshInspectionDetails() {
         if (recipe_index < 0 || static_cast<std::size_t>(recipe_index) >= recipe_rows_.size()) {
             return;
         }
+        if (pattern_index < 0) {
+            configureSerialOnlyTrigger(recipe_index);
+            return;
+        }
         const auto& recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
         QDialog dialog(this);
         dialog.setWindowTitle("Edit Part-number Mapping");
+        dialog.setObjectName("editScanLinkageDialog");
         dialog.resize(520, 520);
         auto* layout = new QVBoxLayout(&dialog);
 
@@ -7402,17 +8662,28 @@ void MainWindow::refreshInspectionDetails() {
         priority_spin->setRange(-100000, 100000);
         priority_spin->setValue(scan_linkage_table_->item(row, 2)->text().toInt());
 
-        form_layout->addRow("Recipe", new QLabel(QString::fromStdString(recipe.recipe_id) + " v" +
-                                                QString::fromStdString(recipe.version), &dialog));
+        auto* destination = new QComboBox(&dialog);
+        destination->setObjectName("mappingDestinationRecipe");
+        populateRecipeChoices(*destination, recipe_rows_);
+        destination->setCurrentIndex(destination->findData(recipe_index));
+        form_layout->addRow("Recipe", destination);
         form_layout->addRow("Part-number pattern", pattern_edit);
         form_layout->addRow("Priority", priority_spin);
         layout->addLayout(form_layout);
 
         auto* serial_builder = new SerialPatternBuilderWidget(&dialog);
-        const auto cur_serial = recipe.parameters.find("scan.serial.regex");
-        const auto cur_format = recipe.parameters.find("scan.serial.format");
-        serial_builder->load(cur_format != recipe.parameters.end() ? QString::fromStdString(cur_format->second) : QString{},
-                             cur_serial != recipe.parameters.end() ? QString::fromStdString(cur_serial->second) : QString{});
+        const auto load_serial = [&] {
+            const auto& selected = recipe_rows_.at(static_cast<std::size_t>(destination->currentData().toInt()));
+            const auto serial = scanParameter(selected, "scan.serial.regex");
+            if (serial.isEmpty()) {
+                serial_builder->load(scanParameter(recipe, "scan.serial.format"),
+                                     scanParameter(recipe, "scan.serial.regex"));
+            } else {
+                serial_builder->load(scanParameter(selected, "scan.serial.format"), serial);
+            }
+        };
+        load_serial();
+        connect(destination, &QComboBox::currentIndexChanged, &dialog, load_serial);
         layout->addWidget(serial_builder);
 
         auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
@@ -7438,22 +8709,33 @@ void MainWindow::refreshInspectionDetails() {
             return;
         }
 
-        std::vector<std::pair<QString, int>> patterns;
-        for (int index = 0;; ++index) {
-            const auto key = "scan.part.pattern." + std::to_string(index);
-            const auto found = recipe.parameters.find(key);
-            if (found == recipe.parameters.end()) {
-                break;
-            }
-            const auto priority_key = key + ".priority";
-            patterns.emplace_back(QString::fromStdString(found->second),
-                                  recipe.parameters.count(priority_key)
-                                      ? QString::fromStdString(recipe.parameters.at(priority_key)).toInt()
-                                      : 0);
+        auto patterns = scanPartPatterns(recipe);
+        if (pattern_index < 0 || static_cast<std::size_t>(pattern_index) >= patterns.size()) {
+            return;
         }
-        patterns[static_cast<std::size_t>(pattern_index)] =
-            {pattern, priority_spin->value()};
-        saveScanLinkageRecipe(recipe_index, patterns, serial_regex, serial_format);
+        const int destination_index = destination->currentData().toInt();
+        const std::pair<QString, int> mapping{pattern, priority_spin->value()};
+        if (destination_index == recipe_index) {
+            patterns[static_cast<std::size_t>(pattern_index)] = mapping;
+            saveScanLinkageRecipe(recipe_index, patterns, serial_regex, serial_format);
+            return;
+        }
+
+        auto source = recipe;
+        auto target = recipe_rows_.at(static_cast<std::size_t>(destination_index));
+        auto target_patterns = scanPartPatterns(target);
+        if (std::any_of(target_patterns.begin(), target_patterns.end(),
+                        [&pattern](const auto& entry) { return entry.first == pattern; })) {
+            QMessageBox::warning(this, "Duplicate mapping", "The new recipe already uses this part-number pattern.");
+            return;
+        }
+        patterns.erase(patterns.begin() + pattern_index);
+        target_patterns.push_back(mapping);
+        setScanPatterns(source, patterns, scanParameter(source, "scan.serial.regex"),
+                        scanParameter(source, "scan.serial.format"));
+        setScanPatterns(target, target_patterns, serial_regex, serial_format);
+        target.parameters.erase("inspection.active");
+        saveInspectionVersions({std::move(source), std::move(target)});
     }
 
     void MainWindow::removeScanLinkageMapping() {
@@ -7461,14 +8743,24 @@ void MainWindow::refreshInspectionDetails() {
             QMessageBox::information(this, "Select a mapping", "Select a mapping to remove.");
             return;
         }
-        if (QMessageBox::question(this, "Remove mapping",
-                                  "Remove this part-number mapping from the recipe?") != QMessageBox::Yes) {
-            return;
-        }
         const int row = scan_linkage_table_->currentRow();
         const int recipe_index = scan_linkage_table_->item(row, 0)->data(Qt::UserRole).toInt();
         const int pattern_index = scan_linkage_table_->item(row, 0)->data(Qt::UserRole + 1).toInt();
         if (recipe_index < 0 || static_cast<std::size_t>(recipe_index) >= recipe_rows_.size()) {
+            return;
+        }
+        if (pattern_index < 0) {
+            if (QMessageBox::question(this, "Remove trigger",
+                                      "Remove this serial-only trigger from the recipe?") == QMessageBox::Yes) {
+                auto recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
+                recipe.parameters.erase("scan.serial_only.regex");
+                recipe.parameters.erase("scan.serial_only.format");
+                saveInspectionVersions({std::move(recipe)});
+            }
+            return;
+        }
+        if (QMessageBox::question(this, "Remove mapping",
+                                  "Remove this part-number mapping from the recipe?") != QMessageBox::Yes) {
             return;
         }
         const auto& recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];

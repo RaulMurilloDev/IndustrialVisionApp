@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+if [ -L "$0" ]; then
+    executable=$(readlink -f "$0")
+else
+    executable=$0
+fi
+# Also support running a package extracted into a temporary directory.
+prefix=$(CDPATH='' cd -- "$(dirname -- "$executable")/../../opt/industrialvision" && pwd)
+export LD_LIBRARY_PATH="$prefix/lib"
+export LIBCAMERA_IPA_MODULE_PATH="$prefix/lib/ipa"
+export LIBCAMERA_IPA_PROXY_PATH="$prefix/libexec"
+export LIBCAMERA_IPA_CONFIG_PATH="$prefix/share/libcamera/ipa"
+export LIBPISP_BE_CONFIG_FILE="$prefix/share/libpisp/backend_default_config.json"
+exec "$prefix/bin/industrialvision_app" "$@"

@@ -136,6 +136,7 @@ struct FixtureResult {
     cv::Rect expected_roi;
     cv::Rect search_bounds;
     cv::Rect detected_roi;
+    cv::Mat reference_to_scene;  // 2x3 affine from the winning reference crop
     cv::Rect search_crop;
     cv::Size reference_crop_size;
     cv::Point2d expected_center;  // centre of the fixed ROI: the explicit position anchor

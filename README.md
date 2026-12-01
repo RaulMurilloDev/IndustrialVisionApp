@@ -19,7 +19,7 @@ IndustrialVision is an in-progress C++17/Qt Widgets application for a local, rec
 - Each rule independently defines whether a matched condition passes or rejects the item, with a configurable defect message. All rules are evaluated in recipe order without stopping at the first failure; engineers can test one selected rule or review all rule outcomes together. Older NOT recipes are imported as a single reject-if-matched rule; older AND/OR recipes are migrated to independent checks.
 - Test measurements: object count, contour area and corners, shape ratios/circularity, average bounding-box center, foreground/edge pixels, and image dimensions. Vision settings and object/region definitions are saved with recipe versions.
 - Delete recipes from the active library by archiving them; old recipe versions and inspection history are retained.
-- Engineering inspection workflow: accept scanner input, choose an exact recipe version, evaluate the current frame, display an on-image serial/time/test result overlay, save the annotated PNG under `AppDataLocation/inspection-images/`, and save each failed rule's message plus the image path to Inspection History.
+- Engineering inspection workflow: accept scanner input, choose an exact recipe version, evaluate the current frame, display an on-image serial/time/test result overlay, and save the evidence and rule results to the configured folders and Inspection History.
 - Administration: local user add, role change, removal, and salted PBKDF2 password-hash storage.
 - Selectable libcamera and Linux V4L2 video inputs (including compatible USB microscopes), with RGB preview and OpenCV frame conversion.
 
@@ -29,7 +29,13 @@ Object recognition currently uses classical OpenCV segmentation and contour heur
 
 The local account directory is functional, but sign-in enforcement and role-gated access are not implemented. Do not treat the Admin page as an access-control boundary.
 
-The application database is created under Qt's platform-specific `AppDataLocation` (for example, `~/.local/share/IndustrialVision/industrialvision.sqlite3` on many Linux desktop setups). Annotated inspection images are saved in an `inspection-images` subfolder beside the database; the full image path is shown after each test and recorded in its history notes. Recipe JSON import/export remains available for moving definitions between stations.
+### Storage locations and test cleanup
+
+Sign in as an administrator and open **Administration → Storage Locations**. Choose separate folders for **PASS evidence** and **REJECT evidence**. Each new saved test writes an annotated PNG, an original PNG, and a JSON file to the corresponding folder. FAIL, HOLD, and ERROR evidence goes to REJECT. The default folders are `inspection-images/PASS` and `inspection-images/REJECT` under Qt's application data directory (`~/.local/share/IndustrialVision` on a typical Raspberry Pi OS desktop).
+
+Use **Choose Folder…** beside **Database file** to copy the active SQLite database, including recipes, accounts, and history, and start using it from the chosen folder. The original file is kept. Choose a folder that does not already contain an `industrialvision.sqlite3` file. Use **Open Folder** to see the active locations. Recipe JSON import/export remains available for moving definitions between stations.
+
+To clean up old tests, use **Open Folder** beside **Previous default evidence folder** to find the images and JSON files saved before the folder split. For a specific run, select it in **History** and click **Open Selected Evidence Folder**. Delete the unwanted evidence files in the file manager, then use **Clear Inspection History** in Administration to remove all test rows from the active database. That button preserves recipes, accounts, and evidence files.
 
 ## Project Status
 
@@ -63,6 +69,80 @@ cmake -S . -B build
 cmake --build build --parallel
 ```
 
+CMake copies this README into the build folder next to the compiled application.
+
+## Offline ARM64 deployment
+
+Build a Raspberry Pi OS Trixie (64-bit) desktop bundle on the Pi 5. The release
+script uses ARM64 `appimagetool` from your PATH or
+`build-offline/appimage-tools/appimagetool`. Set `APPIMAGETOOL` to use another
+location. It can use a local ARM64 Type 2 runtime at
+`build-offline/appimage-tools/runtime-aarch64` or the path in `APPIMAGE_RUNTIME`.
+See the [appimagetool releases](https://github.com/AppImage/appimagetool/releases)
+and [Type 2 runtime releases](https://github.com/AppImage/type2-runtime/releases).
+
+```bash
+./scripts/build_offline_arm64.sh
+```
+
+If the default output folder already exists, pass a new output path, for example
+`./scripts/build_offline_arm64.sh dist/IndustrialVision-ARM64-Offline-next`.
+
+Copy the entire output folder (by default `dist/IndustrialVision-ARM64-Offline/`)
+to the target. It includes this README and the deployment guide (`README.txt`).
+Open a terminal in the copied folder and run:
+
+```bash
+bash install-offline.sh --check
+sudo bash install-offline.sh
+bash verify-installation.sh
+industrialvision
+```
+
+### Test on the Pi 5 with the AppImage
+
+The bundle also contains `IndustrialVision-<package-version>-aarch64.AppImage`,
+built from the same Debian package with its private camera runtime. For a Pi 5
+with the Qt and OpenCV runtime dependencies available, copy the AppImage and
+run it as the desktop user:
+
+```bash
+chmod +x IndustrialVision-*-aarch64.AppImage
+./IndustrialVision-*-aarch64.AppImage --appimage-extract-and-run
+```
+
+Use a directory containing a single release AppImage for these commands. The
+extract-and-run option works without a FUSE mount. For offline installation
+with dependencies on another Pi, copy the full release folder.
+
+The application uses a private Raspberry Pi camera runtime. The local package
+repository supplies Qt, OpenCV, SQLite and their dependencies. The target
+supplies the Raspberry Pi kernel, firmware, glibc and desktop graphics drivers.
+See [the offline deployment guide](packaging/Offline-README.txt) for prerequisites,
+camera details and rebuild inputs.
+
+The legacy CMake `package-deb` and `package-appimage` targets require their
+runtime libraries to be installed on the host. Use the offline bundle for
+USB deployment.
+
+## Camera settings on Raspberry Pi
+
+In **System Diagnostics → Camera Settings**, engineers and administrators can
+select a camera, profile, resolution, acquisition FPS and preview limit. Apply
+saves the settings and restarts capture. The Pi Zero 2 W/WH starts with the Low
+Resource profile (640×480 at 10 FPS, two OpenCV threads and a three-buffer target).
+The Pi 5 and other systems start with High Performance (1920×1080 at 30 FPS).
+Balanced starts at 1280×720 at 15 FPS. Use Restore Profile Defaults to reset the
+controls for the selected profile, then Apply to save them.
+
+Production inspections require the capture resolution recorded in the recipe.
+If it differs, restore the recipe's resolution or create and retrain a recipe at
+the new capture resolution. A matching resolution alone does not establish that
+camera placement, field of view, or calibration is unchanged.
+
+The offline installer uses disk-backed `/var/tmp`. To use another existing
+disk-backed directory, run `sudo IV_INSTALL_TMPDIR=/path/on/disk bash install-offline.sh`.
+
 ## Run the Application
 
 ```bash
@@ -90,7 +170,7 @@ If `rpicam-hello --list-cameras` finds the camera in the Raspberry Pi desktop te
    The image fills the left workspace; resize the divider to adjust the right-hand controls. Use **Zoom +**, **Zoom -**, or Ctrl + mouse wheel to zoom, **Hand** and drag to pan, and **Fit** to restore the full image. Turn **Hand** off to draw or edit an ROI. The inspections list, recipe results, and advanced rules are in the scrollable right-hand panel.
    Named regions and landmark rules here apply to segmented object types, not Object Teaching state recognition. Taught-object presence rules currently use a separate fixed-position fixture window and do not provide a named-region/required-state/landmark chain.
 9. Return to **Production**, select the intended recipe version, and scan/enter a serial. Press Enter or click **Run Engineering Test**.
-10. Review the annotated image and `TEST PASS` / `TEST FAIL` outcome. When **Show ROI overlay** is enabled, the ROI displays the product label during live preview and the product label plus scanned serial on the saved inspection image. The PNG is saved under `AppDataLocation/inspection-images/`; its full path is shown in the result and recorded with the rule details in **Inspection History**.
+10. Review the annotated image and `TEST PASS` / `TEST FAIL` outcome. When **Show ROI overlay** is enabled, the ROI displays the product label during live preview and the product label plus scanned serial on the saved inspection image. The image path is shown in the result and recorded with the rule details in **Inspection History**.
 
 This scanner-triggered workflow writes **engineering test** results, not qualified production acceptance results. Validate algorithms on representative labeled parts before any production use.
 
@@ -278,4 +358,4 @@ IndustrialVision/
 
 ## Notes
 
-Native libcamera frame capture, RGB888 preview, and RGB-to-BGR OpenCV conversion are implemented and tested on the current IMX477 system. The app is still not a production inspection system. See [PROJECT_STATUS.md](./PROJECT_STATUS.md) for audited dependencies, implemented versus incomplete milestones, and validation details. A single-file deployment package is a goal, not a current deliverable; cross-device compatibility must be established by testing on each target Raspberry Pi model.
+Native libcamera frame capture, RGB888 preview, and RGB-to-BGR OpenCV conversion are implemented and tested on the current IMX477 system. The app is still not a production inspection system. See [PROJECT_STATUS.md](./PROJECT_STATUS.md) for audited dependencies, implemented versus incomplete milestones, and validation details. Test camera compatibility and performance on each target Raspberry Pi model.

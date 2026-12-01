@@ -30,7 +30,7 @@ Status: Completed
 Status: In progress
 - C++17/CMake project and Qt6 Widgets application entry point exist.
 - The main window has industrial-style dark navigation and an operator-oriented layout.
-- Core logging, full application services, and deployable packaging are not yet implemented.
+- Core logging and full application services are not yet implemented.
 
 ### Milestone 2 — Camera integration
 Status: Implemented and exercised on this Pi 5 / IMX477; Zero 2 W still unvalidated
@@ -115,9 +115,9 @@ Status: Partial
 - The real IMX477 camera enumeration, frame capture, RGB-to-BGR conversion, Qt display, and clean shutdown were exercised on this host.
 - No production inspection accuracy, reliability, GPIO, or performance validation has been performed.
 
-## Deployment Goal
+## Deployment
 
-The desired handoff is one executable that can be copied between compatible Raspberry Pi systems. This is not yet available. A portable binary must match the target CPU architecture and OS ABI and account for Qt/runtime libraries; camera and device access still depend on Raspberry Pi OS drivers and permissions. Do not claim cross-model portability until tested on both Pi 5 and Zero 2 W.
+CMake generates a DEB and an AppImage using the [packaging instructions](./README.md#build-and-try-the-linux-packages). The DEB declares the linked system libraries as dependencies. The AppImage uses the same system libraries from the target OS. Camera and device access depend on Raspberry Pi OS drivers and permissions. Runtime and camera performance on the Zero 2 W still need hardware validation.
 
 ## Latest Validation
 

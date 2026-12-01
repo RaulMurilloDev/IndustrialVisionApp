@@ -2,11 +2,14 @@
 
 #include <chrono>
 #include <map>
+#include <unordered_set>
 
 #include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+
+#include <opencv2/imgproc.hpp>
 
 #include "industrialvision/teaching/object_recognizer.hpp"
 #include "industrialvision/teaching/reference_store.hpp"
@@ -58,6 +61,67 @@ void applyFixtureResult(const teaching::FixtureResult& fixture, PresenceRuleResu
     }
 }
 
+std::vector<cv::Point> projectSilhouette(const PresenceRule& rule,
+                                        const teaching::FixtureResult& fixture,
+                                        cv::Size frame_size) {
+    const auto& contours = rule.segmentation.reference_contours;
+    const auto found = contours.find(fixture.winning_reference_id.toStdString());
+    if (found == contours.end() || fixture.reference_to_scene.empty() ||
+        found->second.size() < 3 || std::abs(cv::contourArea(found->second)) < 1.0) {
+        return {};
+    }
+    const cv::Rect local(cv::Point(), fixture.reference_crop_size);
+    const cv::Rect frame(cv::Point(), frame_size);
+    std::vector<cv::Point2f> vertices;
+    for (const auto& vertex : found->second) {
+        if (!local.contains(vertex)) {
+            return {};
+        }
+        vertices.emplace_back(vertex);
+    }
+    cv::transform(vertices, vertices, fixture.reference_to_scene);
+    std::vector<cv::Point> projected;
+    for (const auto& vertex : vertices) {
+        const cv::Point pixel(vertex);
+        if (!frame.contains(pixel)) {
+            return {};
+        }
+        projected.push_back(pixel);
+    }
+    return std::abs(cv::contourArea(projected)) >= 1.0 ? projected : std::vector<cv::Point>{};
+}
+
+std::optional<cv::Point2f> projectLandmark(const PresenceSegmentation& settings,
+                                              const teaching::FixtureResult& fixture, cv::Size size) {
+    const auto found = settings.reference_landmarks.find(fixture.winning_reference_id.toStdString());
+    if (found == settings.reference_landmarks.end() || fixture.reference_to_scene.empty() ||
+        !cv::Rect(cv::Point(), fixture.reference_crop_size).contains(found->second)) {
+        return {};
+    }
+    std::vector<cv::Point2f> point{cv::Point2f(found->second)};
+    cv::transform(point, point, fixture.reference_to_scene);
+    if (!cv::Rect2f(0, 0, size.width, size.height).contains(point.front())) {
+        return {};
+    }
+    return point.front();
+}
+
+double silhouetteGap(const std::vector<cv::Point>& first, const std::vector<cv::Point>& second) {
+    const cv::Rect extent = cv::boundingRect(first) | cv::boundingRect(second);
+    cv::Mat a = cv::Mat::zeros(extent.size(), CV_8UC1);
+    cv::Mat b = cv::Mat::zeros(extent.size(), CV_8UC1);
+    cv::fillPoly(a, std::vector<std::vector<cv::Point>>{first}, 255, cv::LINE_8, 0, -extent.tl());
+    cv::fillPoly(b, std::vector<std::vector<cv::Point>>{second}, 255, cv::LINE_8, 0, -extent.tl());
+    // Expanding by one cell measures the gap between pixel edges, including corner contact.
+    cv::dilate(a, a, cv::Mat());
+    cv::bitwise_not(a, a);
+    cv::Mat distances;
+    cv::distanceTransform(a, distances, cv::DIST_L2, cv::DIST_MASK_PRECISE);
+    double gap = 0.0;
+    cv::minMaxLoc(distances, &gap, nullptr, nullptr, nullptr, b);
+    return gap;
+}
+
 }  // namespace
 
 const char* outcomeLabel(InspectionOutcome outcome) {
@@ -84,12 +148,21 @@ RecipeInspectionResult evaluateRecipe(const RecipeVersion& recipe, const cv::Mat
 
     const teaching::ReferenceStore store(object_library_root);
     std::map<std::string, teaching::ObjectLoad> loaded_objects;
+    std::unordered_set<std::string> missing_objects;
+
+    std::string peer_id;
+    if (!only_rule_id.empty()) {
+        const auto selected = std::find_if(recipe.presence_rules.begin(), recipe.presence_rules.end(),
+                                           [&only_rule_id](const auto& rule) { return rule.id == only_rule_id; });
+        if (selected != recipe.presence_rules.end()) {
+            peer_id = selected->segmentation.comparison_rule_id;
+        }
+    }
 
     for (const PresenceRule& rule : recipe.presence_rules) {
-        if (!rule.enabled || (!only_rule_id.empty() && rule.id != only_rule_id)) {
+        if (!rule.enabled || (!only_rule_id.empty() && rule.id != only_rule_id && rule.id != peer_id)) {
             continue;
         }
-        ++result.enabled_rule_count;
         const auto rule_started = std::chrono::steady_clock::now();
 
         PresenceRuleResult out;
@@ -114,7 +187,6 @@ RecipeInspectionResult evaluateRecipe(const RecipeVersion& recipe, const cv::Mat
         }
         const teaching::ObjectLoad& loaded = cached->second;
 
-        ++result.evaluated_rule_count;
         if (!loaded.ok) {
             out.outcome = InspectionOutcome::Error;
             out.reason = "INVALID REFERENCE: taught object is missing or unreadable (" +
@@ -160,10 +232,91 @@ RecipeInspectionResult evaluateRecipe(const RecipeVersion& recipe, const cv::Mat
                     QString::fromStdString(rule.required_state_name);
             }
             definition.recognition.match_threshold = rule.threshold;
-            applyFixtureResult(teaching::recognizeFixture(definition, bgr), out);
+            const auto fixture = teaching::recognizeFixture(definition, bgr);
+            applyFixtureResult(fixture, out);
+            if (fixture.object_status == teaching::RecognitionStatus::NoMatch &&
+                out.outcome != InspectionOutcome::Error) {
+                missing_objects.insert(rule.id);
+            }
+            if (!rule.segmentation.reference_contours.empty()) {
+                out.silhouette = projectSilhouette(rule, fixture, bgr.size());
+            }
+            if (!rule.segmentation.reference_landmarks.empty()) {
+                out.landmark = projectLandmark(rule.segmentation, fixture, bgr.size());
+                out.landmark_name = rule.segmentation.landmark_name;
+            }
         }
         out.elapsed_ms = millisecondsSince(rule_started);
 
+        result.presence_results.push_back(std::move(out));
+    }
+
+    std::unordered_map<std::string, const PresenceRule*> rules_by_id;
+    for (const auto& rule : recipe.presence_rules) {
+        rules_by_id.emplace(rule.id, &rule);
+    }
+    std::unordered_map<std::string, std::size_t> results_by_id;
+    for (std::size_t i = 0; i < result.presence_results.size(); ++i) {
+        results_by_id.emplace(result.presence_results[i].rule_id, i);
+    }
+
+    for (auto& out : result.presence_results) {
+        if (!only_rule_id.empty() && out.rule_id != only_rule_id) {
+            continue;
+        }
+        const auto& segmentation = rules_by_id.at(out.rule_id)->segmentation;
+        if (!segmentation.comparison_rule_id.empty() && segmentation.fail_if_missing &&
+            out.outcome != InspectionOutcome::Error &&
+            (missing_objects.count(out.rule_id) || missing_objects.count(segmentation.comparison_rule_id))) {
+            out.outcome = InspectionOutcome::Fail;
+            out.reason = "REQUIRED COMPONENT NOT DETECTED: both objects must be located for this separation check.";
+        } else if (!segmentation.comparison_rule_id.empty() && out.outcome == InspectionOutcome::Pass) {
+            const auto gap_started = std::chrono::steady_clock::now();
+            const auto peer = results_by_id.find(segmentation.comparison_rule_id);
+            const auto* other = peer == results_by_id.end() || segmentation.comparison_rule_id == out.rule_id
+                                    ? nullptr : &result.presence_results[peer->second];
+            const bool points = segmentation.point_distance;
+            if (segmentation.mm_per_pixel > 0.0 && segmentation.calibration_frame_size != bgr.size()) {
+                out.outcome = InspectionOutcome::Hold;
+                out.reason = "DISTANCE UNAVAILABLE: image size differs from the millimetre calibration.";
+            } else if (!other || (points ? (!out.landmark || !other->landmark)
+                                         : (out.silhouette.empty() || other->silhouette.empty()))) {
+                out.outcome = InspectionOutcome::Hold;
+                out.reason = points
+                    ? "DISTANCE UNAVAILABLE: mark both landmarks on the matched references."
+                    : "SEPARATION UNAVAILABLE: both inspections need a located object and a silhouette for the matched reference.";
+            } else {
+                const double measured = points ? cv::norm(*out.landmark - *other->landmark)
+                                               : silhouetteGap(out.silhouette, other->silhouette);
+                if (points) {
+                    out.comparison_landmark = other->landmark;
+                }
+                out.separation_px = measured;
+                const double factor = segmentation.mm_per_pixel > 0.0 ? segmentation.mm_per_pixel : 1.0;
+                const std::string unit = segmentation.mm_per_pixel > 0.0 ? " mm" : " px";
+                if (segmentation.mm_per_pixel > 0.0) {
+                    out.separation_mm = measured * factor;
+                }
+                const double epsilon_px = 1e-6;
+                const bool passes = (points || measured > 0.0) &&
+                                    measured + epsilon_px >= segmentation.minimum_gap_px &&
+                                    (!segmentation.maximum_gap_px ||
+                                     measured <= *segmentation.maximum_gap_px + epsilon_px);
+                if (!passes) {
+                    out.outcome = InspectionOutcome::Fail;
+                }
+                out.reason += points ? " " + out.landmark_name + " / " + other->landmark_name + ": " : " Separation ";
+                out.reason += std::to_string(measured * factor) + unit + " (minimum " +
+                              std::to_string(segmentation.minimum_gap_px * factor) + unit;
+                if (segmentation.maximum_gap_px) {
+                    out.reason += ", maximum " + std::to_string(*segmentation.maximum_gap_px * factor) + unit;
+                }
+                out.reason += points ? ")." : "; contact is rejected).";
+            }
+            out.elapsed_ms += millisecondsSince(gap_started);
+        }
+        ++result.enabled_rule_count;
+        ++result.evaluated_rule_count;
         switch (out.outcome) {
         case InspectionOutcome::Pass:
             ++result.pass_count;
@@ -178,7 +331,12 @@ RecipeInspectionResult evaluateRecipe(const RecipeVersion& recipe, const cv::Mat
             ++result.error_count;
             break;
         }
-        result.presence_results.push_back(std::move(out));
+    }
+    if (!only_rule_id.empty()) {
+        result.presence_results.erase(
+            std::remove_if(result.presence_results.begin(), result.presence_results.end(),
+                           [&only_rule_id](const auto& out) { return out.rule_id != only_rule_id; }),
+            result.presence_results.end());
     }
 
     if (result.error_count > 0) {
@@ -201,7 +359,7 @@ std::string inspectionEvidenceJson(const RecipeInspectionResult& result, const s
                                    double capture_ms, double total_ms) {
     QJsonArray rules;
     for (const PresenceRuleResult& r : result.presence_results) {
-        rules.append(QJsonObject{
+        QJsonObject row{
             {"rule_id", QString::fromStdString(r.rule_id)},
             {"rule_name", QString::fromStdString(r.rule_name)},
             {"object_id", QString::fromStdString(r.object_id)},
@@ -221,7 +379,28 @@ std::string inspectionEvidenceJson(const RecipeInspectionResult& result, const s
             {"recognized_state", QString::fromStdString(r.recognized_state)},
             {"outcome", outcomeLabel(r.outcome)},
             {"reason", QString::fromStdString(r.reason)},
-            {"elapsed_ms", r.elapsed_ms}});
+            {"elapsed_ms", r.elapsed_ms}};
+        if (!r.silhouette.empty()) {
+            QJsonArray silhouette;
+            for (const auto& point : r.silhouette) {
+                silhouette.append(QJsonArray{point.x, point.y});
+            }
+            row.insert("silhouette", silhouette);
+        }
+        if (r.separation_px) {
+            row.insert("separation_px", *r.separation_px);
+        }
+        if (r.separation_mm) {
+            row.insert("separation_mm", *r.separation_mm);
+        }
+        if (r.landmark) {
+            row.insert("landmark_name", QString::fromStdString(r.landmark_name));
+            row.insert("landmark", QJsonArray{r.landmark->x, r.landmark->y});
+        }
+        if (r.comparison_landmark) {
+            row.insert("comparison_landmark", QJsonArray{r.comparison_landmark->x, r.comparison_landmark->y});
+        }
+        rules.append(row);
     }
     const QJsonObject root{
         {"inspection_id", QString::fromStdString(inspection_id)},

@@ -20,6 +20,7 @@
 #include <atomic>
 #include <cerrno>
 #include <chrono>
+#include <cmath>
 #include <cctype>
 #include <cstdint>
 #include <cstring>
@@ -31,6 +32,7 @@
 #include <string_view>
 #include <thread>
 #include <sys/mman.h>
+#include <sys/stat.h>
 #include <sys/ioctl.h>
 #include <linux/videodev2.h>
 #include <system_error>
@@ -63,6 +65,8 @@ public:
         if (running_) {
             return true;
         }
+        ++generation_;
+        frame_delivery_pending_ = false;
         if (settings.camera_id.rfind("v4l2:", 0) == 0) {
             return startV4l2(settings, error_message);
         }
@@ -111,7 +115,7 @@ public:
         stream_config.size.width = static_cast<unsigned int>(settings.capture_resolution.width);
         stream_config.size.height = static_cast<unsigned int>(settings.capture_resolution.height);
         stream_config.pixelFormat = libcamera::formats::RGB888;
-        stream_config.bufferCount = 4;
+        stream_config.bufferCount = settings.buffer_count;
 
         const auto validation = configuration_->validate();
         if (validation == libcamera::CameraConfiguration::Invalid ||
@@ -121,6 +125,12 @@ public:
 
         if (camera_->configure(configuration_.get()) != 0) {
             return failAndCleanup("libcamera rejected the viewfinder configuration", error_message);
+        }
+        if (stream_config.size.width != static_cast<unsigned>(settings.capture_resolution.width) ||
+            stream_config.size.height != static_cast<unsigned>(settings.capture_resolution.height)) {
+            return failAndCleanup(QString("Requested %1×%2, camera negotiated %3×%4. Select a supported resolution.")
+                                      .arg(settings.capture_resolution.width).arg(settings.capture_resolution.height)
+                                      .arg(stream_config.size.width).arg(stream_config.size.height), error_message);
         }
         stream_ = stream_config.stream();
         if (!stream_) {
@@ -166,6 +176,27 @@ public:
             return failAndCleanup("The selected camera does not support frame-rate control", error_message);
         }
         const int64_t frame_duration_us = 1000000 / settings.fps;
+        const auto duration_bound = [](const libcamera::ControlValue& value, bool upper) -> std::optional<int64_t> {
+            if (value.type() != libcamera::ControlTypeInteger64) {
+                return std::nullopt;
+            }
+            if (!value.isArray()) {
+                return value.get<int64_t>();
+            }
+            const auto durations = value.get<std::span<const int64_t>>();
+            if (durations.empty()) {
+                return std::nullopt;
+            }
+            return upper ? durations.back() : durations.front();
+        };
+        const auto minimum_duration = duration_bound(frame_duration_info->second.min(), false);
+        const auto maximum_duration = duration_bound(frame_duration_info->second.max(), true);
+        if (!minimum_duration || !maximum_duration ||
+            frame_duration_us < *minimum_duration || frame_duration_us > *maximum_duration) {
+            camera_->requestCompleted.disconnect(this);
+            return failAndCleanup(QString("The configured stream does not support %1 FPS").arg(settings.fps),
+                                  error_message);
+        }
         controls.set(libcamera::controls::FrameDurationLimits, {frame_duration_us, frame_duration_us});
         if (manual_exposure) {
             const auto info = camera_->controls().find(libcamera::controls::ExposureTime.id());
@@ -214,12 +245,14 @@ public:
 
     void stop() {
         running_ = false;
+        ++generation_;
         if (v4l2_thread_.joinable()) {
             v4l2_thread_.join();
         }
         if (v4l2_capture_.isOpened()) {
             v4l2_capture_.release();
         }
+        frame_delivery_pending_ = false;
         if (!manager_) {
             return;
         }
@@ -229,6 +262,7 @@ public:
             camera_->stop();
             streaming_ = false;
         }
+        frame_delivery_pending_ = false;
         cleanupResources();
         if (camera_ && acquired_) {
             camera_->release();
@@ -251,9 +285,18 @@ public:
     }
 
     // libcamera aborts the process if a second CameraManager exists, so reuse the live one while streaming.
-    void enumerateLibcamera(std::vector<CameraDevice>& devices, QString& error) const {
-        const auto appendCameras = [&devices](const libcamera::CameraManager& manager) {
+    void enumerateLibcamera(std::vector<CameraDevice>& devices, QString& error,
+                            const std::vector<int64_t>& usb_nodes) const {
+        const auto appendCameras = [&](const libcamera::CameraManager& manager) {
             for (const auto& camera : manager.cameras()) {
+#ifdef LIBCAMERA_HAS_LIBCAMERA_VENDOR_PROPERTIES_SYSTEM_DEVICES
+                const auto nodes = camera->properties().get(libcamera::properties::SystemDevices);
+                if (nodes && std::any_of(nodes->begin(), nodes->end(), [&](int64_t node) {
+                        return std::find(usb_nodes.begin(), usb_nodes.end(), node) != usb_nodes.end();
+                    })) {
+                    continue;
+                }
+#endif
                 const auto model = camera->properties().get(libcamera::properties::Model);
                 const auto& id = camera->id();
                 devices.push_back({id, model && !model->empty() ? std::string(*model) + " (" + id + ")" : id});
@@ -272,6 +315,8 @@ public:
         temporary.stop();
     }
 
+    CaptureCounts counts() const { return {acquired_frames_, dropped_frames_}; }
+
 private:
     bool startV4l2(const CameraSettings& settings, QString* error_message) {
         if (settings.capture_resolution.width <= 0 ||
@@ -288,7 +333,17 @@ private:
         }
         v4l2_capture_.set(cv::CAP_PROP_FRAME_WIDTH, settings.capture_resolution.width);
         v4l2_capture_.set(cv::CAP_PROP_FRAME_HEIGHT, settings.capture_resolution.height);
-        v4l2_capture_.set(cv::CAP_PROP_FPS, settings.fps);
+        const bool fps_set = v4l2_capture_.set(cv::CAP_PROP_FPS, settings.fps);
+        const double width = v4l2_capture_.get(cv::CAP_PROP_FRAME_WIDTH);
+        const double height = v4l2_capture_.get(cv::CAP_PROP_FRAME_HEIGHT);
+        const double fps = v4l2_capture_.get(cv::CAP_PROP_FPS);
+        if (width != settings.capture_resolution.width || height != settings.capture_resolution.height) {
+            qWarning("USB camera requested %dx%d and negotiated %.0fx%.0f",
+                     settings.capture_resolution.width, settings.capture_resolution.height, width, height);
+        }
+        if (!fps_set || !(std::abs(fps - settings.fps) < 0.5)) {
+            qWarning("USB camera FPS request %d was not confirmed (driver reported %.2f)", settings.fps, fps);
+        }
         camera_id_ = QString::fromStdString(settings.camera_id);
         frame_delivery_pending_ = false;
         running_ = true;
@@ -306,31 +361,24 @@ private:
 
     void captureV4l2Frames() {
         quint64 sequence = 0;
+        cv::Mat frame;
+        cv::Mat rgb;
         while (running_) {
-            cv::Mat frame;
             if (!v4l2_capture_.read(frame) || frame.empty()) {
-                if (running_) {
-                    running_ = false;
-                    const QString message = "USB video device stopped delivering frames";
-                    QMetaObject::invokeMethod(
-                        owner_, [this, message] { Q_EMIT owner_->captureError(message); },
-                        Qt::QueuedConnection);
-                }
+                reportCaptureError("USB video device stopped delivering frames");
                 return;
             }
             if (frame.channels() != 1 && frame.channels() != 3 && frame.channels() != 4) {
-                running_ = false;
-                const QString message = "USB video device returned an unsupported pixel format";
-                QMetaObject::invokeMethod(
-                    owner_, [this, message] { Q_EMIT owner_->captureError(message); },
-                    Qt::QueuedConnection);
+                reportCaptureError("USB video device returned an unsupported pixel format");
                 return;
             }
+            ++acquired_frames_;
+            ++sequence;
             if (frame_delivery_pending_.exchange(true)) {
+                ++dropped_frames_;
                 continue;
             }
 
-            cv::Mat rgb;
             if (frame.channels() == 1) {
                 cv::cvtColor(frame, rgb, cv::COLOR_GRAY2RGB);
             } else if (frame.channels() == 4) {
@@ -345,7 +393,11 @@ private:
                 std::chrono::system_clock::now().time_since_epoch()).count();
             const bool queued = QMetaObject::invokeMethod(
                 owner_,
-                [this, image = std::move(owned_image), sequence, timestamp_ns]() {
+                [this, image = std::move(owned_image), sequence, timestamp_ns,
+                 generation = generation_.load()]() {
+                    if (!running_ || generation != generation_) {
+                        return;
+                    }
                     frame_delivery_pending_ = false;
                     Q_EMIT owner_->frameReady(image, sequence, timestamp_ns);
                 },
@@ -355,7 +407,6 @@ private:
                 running_ = false;
                 return;
             }
-            ++sequence;
         }
     }
 
@@ -415,6 +466,7 @@ private:
                         !planes.empty() &&
                         planes.front().bytesused >= required_bytes &&
                         memory_it->planes.front().length >= required_bytes) {
+                        ++acquired_frames_;
                         if (!frame_delivery_pending_.exchange(true)) {
                             const QImage view(
                                 static_cast<const uchar*>(memory_it->planes.front().address),
@@ -424,18 +476,24 @@ private:
                             const qint64 timestamp_ns = static_cast<qint64>(metadata.timestamp);
                             const bool queued = QMetaObject::invokeMethod(
                                 owner_,
-                                [this, image = std::move(owned_image), sequence, timestamp_ns]() {
+                                [this, image = std::move(owned_image), sequence, timestamp_ns,
+                                 generation = generation_.load()]() {
+                                    if (!running_ || generation != generation_) {
+                                        return;
+                                    }
                                     frame_delivery_pending_ = false;
                                     Q_EMIT owner_->frameReady(image, sequence, timestamp_ns);
                                 },
                                 Qt::QueuedConnection);
                             if (!queued) {
                                 frame_delivery_pending_ = false;
-                                Q_EMIT owner_->captureError(QStringLiteral("Unable to queue camera frame for UI delivery"));
+                                reportCaptureError(QStringLiteral("Unable to queue camera frame for UI delivery"));
                             }
+                        } else {
+                            ++dropped_frames_;
                         }
                     } else {
-                        Q_EMIT owner_->captureError(
+                        reportCaptureError(
                             QString("libcamera delivered an incomplete RGB frame (used %1, need %2, mapped %3, stride %4)")
                                 .arg(planes.empty() ? 0 : planes.front().bytesused)
                                 .arg(required_bytes)
@@ -443,11 +501,11 @@ private:
                                 .arg(stride_));
                     }
                 } else {
-                    Q_EMIT owner_->captureError(QStringLiteral("libcamera returned an unknown frame buffer"));
+                    reportCaptureError(QStringLiteral("libcamera returned an unknown frame buffer"));
                 }
             }
         } else if (running_) {
-            Q_EMIT owner_->captureError(QStringLiteral("libcamera request completed with an error"));
+            reportCaptureError(QStringLiteral("libcamera request completed with an error"));
         }
 
         if (!running_) {
@@ -455,9 +513,20 @@ private:
         }
         request->reuse(libcamera::Request::ReuseBuffers);
         if (camera_->queueRequest(request) != 0) {
-            running_ = false;
-            Q_EMIT owner_->captureError(QStringLiteral("libcamera failed to re-queue a capture request"));
+            reportCaptureError(QStringLiteral("libcamera failed to re-queue a capture request"));
         }
+    }
+
+    void reportCaptureError(const QString& message) {
+        const quint64 generation = generation_;
+        if (!running_.exchange(false)) {
+            return;
+        }
+        QMetaObject::invokeMethod(owner_, [this, message, generation] {
+            if (generation == generation_) {
+                Q_EMIT owner_->captureError(message);
+            }
+        }, Qt::QueuedConnection);
     }
 
     bool fail(const QString& message, QString* error_message) const {
@@ -515,6 +584,9 @@ private:
     int stride_ = 0;
     bool acquired_ = false;
     bool streaming_ = false;
+    std::atomic<quint64> generation_{0};
+    std::atomic<quint64> acquired_frames_{0};
+    std::atomic<quint64> dropped_frames_{0};
     std::atomic<bool> running_{false};
     std::atomic<bool> frame_delivery_pending_{false};
 };
@@ -525,9 +597,8 @@ CameraManager::CameraManager(QObject* parent)
 CameraManager::~CameraManager() = default;
 
 std::vector<CameraDevice> CameraManager::enumerate(QString* error_message) const {
-    std::vector<CameraDevice> camera_ids;
-    QString libcamera_error;
-    impl_->enumerateLibcamera(camera_ids, libcamera_error);
+    std::vector<CameraDevice> video_devices;
+    std::vector<int64_t> usb_nodes;
     QString device_access_error;
     bool video_nodes_visible = false;
 
@@ -560,6 +631,8 @@ std::vector<CameraDevice> CameraManager::enumerate(QString* error_message) const
         }
         v4l2_capability capabilities{};
         const bool queried = ::ioctl(descriptor, VIDIOC_QUERYCAP, &capabilities) == 0;
+        struct stat node_info{};
+        const bool have_node_number = ::fstat(descriptor, &node_info) == 0;
         ::close(descriptor);
         if (!queried) {
             continue;
@@ -583,9 +656,17 @@ std::vector<CameraDevice> CameraManager::enumerate(QString* error_message) const
             const std::string display_name = card_name.empty()
                                                  ? device_path.string()
                                                  : card_name + " (" + device_path.string() + ")";
-            camera_ids.push_back({id, display_name});
+            video_devices.push_back({id, display_name + " [V4L2]"});
+            if (driver_name == "uvcvideo" && have_node_number) {
+                usb_nodes.push_back(static_cast<int64_t>(node_info.st_rdev));
+            }
         }
     }
+
+    std::vector<CameraDevice> camera_ids;
+    QString libcamera_error;
+    impl_->enumerateLibcamera(camera_ids, libcamera_error, usb_nodes);
+    camera_ids.insert(camera_ids.end(), video_devices.begin(), video_devices.end());
 
     if (camera_ids.empty() && error_message) {
         if (!device_access_error.isEmpty()) {
@@ -605,6 +686,38 @@ std::vector<CameraDevice> CameraManager::enumerate(QString* error_message) const
         error_message->clear();
     }
     return camera_ids;
+}
+
+std::vector<Resolution> CameraManager::usbResolutions(const std::string& camera_id) const {
+    std::vector<Resolution> resolutions;
+    if (camera_id.rfind("v4l2:", 0) != 0) {
+        return resolutions;
+    }
+    const auto close_device = [](int* fd) { if (*fd >= 0) ::close(*fd); };
+    int fd = ::open(camera_id.c_str() + 5, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+    const std::unique_ptr<int, decltype(close_device)> device(&fd, close_device);
+    if (fd < 0) {
+        return resolutions;
+    }
+    v4l2_fmtdesc format{};
+    format.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
+    for (; ::ioctl(fd, VIDIOC_ENUM_FMT, &format) == 0; ++format.index) {
+        v4l2_frmsizeenum size{};
+        size.pixel_format = format.pixelformat;
+        for (; ::ioctl(fd, VIDIOC_ENUM_FRAMESIZES, &size) == 0; ++size.index) {
+            if (size.type != V4L2_FRMSIZE_TYPE_DISCRETE) {
+                continue;
+            }
+            const Resolution mode{static_cast<int>(size.discrete.width),
+                                  static_cast<int>(size.discrete.height)};
+            if (std::none_of(resolutions.begin(), resolutions.end(), [&](const Resolution& existing) {
+                    return existing.width == mode.width && existing.height == mode.height;
+                })) {
+                resolutions.push_back(mode);
+            }
+        }
+    }
+    return resolutions;
 }
 
 bool CameraManager::selectCamera(const std::string& camera_id) {
@@ -665,6 +778,10 @@ void CameraManager::stop() {
     impl_->stop();
     selected_camera_.clear();
     settings_.camera_id.clear();
+}
+
+CaptureCounts CameraManager::counts() const {
+    return impl_->counts();
 }
 
 bool CameraManager::isRunning() const {

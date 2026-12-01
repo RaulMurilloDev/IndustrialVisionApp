@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
-project(IndustrialVision LANGUAGES CXX)
+project(IndustrialVision VERSION 0.1.4 LANGUAGES CXX)
+
+configure_file(README.md README.md COPYONLY)
 
 include(CTest)
 
@@ -81,6 +83,10 @@ target_include_directories(industrialvision_app PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 target_link_libraries(industrialvision_app PRIVATE industrialvision industrialvision_camera industrialvision_teaching)
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_subdirectory(packaging)
+endif()
 
 if(BUILD_TESTING)
     find_package(Qt6 REQUIRED COMPONENTS Test)

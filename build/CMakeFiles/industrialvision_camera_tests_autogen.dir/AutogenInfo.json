@@ -31,6 +31,7 @@
 		"/usr/share/cmake-3.31/Modules/Platform/Linker/Linux-GNU-CXX.cmake",
 		"/usr/share/cmake-3.31/Modules/Platform/Linker/Linux-GNU.cmake",
 		"/usr/share/cmake-3.31/Modules/Platform/Linker/GNU.cmake",
+		"/home/demo/Desktop/OpenVisionInspector/README.md",
 		"/usr/share/cmake-3.31/Modules/CTest.cmake",
 		"/usr/share/cmake-3.31/Modules/CTestUseLaunchers.cmake",
 		"/usr/share/cmake-3.31/Modules/CTestTargets.cmake",

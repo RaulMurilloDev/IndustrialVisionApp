@@ -1,0 +1,2 @@
+#!/bin/sh
+exec dpkg-shlibdeps -x"@INDUSTRIALVISION_CAMERA_PACKAGE@" -xlibpisp1 "$@"

@@ -341,6 +341,133 @@ private slots:
         return rule;
     }
 
+    void recipeEvaluatorMeasuresOptionalTaughtSilhouetteSeparation() {
+        namespace insp = industrialvision::inspection;
+        QTemporaryDir directory;
+        const QString root = QDir(directory.path()).filePath("lib");
+        const ReferenceStore store(root);
+        const cv::Mat crop = makePunta();
+        const auto id = teachPunta(store, crop);
+        QVERIFY(!id.isEmpty());
+        const auto object = store.load(id);
+        QVERIFY(object.ok);
+        const auto reference_id = object.definition.references.front().id.toStdString();
+
+        const cv::Rect first(50, 60, crop.cols, crop.rows);
+        const cv::Rect second(first.br().x, first.br().y, crop.cols, crop.rows);
+        cv::Mat scene(350, 1100, CV_8UC3, cv::Scalar(60, 60, 60));
+        crop.copyTo(scene(first));
+        crop.copyTo(scene(second));
+
+        auto a = makeRule(id, first, "a");
+        auto b = makeRule(id, second, "b");
+        a.search_margin_x = a.search_margin_y = b.search_margin_x = b.search_margin_y = 0;
+        const std::vector<cv::Point> full{{0, 0}, {crop.cols - 1, 0},
+                                          {crop.cols - 1, crop.rows - 1}, {0, crop.rows - 1}};
+        a.segmentation.reference_contours[reference_id] = full;
+        b.segmentation.reference_contours[reference_id] = full;
+        a.segmentation.comparison_rule_id = b.id;
+
+        insp::RecipeVersion recipe;
+        recipe.product_id = "p";
+        recipe.product_name = "Product";
+        recipe.recipe_id = "silhouette";
+        recipe.version = "1";
+        recipe.presence_rules = {a, b};
+        recipe = insp::RecipeVersion::importJson(recipe.exportJson());
+        QCOMPARE(recipe.presence_rules.front().segmentation.reference_contours.at(reference_id), full);
+
+        auto result = insp::evaluateRecipe(recipe, scene, root, "a");
+        QCOMPARE(result.presence_results.size(), size_t(1));
+        QCOMPARE(result.presence_results.front().silhouette.front(), first.tl());
+        QVERIFY(result.presence_results.front().separation_px.has_value());
+        QCOMPARE(*result.presence_results.front().separation_px, 0.0);
+        QCOMPARE(result.overall, insp::InspectionOutcome::Fail);
+
+        auto& contour = recipe.presence_rules.back().segmentation.reference_contours.at(reference_id);
+        contour.front().x = contour.back().x = 5;
+        recipe.presence_rules.front().segmentation.minimum_gap_px = 5.0;
+        result = insp::evaluateRecipe(recipe, scene, root);
+        QVERIFY(result.presence_results.front().separation_px.has_value());
+        QCOMPARE(*result.presence_results.front().separation_px, 5.0);
+        QCOMPARE(result.overall, insp::InspectionOutcome::Pass);
+        recipe.presence_rules.front().segmentation.minimum_gap_px = 0.0;
+        recipe.presence_rules.front().segmentation.maximum_gap_px = 4.0;
+        QCOMPARE(insp::evaluateRecipe(recipe, scene, root).overall, insp::InspectionOutcome::Fail);
+        recipe.presence_rules.front().segmentation.maximum_gap_px.reset();
+        recipe.presence_rules.front().segmentation.minimum_gap_px = 6.0;
+        QCOMPARE(insp::evaluateRecipe(recipe, scene, root).overall, insp::InspectionOutcome::Fail);
+
+        cv::Mat missing_peer = scene.clone();
+        missing_peer(second).setTo(cv::Scalar(60, 60, 60));
+        QCOMPARE(insp::evaluateRecipe(recipe, missing_peer, root).overall, insp::InspectionOutcome::Hold);
+        recipe.presence_rules.front().segmentation.fail_if_missing = true;
+        recipe = insp::RecipeVersion::importJson(recipe.exportJson());
+        QCOMPARE(insp::evaluateRecipe(recipe, missing_peer, root).overall, insp::InspectionOutcome::Fail);
+
+        recipe.presence_rules.back().segmentation.reference_contours.clear();
+        QCOMPARE(insp::evaluateRecipe(recipe, scene, root).overall, insp::InspectionOutcome::Hold);
+        recipe.presence_rules.front().segmentation.comparison_rule_id.clear();
+        QCOMPARE(insp::evaluateRecipe(recipe, scene, root).overall, insp::InspectionOutcome::Pass);
+    }
+
+    void recipeEvaluatorMeasuresCalibratedDistanceBetweenNamedLandmarks() {
+        namespace insp = industrialvision::inspection;
+        QTemporaryDir directory;
+        const QString root = QDir(directory.path()).filePath("lib");
+        const ReferenceStore store(root);
+        const cv::Mat crop = makePunta();
+        const auto id = teachPunta(store, crop);
+        QVERIFY(!id.isEmpty());
+        const auto object = store.load(id);
+        QVERIFY(object.ok);
+        const auto reference = object.definition.references.front().id.toStdString();
+
+        const cv::Rect first(50, 60, crop.cols, crop.rows);
+        const cv::Rect second(first.br().x, first.y, crop.cols, crop.rows);
+        cv::Mat scene(350, 1100, CV_8UC3, cv::Scalar(60, 60, 60));
+        crop.copyTo(scene(first));
+        crop.copyTo(scene(second));
+        auto a = makeRule(id, first, "a");
+        auto b = makeRule(id, second, "b");
+        a.search_margin_x = a.search_margin_y = b.search_margin_x = b.search_margin_y = 0;
+        a.segmentation.landmark_name = "CPA tip";
+        a.segmentation.reference_landmarks[reference] = {crop.cols - 10, 20};
+        b.segmentation.landmark_name = "Fixed stop";
+        b.segmentation.reference_landmarks[reference] = {10, 20};
+        a.segmentation.point_distance = true;
+        a.segmentation.comparison_rule_id = b.id;
+        a.segmentation.maximum_gap_px = 20.0;
+        a.segmentation.mm_per_pixel = 0.1;
+        a.segmentation.calibration_frame_size = scene.size();
+
+        insp::RecipeVersion recipe;
+        recipe.product_id = "p";
+        recipe.product_name = "Product";
+        recipe.recipe_id = "cpa";
+        recipe.version = "1";
+        recipe.presence_rules = {a, b};
+        recipe = insp::RecipeVersion::importJson(recipe.exportJson());
+        auto result = insp::evaluateRecipe(recipe, scene, root, "a");
+        QCOMPARE(result.overall, insp::InspectionOutcome::Pass);
+        QVERIFY(result.presence_results.front().separation_mm.has_value());
+        QCOMPARE(*result.presence_results.front().separation_mm, 2.0);
+        QVERIFY(result.presence_results.front().comparison_landmark.has_value());
+        QVERIFY(result.presence_results.front().reason.find("CPA tip / Fixed stop") != std::string::npos);
+
+        auto& settings = recipe.presence_rules.front().segmentation;
+        settings.maximum_gap_px = 19.0;
+        QCOMPARE(insp::evaluateRecipe(recipe, scene, root).overall, insp::InspectionOutcome::Fail);
+        settings.maximum_gap_px.reset();
+        settings.minimum_gap_px = 21.0;
+        QCOMPARE(insp::evaluateRecipe(recipe, scene, root).overall, insp::InspectionOutcome::Fail);
+        settings.calibration_frame_size.width -= 1;
+        QCOMPARE(insp::evaluateRecipe(recipe, scene, root).overall, insp::InspectionOutcome::Hold);
+        settings.calibration_frame_size = scene.size();
+        recipe.presence_rules.back().segmentation.reference_landmarks.clear();
+        QCOMPARE(insp::evaluateRecipe(recipe, scene, root).overall, insp::InspectionOutcome::Hold);
+    }
+
     void recipeEvaluatorMatchesObjectTeachingOnTheRealGeometry() {
         namespace insp = industrialvision::inspection;
         QTemporaryDir directory;

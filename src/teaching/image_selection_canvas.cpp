@@ -191,6 +191,16 @@ void ImageSelectionCanvas::mousePressEvent(QMouseEvent* event) {
         QWidget::mousePressEvent(event);
         return;
     }
+    if (point_input_enabled_ && event->button() == Qt::LeftButton && !image_.isNull()) {
+        const auto transform = viewTransform();
+        if (transform.displayContains(event->position())) {
+            const QPointF point = transform.toImagePoint(event->position(), true);
+            emit imagePointClicked(QPoint(std::clamp(static_cast<int>(point.x()), 0, image_.width() - 1),
+                                         std::clamp(static_cast<int>(point.y()), 0, image_.height() - 1)));
+            event->accept();
+            return;
+        }
+    }
     if (event->button() != Qt::LeftButton || !teach_mode_ || image_.isNull()) {
         QWidget::mousePressEvent(event);
         return;
@@ -342,12 +352,23 @@ void ImageSelectionCanvas::paintEvent(QPaintEvent*) {
         painter.setPen(pen);
         painter.setBrush(Qt::NoBrush);
         const QRectF box = transform.toWidgetRect(marker.rect);
-        if (marker.corners.size() == 4) {
+        if (!marker.corners.empty()) {
             QPolygonF polygon;
             for (const QPointF& corner : marker.corners) {
                 polygon << transform.toWidgetPoint(corner);
             }
-            painter.drawPolygon(polygon);
+            if (marker.filled) {
+                QColor fill = marker.color;
+                fill.setAlpha(55);
+                painter.setBrush(fill);
+            }
+            if (polygon.size() >= 3) {
+                painter.drawPolygon(polygon);
+            } else if (polygon.size() == 2) {
+                painter.drawPolyline(polygon);
+            } else {
+                painter.drawEllipse(polygon.front(), 3, 3);
+            }
         } else {
             painter.drawRect(box);
         }

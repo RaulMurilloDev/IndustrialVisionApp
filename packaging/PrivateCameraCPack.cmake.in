@@ -1,0 +1,2 @@
+# These dependencies are fulfilled by the vendor binaries inside the app package.
+set(SHLIBDEPS_EXECUTABLE "@CMAKE_CURRENT_BINARY_DIR@/shlibdeps-private-camera")

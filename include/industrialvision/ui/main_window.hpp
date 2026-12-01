@@ -76,7 +76,9 @@ private:
     QPushButton* logout_button_ = nullptr;
     void navigateTo(int page_index);
     void initializeRecipeStorage(const QString& database_path);
-    void refreshRecipes();
+    void refreshStorageLocations();
+    bool relocateDatabase(const QString& folder);
+    void refreshRecipes(int selected_recipe_index = -1);
     void refreshEngineerRecipes();
     void refreshUsers();
     void refreshHistory();
@@ -116,14 +118,17 @@ private:
     void removePresenceRule();
     void refreshPresenceRules();
     void refreshRecipeRulesVisual();
+    void refreshPresenceObjectPreview();
     void savePresenceRuleFromVisualEditor();
     void testSelectedPresenceRule();
+    void editPresenceSegmentation();
     void testCompleteRecipe();
     void refreshRecipeRulesData();
     void runProductionRetest();
     void highlightProductionCard(int card_index);
     inspection::RecipeInspectionResult evaluatePresenceRules(
-        const inspection::RecipeVersion& recipe, const cv::Mat& bgr) const;
+        const inspection::RecipeVersion& recipe, const cv::Mat& bgr,
+        const std::string& only_rule_id = {}) const;
     void addRule();
     void loadVisionImage();
     void runVisionTest();
@@ -144,11 +149,15 @@ private:
     void archiveSelectedRecipe();
     void refreshScanLinkageMappings();
     void addScanLinkageMapping();
+    void configureSerialOnlyTrigger(int recipe_index = -1);
     void editScanLinkageMapping();
     void removeScanLinkageMapping();
     void refreshInspectionOverview();
     void refreshInspectionDetails();
     void cloneInspection();
+    void changeInspectionRecipe();
+    void removeInspection();
+    bool saveInspectionVersions(std::vector<inspection::RecipeVersion> versions);
     int activeProductionRecipeIndex() const;
     void saveScanLinkageRecipe(int recipe_index,
                                const std::vector<std::pair<QString, int>>& patterns,
@@ -183,6 +192,7 @@ private:
     QLabel* presence_dirty_label_ = nullptr;
     bool presence_loading_ = false;
     bool presence_creating_new_ = false;
+    inspection::PresenceSegmentation presence_segmentation_draft_;
     std::string pending_select_rule_id_;
     bool inspection_in_progress_ = false;
     void markPresenceDirty(bool dirty);
@@ -306,6 +316,11 @@ private:
     QPushButton* suggest_vision_button_ = nullptr;
     std::string latest_vision_recipe_identity_;
     bool production_frame_frozen_ = false;
+    int preview_fps_limit_ = 30;
+    quint64 displayed_frames_ = 0;
+    double last_preview_render_ms_ = 0;
+    double last_inspection_ms_ = 0;
+    std::chrono::steady_clock::time_point last_preview_display_{};
     quint64 last_camera_sequence_ = 0;
     qint64 last_camera_timestamp_ns_ = 0;
     std::chrono::steady_clock::time_point last_camera_frame_received_{};
@@ -314,7 +329,10 @@ private:
     std::unique_ptr<database::RecipeRepository> recipe_repository_;
     std::unique_ptr<database::UserRepository> user_repository_;
     std::unique_ptr<database::ResultRepository> result_repository_;
-    QString inspection_image_directory_;
+    QString database_path_;
+    QString legacy_image_directory_;
+    QString pass_image_directory_;
+    QString reject_image_directory_;
     inspection::RecipeManager recipe_manager_;
     std::vector<inspection::RecipeVersion> recipe_rows_;
 };

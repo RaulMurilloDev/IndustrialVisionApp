@@ -12,7 +12,8 @@ namespace industrialvision::inspection {
 
 // Single evaluation entry point shared by Engineering Test and Production.
 // Evaluates every enabled presence rule of the recipe snapshot against one image; when
-// `only_rule_id` is set, only that rule runs. Never skips a configured enabled rule.
+// `only_rule_id` is set, only that rule is reported. Its separation check can also
+// locate the enabled comparison object in the same image.
 RecipeInspectionResult evaluateRecipe(const RecipeVersion& recipe, const cv::Mat& bgr,
                                       const QString& object_library_root,
                                       const std::string& only_rule_id = {});

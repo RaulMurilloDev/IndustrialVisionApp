@@ -17,6 +17,11 @@ struct CameraDevice {
     std::string display_name;
 };
 
+struct CaptureCounts {
+    quint64 acquired = 0;
+    quint64 dropped = 0;
+};
+
 class CameraManager final : public QObject {
     Q_OBJECT
 
@@ -25,6 +30,7 @@ public:
     ~CameraManager() override;
 
     std::vector<CameraDevice> enumerate(QString* error_message = nullptr) const;
+    std::vector<Resolution> usbResolutions(const std::string& camera_id) const;
     bool selectCamera(const std::string& camera_id);
     const std::string& selectedCamera() const;
     bool configure(const CameraSettings& settings);
@@ -34,6 +40,7 @@ public:
     bool start(const CameraSettings& settings, QString* error_message = nullptr);
     void stop();
     bool isRunning() const;
+    CaptureCounts counts() const;
 
 Q_SIGNALS:
     void frameReady(const QImage& image, quint64 sequence, qint64 timestamp_ns);

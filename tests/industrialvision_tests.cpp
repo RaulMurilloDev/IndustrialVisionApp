@@ -475,6 +475,13 @@ int main() {
         assert(recipes.listVersions(recipe_versions));
         assert(recipe_versions.size() == 2);
 
+        assert(!recipes.createRecipeVersions({
+            {0, "recipe-01", "prod-01", "Connector Inspection", "1.0.1", "{}"},
+            {0, "recipe-' OR 1=1 --", "prod-quoted", "Duplicate", "1.0.0", "{}"}}));
+        assert(recipes.findByRecipeId("recipe-01")->version == "1.0.0");
+        assert(recipes.listVersions(recipe_versions));
+        assert(recipe_versions.size() == 2);
+
         industrialvision::database::ResultRepository results(database);
         assert(results.createResult("inspection-001", "recipe-01", "prod-01", "Harness Connector", true, 0.98, "PASS", "ok"));
         const auto inspection = results.findByInspectionId("inspection-001");

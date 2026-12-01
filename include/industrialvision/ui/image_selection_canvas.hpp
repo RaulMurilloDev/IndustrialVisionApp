@@ -24,7 +24,8 @@ public:
         QColor color;
         QString label;
         bool dashed = false;
-        std::vector<QPointF> corners; // optional rotated quadrilateral in image pixels
+        std::vector<QPointF> corners; // optional polygon in image pixels
+        bool filled = false;
     };
 
     struct MarkerAppearance {
@@ -38,6 +39,7 @@ public:
     const QImage& image() const { return image_; }
 
     void setTeachMode(bool enabled);
+    void setPointInputEnabled(bool enabled) { point_input_enabled_ = enabled; }
     bool teachMode() const { return teach_mode_; }
     QRect selection() const { return selection_; }
     void clearSelection();
@@ -58,6 +60,7 @@ public:
 
 signals:
     void selectionChanged(const QRect& selection);
+    void imagePointClicked(const QPoint& point);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -79,6 +82,7 @@ private:
 
     QImage image_;
     bool teach_mode_ = false;
+    bool point_input_enabled_ = false;
     QRect selection_;
     std::vector<Marker> markers_;
     MarkerAppearance marker_appearance_;

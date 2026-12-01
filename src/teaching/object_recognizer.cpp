@@ -474,6 +474,11 @@ FixtureResult recognizeFixture(const ObjectDefinition& definition,
     }
 
     result.detected_roi = best_rect;
+    result.reference_to_scene = best_object.pose.transform.clone();
+    if (!result.reference_to_scene.empty()) {
+        result.reference_to_scene.at<double>(0, 2) += best_crop.x;
+        result.reference_to_scene.at<double>(1, 2) += best_crop.y;
+    }
     result.detected_center = cv::Point2d(best_rect.x + best_rect.width * 0.5, best_rect.y + best_rect.height * 0.5);
     result.offset = cv::Point(static_cast<int>(std::lround(result.detected_center.x - result.expected_center.x)),
                               static_cast<int>(std::lround(result.detected_center.y - result.expected_center.y)));
@@ -528,10 +533,7 @@ FixtureResult recognizeFixture(const ObjectDefinition& definition,
     object.candidate = best_rect;
     object.pose.center_x += best_crop.x;
     object.pose.center_y += best_crop.y;
-    if (!object.pose.transform.empty()) {
-        object.pose.transform.at<double>(0, 2) += best_crop.x;
-        object.pose.transform.at<double>(1, 2) += best_crop.y;
-    }
+    object.pose.transform = result.reference_to_scene;
     for (cv::Point2f& corner : object.pose.corners) {
         corner += cv::Point2f(static_cast<float>(best_crop.x), static_cast<float>(best_crop.y));
     }

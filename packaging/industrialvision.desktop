@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=IndustrialVision
+Comment=Recipe-driven industrial vision station
+Exec=industrialvision_app
+Icon=industrialvision
+Terminal=false
+Categories=Graphics;

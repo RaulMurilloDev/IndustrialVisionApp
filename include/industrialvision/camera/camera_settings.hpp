@@ -26,6 +26,8 @@ struct CameraSettings {
     int gain = 0;
     int fps = 30;
     bool use_libcamera = true;
+    int buffer_count = 4;
+    int rotation_degrees = 0;
 };
 
 inline const char* frameFormatName(FrameFormat format) {

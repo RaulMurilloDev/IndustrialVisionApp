@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <charconv>
 #include <cmath>
+#include <map>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -27,6 +28,19 @@ struct StateCondition {
     std::string condition = "IGNORE"; // ACCEPT, REJECT, or IGNORE
 };
 
+struct PresenceSegmentation {
+    std::map<std::string, std::vector<cv::Point>> reference_contours;
+    std::string comparison_rule_id;
+    double minimum_gap_px = 0.0;
+    std::optional<double> maximum_gap_px;
+    bool point_distance = false;
+    bool fail_if_missing = false;
+    std::string landmark_name;
+    std::map<std::string, cv::Point> reference_landmarks;
+    double mm_per_pixel = 0.0;
+    cv::Size calibration_frame_size;
+};
+
 struct PresenceRule {
     std::string id;
     std::string display_name;
@@ -45,6 +59,7 @@ struct PresenceRule {
     std::string required_state_name;
     std::vector<StateCondition> state_conditions;
     bool enabled = true;
+    PresenceSegmentation segmentation;
 };
 
 enum class InspectionOutcome { Pass, Fail, Hold, Error };
@@ -83,6 +98,12 @@ struct PresenceRuleResult {
     std::string required_state;
     std::string recognized_state;
     double elapsed_ms = 0.0;
+    std::vector<cv::Point> silhouette;
+    std::optional<double> separation_px;
+    std::optional<double> separation_mm;
+    std::optional<cv::Point2f> landmark;
+    std::optional<cv::Point2f> comparison_landmark;
+    std::string landmark_name;
 };
 
 struct RecipeInspectionResult {
@@ -122,6 +143,7 @@ struct RecipeVersion {
         camera_json.insert("frame_format", QString::fromLatin1(camera::frameFormatName(camera_settings.frame_format)));
         camera_json.insert("exposure", camera_settings.exposure);
         camera_json.insert("gain", camera_settings.gain);
+        camera_json.insert("rotation_degrees", camera_settings.rotation_degrees);
         camera_json.insert("fps", camera_settings.fps);
         camera_json.insert("use_libcamera", camera_settings.use_libcamera);
 
@@ -170,6 +192,38 @@ struct RecipeVersion {
             }
             rule_json.insert("state_conditions", state_conditions_json);
             rule_json.insert("enabled", rule.enabled);
+            const auto& segmentation = rule.segmentation;
+            if (!segmentation.reference_contours.empty() || !segmentation.comparison_rule_id.empty() ||
+                !segmentation.reference_landmarks.empty() || segmentation.mm_per_pixel > 0.0) {
+                QJsonObject contours;
+                for (const auto& [reference_id, vertices] : segmentation.reference_contours) {
+                    QJsonArray points;
+                    for (const auto& point : vertices) {
+                        points.append(QJsonArray{point.x, point.y});
+                    }
+                    contours.insert(QString::fromStdString(reference_id), points);
+                }
+                QJsonObject landmarks;
+                for (const auto& [reference_id, point] : segmentation.reference_landmarks) {
+                    landmarks.insert(QString::fromStdString(reference_id), QJsonArray{point.x, point.y});
+                }
+                QJsonObject settings{
+                    {"reference_landmarks", landmarks},
+                    {"landmark_name", QString::fromStdString(segmentation.landmark_name)},
+                    {"point_distance", segmentation.point_distance},
+                    {"fail_if_missing", segmentation.fail_if_missing},
+                    {"reference_contours", contours},
+                    {"comparison_rule_id", QString::fromStdString(segmentation.comparison_rule_id)},
+                    {"minimum_gap_px", segmentation.minimum_gap_px}};
+                if (segmentation.maximum_gap_px) {
+                    settings.insert("maximum_gap_px", *segmentation.maximum_gap_px);
+                }
+                if (segmentation.mm_per_pixel > 0.0) {
+                    settings.insert("calibration", QJsonArray{segmentation.mm_per_pixel,
+                        segmentation.calibration_frame_size.width, segmentation.calibration_frame_size.height});
+                }
+                rule_json.insert("segmentation", settings);
+            }
             presence_rules_json.append(rule_json);
         }
         QJsonArray object_profiles_json;
@@ -280,6 +334,14 @@ struct RecipeVersion {
             };
             recipe.camera_settings.exposure = camera_json.value("exposure").toInt(0);
             recipe.camera_settings.gain = camera_json.value("gain").toInt(0);
+            const auto rotation = camera_json.value("rotation_degrees");
+            if (!rotation.isUndefined()) {
+                const int degrees = rotation.toInt(-1);
+                if (degrees < 0 || degrees >= 360 || degrees % 90 != 0) {
+                    throw std::invalid_argument("Invalid camera rotation");
+                }
+                recipe.camera_settings.rotation_degrees = degrees;
+            }
             recipe.camera_settings.fps = camera_json.value("fps").toInt(30);
             recipe.camera_settings.use_libcamera = camera_json.value("use_libcamera").toBool(true);
             const QString format = camera_json.value("frame_format").toString("BayerRGGB");
@@ -639,6 +701,89 @@ struct RecipeVersion {
                 rule.tolerance_x < 0 || rule.tolerance_y < 0 ||
                 rule.search_margin_x < 0 || rule.search_margin_y < 0) {
                 throw std::invalid_argument("Presence rule ROI and tolerances must be positive");
+            }
+            if (json.contains("segmentation")) {
+                const auto segmentation = json.value("segmentation").toObject();
+                const auto contours_field = segmentation.value("reference_contours");
+                const auto peer = segmentation.value("comparison_rule_id");
+                const auto gap = segmentation.value("minimum_gap_px");
+                if (!contours_field.isObject() || !peer.isString() || !gap.isDouble() ||
+                    !std::isfinite(gap.toDouble()) || gap.toDouble() < 0.0 ||
+                    peer.toString().toStdString() == rule.id) {
+                    throw std::invalid_argument("Invalid inspection segmentation");
+                }
+                rule.segmentation.comparison_rule_id = peer.toString().toStdString();
+                rule.segmentation.minimum_gap_px = gap.toDouble();
+                auto& settings = rule.segmentation;
+                const auto maximum = segmentation.value("maximum_gap_px");
+                if (!maximum.isUndefined()) {
+                    if (!maximum.isDouble() || !std::isfinite(maximum.toDouble()) ||
+                        maximum.toDouble() < settings.minimum_gap_px) {
+                        throw std::invalid_argument("Invalid maximum inspection separation");
+                    }
+                    settings.maximum_gap_px = maximum.toDouble();
+                }
+                const auto point_distance = segmentation.value("point_distance");
+                const auto landmarks_field = segmentation.value("reference_landmarks");
+                const auto name = segmentation.value("landmark_name");
+                if ((!point_distance.isUndefined() && !point_distance.isBool()) ||
+                    (!landmarks_field.isUndefined() && !landmarks_field.isObject()) ||
+                    (!name.isUndefined() && !name.isString())) {
+                    throw std::invalid_argument("Invalid inspection landmarks");
+                }
+                const auto fail_if_missing = segmentation.value("fail_if_missing");
+                if (!fail_if_missing.isUndefined() && !fail_if_missing.isBool()) {
+                    throw std::invalid_argument("Invalid missing-component setting");
+                }
+                settings.fail_if_missing = fail_if_missing.toBool();
+                settings.point_distance = point_distance.toBool();
+                settings.landmark_name = name.toString().trimmed().toStdString();
+                const auto landmarks = landmarks_field.toObject();
+                for (auto it = landmarks.begin(); it != landmarks.end(); ++it) {
+                    const auto xy = it.value().toArray();
+                    if (it.key().isEmpty() || xy.size() != 2 ||
+                        xy[0].toInt(-1) < 0 || xy[1].toInt(-1) < 0 ||
+                        xy[0].toInt() != xy[0].toDouble(-1) || xy[1].toInt() != xy[1].toDouble(-1)) {
+                        throw std::invalid_argument("Invalid inspection landmark point");
+                    }
+                    settings.reference_landmarks.emplace(it.key().toStdString(),
+                                                         cv::Point(xy[0].toInt(), xy[1].toInt()));
+                }
+                if ((!settings.reference_landmarks.empty() && settings.landmark_name.empty()) ||
+                    (settings.point_distance && !settings.comparison_rule_id.empty() &&
+                     settings.reference_landmarks.empty())) {
+                    throw std::invalid_argument("Named landmark required");
+                }
+                const auto calibration_field = segmentation.value("calibration");
+                if (!calibration_field.isUndefined()) {
+                    const auto calibration = calibration_field.toArray();
+                    if (calibration.size() != 3 || !std::isfinite(calibration[0].toDouble()) ||
+                        calibration[0].toDouble() <= 0.0 ||
+                        calibration[1].toInt() < 1 || calibration[2].toInt() < 1 ||
+                        calibration[1].toInt() != calibration[1].toDouble() ||
+                        calibration[2].toInt() != calibration[2].toDouble()) {
+                        throw std::invalid_argument("Invalid inspection distance calibration");
+                    }
+                    settings.mm_per_pixel = calibration[0].toDouble();
+                    settings.calibration_frame_size = {calibration[1].toInt(), calibration[2].toInt()};
+                }
+                const auto contours = contours_field.toObject();
+                for (auto it = contours.begin(); it != contours.end(); ++it) {
+                    const auto points = it.value().toArray();
+                    if (it.key().isEmpty() || points.size() < 3 || points.size() > 1024) {
+                        throw std::invalid_argument("Invalid inspection silhouette");
+                    }
+                    auto& vertices = rule.segmentation.reference_contours[it.key().toStdString()];
+                    for (const auto& point : points) {
+                        const auto xy = point.toArray();
+                        if (xy.size() != 2 || !xy[0].isDouble() || !xy[1].isDouble() ||
+                            xy[0].toInt(-1) < 0 || xy[1].toInt(-1) < 0 ||
+                            xy[0].toInt() != xy[0].toDouble() || xy[1].toInt() != xy[1].toDouble()) {
+                            throw std::invalid_argument("Invalid inspection silhouette point");
+                        }
+                        vertices.emplace_back(xy[0].toInt(), xy[1].toInt());
+                    }
+                }
             }
             recipe.presence_rules.push_back(std::move(rule));
         }

@@ -328,10 +328,28 @@ public:
                       const std::string& recipe_name,
                       const std::string& version,
                       const std::string& definition_json) {
-        if (!database_.open() || !database_.execute("BEGIN IMMEDIATE")) {
+        return createRecipeVersions({{0, recipe_id, product_id, recipe_name, version, definition_json}});
+    }
+
+    bool createRecipeVersions(const std::vector<RecipeRecord>& versions) {
+        if (versions.empty() || !database_.open() || !database_.execute("BEGIN IMMEDIATE")) {
             return false;
         }
+        for (const auto& version : versions) {
+            if (!insertRecipeVersion(version)) {
+                sqlite3_exec(database_.handle(), "ROLLBACK", nullptr, nullptr, nullptr);
+                return false;
+            }
+        }
+        if (!database_.execute("COMMIT")) {
+            sqlite3_exec(database_.handle(), "ROLLBACK", nullptr, nullptr, nullptr);
+            return false;
+        }
+        return true;
+    }
 
+private:
+    bool insertRecipeVersion(const RecipeRecord& record) {
         sqlite3_stmt* statement = nullptr;
         const char* upsert_sql =
             "INSERT INTO recipes (recipe_id, product_id, recipe_name, version, definition_json) "
@@ -340,11 +358,11 @@ public:
             "product_id = excluded.product_id, recipe_name = excluded.recipe_name, "
             "version = excluded.version, definition_json = excluded.definition_json, archived = 0";
         bool success = prepare(upsert_sql, &statement) &&
-                       bindText(statement, 1, recipe_id) &&
-                       bindText(statement, 2, product_id) &&
-                       bindText(statement, 3, recipe_name) &&
-                       bindText(statement, 4, version) &&
-                       bindText(statement, 5, definition_json) &&
+                       bindText(statement, 1, record.recipe_id) &&
+                       bindText(statement, 2, record.product_id) &&
+                       bindText(statement, 3, record.recipe_name) &&
+                       bindText(statement, 4, record.version) &&
+                       bindText(statement, 5, record.definition_json) &&
                        step(statement);
         sqlite3_finalize(statement);
         statement = nullptr;
@@ -354,25 +372,18 @@ public:
             "VALUES (?, ?, ?, ?)";
         if (success) {
             success = prepare(version_sql, &statement) &&
-                      bindText(statement, 1, recipe_id) &&
-                      bindText(statement, 2, product_id) &&
-                      bindText(statement, 3, version) &&
-                      bindText(statement, 4, definition_json) &&
+                      bindText(statement, 1, record.recipe_id) &&
+                      bindText(statement, 2, record.product_id) &&
+                      bindText(statement, 3, record.version) &&
+                      bindText(statement, 4, record.definition_json) &&
                       step(statement);
         }
         sqlite3_finalize(statement);
 
-        if (!success) {
-            sqlite3_exec(database_.handle(), "ROLLBACK", nullptr, nullptr, nullptr);
-            return false;
-        }
-        if (!database_.execute("COMMIT")) {
-            sqlite3_exec(database_.handle(), "ROLLBACK", nullptr, nullptr, nullptr);
-            return false;
-        }
-        return true;
+        return success;
     }
 
+public:
     std::optional<RecipeRecord> findByRecipeId(const std::string& recipe_id) const {
         if (!database_.isOpen()) {
             return std::nullopt;

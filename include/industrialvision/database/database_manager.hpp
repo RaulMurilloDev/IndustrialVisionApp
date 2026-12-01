@@ -180,6 +180,28 @@ public:
         return db_;
     }
 
+    bool backupTo(DatabaseManager& destination) {
+        if (!open()) {
+            destination.last_error_ = last_error_;
+            return false;
+        }
+        if (!destination.open()) {
+            return false;
+        }
+        sqlite3_backup* backup = sqlite3_backup_init(destination.db_, "main", db_, "main");
+        if (backup == nullptr) {
+            destination.last_error_ = sqlite3_errmsg(destination.db_);
+            return false;
+        }
+        const int result = sqlite3_backup_step(backup, -1);
+        const int finish = sqlite3_backup_finish(backup);
+        if (result != SQLITE_DONE || finish != SQLITE_OK) {
+            destination.last_error_ = sqlite3_errstr(result != SQLITE_DONE ? result : finish);
+            return false;
+        }
+        return true;
+    }
+
     const std::string& lastError() const {
         return last_error_;
     }

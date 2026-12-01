@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Site BuildName="Linux-aarch64-linux-gnu-g++"
+	BuildStamp="20261124-0143-Experimental"
+	Name="raspberrypi"
+	Generator="ctest-3.31.6"
+	CompilerName="/usr/bin/aarch64-linux-gnu-g++"
+	CompilerVersion="14.2.0"
+	OSName="Linux"
+	Hostname="raspberrypi"
+	OSRelease="6.18.60+rpt-rpi-2712"
+	OSVersion="#1 SMP PREEMPT Debian 1:6.18.60-1+rpt1 (2026-11-03)"
+	OSPlatform="aarch64"
+	Is64Bits="1"
+	VendorString=""
+	VendorID="Unknown Manufacturer"
+	FamilyID="8"
+	ModelID="0"
+	ModelName=""
+	ProcessorCacheSize="0"
+	NumberOfLogicalCPU="4"
+	NumberOfPhysicalCPU="1"
+	TotalVirtualMemory="2047"
+	TotalPhysicalMemory="8058"
+	LogicalProcessorsPerPhysical="4"
+	ProcessorClockFrequency="0"
+	>
+	<Testing>
+		<StartDateTime>Nov 24 02:11 MST</StartDateTime>
+		<StartTestTime>1795511469</StartTestTime>
+		<TestList/>
+		<EndDateTime>Nov 24 02:11 MST</EndDateTime>
+		<EndTestTime>1795511469</EndTestTime>
+		<ElapsedMinutes>0</ElapsedMinutes>
+	</Testing>
+</Site>
