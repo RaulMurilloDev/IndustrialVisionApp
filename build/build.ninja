@@ -1406,7 +1406,7 @@ build packaging/install/strip: phony packaging/CMakeFiles/install/strip.util
 # Custom command for packaging/CMakeFiles/package-appimage
 
 build packaging/CMakeFiles/package-appimage | ${cmake_ninja_workdir}packaging/CMakeFiles/package-appimage: CUSTOM_COMMAND industrialvision_app || industrialvision_app industrialvision_app_autogen industrialvision_app_autogen_timestamp_deps industrialvision_camera_autogen industrialvision_camera_autogen_timestamp_deps industrialvision_teaching_autogen industrialvision_teaching_autogen_timestamp_deps industrialvision_ui_support_autogen industrialvision_ui_support_autogen_timestamp_deps libindustrialvision_camera.a libindustrialvision_teaching.a libindustrialvision_ui_support.a
-  COMMAND = cd /home/demo/Desktop/OpenVisionInspector/build/packaging && /usr/bin/cmake -DAPPIMAGETOOL=APPIMAGETOOL-NOTFOUND -DAPPIMAGE_RUNTIME= -DAPP_DIR=/home/demo/Desktop/OpenVisionInspector/build/packaging/IndustrialVision.AppDir -DOUTPUT_DIR=/home/demo/Desktop/OpenVisionInspector/build/packages -DVERSION=0.1.3 -DPROCESSOR=aarch64 -DBUILD_DIR=/home/demo/Desktop/OpenVisionInspector/build -DBUILD_CONFIG=Debug -P /home/demo/Desktop/OpenVisionInspector/packaging/BuildAppImage.cmake
+  COMMAND = cd /home/demo/Desktop/OpenVisionInspector/build/packaging && /usr/bin/cmake -DAPPIMAGETOOL=APPIMAGETOOL-NOTFOUND -DAPPIMAGE_RUNTIME= -DAPP_DIR=/home/demo/Desktop/OpenVisionInspector/build/packaging/IndustrialVision.AppDir -DOUTPUT_DIR=/home/demo/Desktop/OpenVisionInspector/build/packages -DVERSION=0.1.4 -DPROCESSOR=aarch64 -DBUILD_DIR=/home/demo/Desktop/OpenVisionInspector/build -DBUILD_CONFIG=Debug -P /home/demo/Desktop/OpenVisionInspector/packaging/BuildAppImage.cmake
   pool = console
 
 

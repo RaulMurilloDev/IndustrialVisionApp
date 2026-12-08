@@ -642,6 +642,51 @@ public:
     explicit ResultRepository(DatabaseManager& database)
         : database_(database) {}
 
+    int count() const {
+        if (!database_.isOpen()) {
+            database_.recordError("Database is not open");
+            return -1;
+        }
+        sqlite3_stmt* statement = nullptr;
+        if (!prepare("SELECT COUNT(*) FROM inspection_results", &statement)) {
+            return -1;
+        }
+        int count = -1;
+        if (sqlite3_step(statement) == SQLITE_ROW) {
+            count = sqlite3_column_int(statement, 0);
+        } else {
+            database_.recordError(sqlite3_errmsg(database_.handle()));
+        }
+        sqlite3_finalize(statement);
+        return count;
+    }
+
+    int pruneOldest(int record_count) {
+        if (record_count <= 0) {
+            return 0;
+        }
+        if (!database_.open()) {
+            return -1;
+        }
+        sqlite3_stmt* statement = nullptr;
+        if (!prepare("DELETE FROM inspection_results "
+                     "WHERE id IN (SELECT id FROM inspection_results "
+                     "ORDER BY id ASC LIMIT ?)",
+                     &statement) ||
+            sqlite3_bind_int(statement, 1, record_count) != SQLITE_OK) {
+            sqlite3_finalize(statement);
+            return -1;
+        }
+        if (sqlite3_step(statement) != SQLITE_DONE) {
+            database_.recordError(sqlite3_errmsg(database_.handle()));
+            sqlite3_finalize(statement);
+            return -1;
+        }
+        const int deleted = sqlite3_changes(database_.handle());
+        sqlite3_finalize(statement);
+        return deleted;
+    }
+
     bool createResult(const std::string& inspection_id,
                       const std::string& recipe_id,
                       const std::string& product_id,

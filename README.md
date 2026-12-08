@@ -37,6 +37,12 @@ Use **Choose Folder…** beside **Database file** to copy the active SQLite data
 
 To clean up old tests, use **Open Folder** beside **Previous default evidence folder** to find the images and JSON files saved before the folder split. For a specific run, select it in **History** and click **Open Selected Evidence Folder**. Delete the unwanted evidence files in the file manager, then use **Clear Inspection History** in Administration to remove all test rows from the active database. That button preserves recipes, accounts, and evidence files.
 
+### Inspection retention and GPIO output
+
+In **Administration**, **Inspection Retention** can limit the number of saved history records. Set a maximum (for example, `100000`) and a purge size (for example, `1000`). At the limit, the oldest rows are deleted in batches and the corresponding oldest evidence groups in the PASS/REJECT folders are removed. Set the maximum to `0` or choose **Disabled** to turn off automatic retention.
+
+**GPIO Output Action** can pulse an output line after an inspection. Select the Linux GPIO chip name (for example, `gpiochip0`), output line number, and pulse duration, then enable the action. It uses the `gpioset` utility provided by libgpiod; it does not add itself to an inspection recipe and remains a station-wide post-inspection action. GPIO input triggering is not currently implemented.
+
 ## Project Status
 
 See [PROJECT_STATUS.md](./PROJECT_STATUS.md) for the current milestone status, completed work, and validation log.
@@ -212,6 +218,13 @@ All parts are addressed by stable UUIDs, not display names. Folders are assemble
 **State recognition (classical baseline).** Only when the object result is `MATCH`, the State ROI is mapped using the detected pose; if it falls outside the image the state is `UNKNOWN`. With a valid pose, the search image is aligned to the object's reference orientation and scale before comparing the state examples. A state's score is the **maximum over its examples**. The best state must meet the configured minimum similarity and separation from the runner-up, otherwise it is `UNKNOWN`. Examples must be provided for at least two states. The thresholds and alignment tolerance are provisional, editable under **Criteria**, and are not calibrated probabilities.
 
 **Limitations.** This is classical template matching, not general rotation, scale or perspective invariance. Pose alignment depends on a correct object match and is provisional; similar-looking objects or repeated patterns can score high, while occlusion and lighting changes can lower scores. State crops should cover the same physical feature in each example, including its full range of motion. Flat regions cannot be taught because normalized correlation is undefined there. Taking the maximum over examples favours the state with more or more varied examples. If the changing feature is a large part of the object, teach object references in both states. Validate against representative positive and negative images before relying on any result.
+
+## Fixed-tray engineering tests
+
+1. Create a recipe with the full-tray camera running so the recipe records the full capture size. Crop one representative slot from a tray image at native pixel size and open it with **Load Test Image** in the fixture editor. Draw the fixture ROIs on that crop so they are relative to the slot’s top-left corner. The same rules apply independently to each occupied slot. Recipes containing legacy measurement rules are unavailable for tray tests.
+2. In Production, scan the part number if scan linkage is enabled. Click **Run Tray Test** and enter the grid dimensions. The grid starts at the upper-left corner of the image and divides it into equal pixel-sized cells, up to 20 total. Any remainder pixels at the right or bottom are outside the grid.
+3. Scan each serial into its numbered physical slot. Pressing Enter advances to the next field. Leave empty slots blank. The test uses the slots you assign and does not verify whether an unassigned slot contains a part.
+4. Click **Capture and Inspect** to use one camera frame for the batch. Each assigned serial gets a separate Inspection History record with its slot crop and rule evidence. The records share a batch ID and the original tray image under the application’s inspection image folder. Live camera resolution and orientation must match the recipe.
 
 ## Fixture-Based Fixed-ROI Inspection
 

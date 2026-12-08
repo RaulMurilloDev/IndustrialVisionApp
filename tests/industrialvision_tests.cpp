@@ -488,12 +488,21 @@ int main() {
         assert(inspection.has_value());
         assert(inspection->passed);
         assert(inspection->score > 0.9);
+        for (int i = 2; i <= 5; ++i) {
+            assert(results.createResult("inspection-00" + std::to_string(i), "recipe-01", "prod-01",
+                                        "Harness Connector", i % 2 == 0, 0.9, "TEST", ""));
+        }
+        assert(results.count() == 5);
+        assert(results.pruneOldest(2) == 2);
+        assert(results.count() == 3);
+        assert(!results.findByInspectionId("inspection-001").has_value());
+        assert(results.findByInspectionId("inspection-003").has_value());
 
         assert(database.queryCount("SELECT COUNT(*) FROM users") == 1);
         assert(database.queryCount("SELECT COUNT(*) FROM products") == 1);
         assert(database.queryCount("SELECT COUNT(*) FROM recipes") == 2);
         assert(database.queryCount("SELECT COUNT(*) FROM recipe_versions") == 2);
-        assert(database.queryCount("SELECT COUNT(*) FROM inspection_results") == 1);
+        assert(database.queryCount("SELECT COUNT(*) FROM inspection_results") == 3);
     }
 
     {

@@ -34,6 +34,7 @@ class QTimer;
 class QScrollArea;
 class QSplitter;
 class QResizeEvent;
+class QProcess;
 
 namespace industrialvision::ui {
 
@@ -137,6 +138,8 @@ private:
     void updateVisionSettingsSummary();
     void applyUiScale(double scale);
     void runProductionInspection();
+    void runTrayInspection();
+    QString productionFrameError(const inspection::RecipeVersion& recipe) const;
     void resumeLivePreview();
     void refreshCameraDevices();
     void selectCameraDevice(int index);
@@ -164,6 +167,8 @@ private:
                                const QString& serial_regex,
                                const QString& serial_format = QString{});
     void clearInspectionHistory();
+    void applyInspectionRetention();
+    void runGpioPulse(bool passed);
 
     QStackedWidget* pages_ = nullptr;
     QWidget* sidebar_ = nullptr;

@@ -213,6 +213,13 @@ All parts are addressed by stable UUIDs, not display names. Folders are assemble
 
 **Limitations.** This is classical template matching, not general rotation, scale or perspective invariance. Pose alignment depends on a correct object match and is provisional; similar-looking objects or repeated patterns can score high, while occlusion and lighting changes can lower scores. State crops should cover the same physical feature in each example, including its full range of motion. Flat regions cannot be taught because normalized correlation is undefined there. Taking the maximum over examples favours the state with more or more varied examples. If the changing feature is a large part of the object, teach object references in both states. Validate against representative positive and negative images before relying on any result.
 
+## Fixed-tray engineering tests
+
+1. Create a recipe with the full-tray camera running so the recipe records the full capture size. Crop one representative slot from a tray image at native pixel size and open it with **Load Test Image** in the fixture editor. Draw the fixture ROIs on that crop so they are relative to the slot’s top-left corner. The same rules apply independently to each occupied slot. Recipes containing legacy measurement rules are unavailable for tray tests.
+2. In Production, scan the part number if scan linkage is enabled. Click **Run Tray Test** and enter the grid dimensions. The grid starts at the upper-left corner of the image and divides it into equal pixel-sized cells, up to 20 total. Any remainder pixels at the right or bottom are outside the grid.
+3. Scan each serial into its numbered physical slot. Pressing Enter advances to the next field. Leave empty slots blank. The test uses the slots you assign and does not verify whether an unassigned slot contains a part.
+4. Click **Capture and Inspect** to use one camera frame for the batch. Each assigned serial gets a separate Inspection History record with its slot crop and rule evidence. The records share a batch ID and the original tray image under the application’s inspection image folder. Live camera resolution and orientation must match the recipe.
+
 ## Fixture-Based Fixed-ROI Inspection
 
 Fixture mode is deterministic and local: no full-image object detection is used.

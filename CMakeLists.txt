@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(IndustrialVision VERSION 0.1.4 LANGUAGES CXX)
+project(IndustrialVision VERSION 0.1.5 LANGUAGES CXX)
 
 configure_file(README.md README.md COPYONLY)
 

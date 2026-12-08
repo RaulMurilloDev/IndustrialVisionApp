@@ -152,7 +152,7 @@ cmake "-DAPPIMAGETOOL=$appimagetool" "-DAPPIMAGE_RUNTIME=$appimage_runtime" \
     -P "$packaging/BuildAppImage.cmake"
 (cd "$bundle" && find . -type f -print0 | sort -z | xargs -0 sha256sum) > "$work/SHA256SUMS"
 mv -- "$work/SHA256SUMS" "$bundle/"
-bash "$bundle/install-offline.sh" --check
+IV_INSTALL_TMPDIR="${IV_INSTALL_TMPDIR:-$work}" bash "$bundle/install-offline.sh" --check
 chmod 755 "$bundle"
 mv -T -- "$bundle" "$output"
 printf '\nArtifacts\n'

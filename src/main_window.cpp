@@ -30,6 +30,7 @@
 #include <QPixmap>
 #include <QPushButton>
 #include <QPainter>
+#include <QProcess>
 #include <QDateTime>
 #include <QDial>
 #include <QUuid>
@@ -52,6 +53,9 @@
 #include <QTableWidget>
 #include <QTableWidgetItem>
 #include <QTemporaryFile>
+#include <QTemporaryDir>
+#include <QSet>
+#include <QScopedValueRollback>
 #include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -213,6 +217,12 @@ namespace {
 constexpr auto databaseFolderSetting = "storage/database_folder";
 constexpr auto passFolderSetting = "storage/pass_folder";
 constexpr auto rejectFolderSetting = "storage/reject_folder";
+constexpr auto historyLimitSetting = "storage/history_limit";
+constexpr auto historyPurgeSetting = "storage/history_purge";
+constexpr auto gpioEnabledSetting = "gpio/enabled";
+constexpr auto gpioChipSetting = "gpio/chip";
+constexpr auto gpioPinSetting = "gpio/pin";
+constexpr auto gpioPulseSetting = "gpio/pulse_ms";
 constexpr auto databaseFileName = "industrialvision.sqlite3";
 
 bool saveStorageFolderSetting(const char* key, const QString& folder) {
@@ -239,6 +249,52 @@ void openStorageFolder(QWidget* parent, const QString& path) {
         QMessageBox::warning(parent, "Cannot Open Folder",
                              i18n::translate("Could not open folder: %1").arg(path));
     }
+}
+
+int pruneOldestEvidenceFiles(const QString& folder, int record_count) {
+    if (record_count <= 0 || folder.isEmpty()) {
+        return 0;
+    }
+    QDir directory(folder);
+    if (!directory.exists()) {
+        return 0;
+    }
+    QList<QFileInfo> evidence;
+    const QStringList filters{QStringLiteral("inspection_*.png"), QStringLiteral("inspection_*.json")};
+    for (const QFileInfo& file : directory.entryInfoList(filters,
+                                                         QDir::Files, QDir::Time)) {
+        QString stem = file.completeBaseName();
+        if (stem.endsWith("_original")) {
+            stem.chop(QString("_original").size());
+        }
+        if (std::find_if(evidence.cbegin(), evidence.cend(), [&stem](const QFileInfo& item) {
+                QString item_stem = item.completeBaseName();
+                if (item_stem.endsWith("_original")) {
+                    item_stem.chop(QString("_original").size());
+                }
+                return item_stem == stem;
+            }) == evidence.cend()) {
+            evidence.append(file);
+        }
+    }
+    int removed = 0;
+    for (const QFileInfo& file : evidence) {
+        if (removed >= record_count) {
+            break;
+        }
+        QString stem = file.completeBaseName();
+        if (stem.endsWith("_original")) {
+            stem.chop(QString("_original").size());
+        }
+        for (const QString& path : {
+                 directory.filePath(stem + ".png"),
+                 directory.filePath(stem + "_original.png"),
+                 directory.filePath(stem + ".json")}) {
+            QFile::remove(path);
+        }
+        ++removed;
+    }
+    return removed;
 }
 
 QLabel* makeSectionTitle(const QString& text, QWidget* parent = nullptr) {
@@ -1062,6 +1118,8 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     production_recipe_selector_->setEnabled(false);
     auto* inspect_button = new QPushButton("Run Engineering Test", readiness_card);
     inspect_button->setObjectName("runProductionInspectionButton");
+    auto* tray_button = new QPushButton("Run Tray Test", readiness_card);
+    tray_button->setObjectName("runTrayInspectionButton");
     auto* resume_button = new QPushButton("Resume Live", readiness_card);
     resume_button->setObjectName("resumeLiveButton");
     production_details_toggle_ = new QCheckBox("Details", readiness_card);
@@ -1070,6 +1128,7 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
         "Show or hide inspection results and engineering diagnostics beside the camera.");
     scan_controls->addWidget(barcode_input_, 1);
     scan_controls->addWidget(inspect_button);
+    scan_controls->addWidget(tray_button);
     scan_controls->addWidget(resume_button);
     scan_controls->addWidget(production_details_toggle_);
     readiness_layout->addLayout(scan_controls);
@@ -1078,6 +1137,7 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
         readiness_card);
     production_result_->setObjectName("productionResult");
     production_result_->setWordWrap(true);
+    production_result_->setTextFormat(Qt::PlainText);
     production_recipe_summary_ = new QLabel("No active inspection recipe", readiness_card);
     production_recipe_summary_->setObjectName("productionRecipeSummary");
     production_recipe_summary_->setWordWrap(true);
@@ -1152,6 +1212,7 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
     production_layout->addWidget(readiness_card, 1);
     pages_->addWidget(production_page);
     connect(inspect_button, &QPushButton::clicked, this, &MainWindow::runProductionInspection);
+    connect(tray_button, &QPushButton::clicked, this, &MainWindow::runTrayInspection);
     connect(retest_button_, &QPushButton::clicked, this, &MainWindow::runProductionRetest);
     connect(barcode_input_, &QLineEdit::returnPressed, this, &MainWindow::runProductionInspection);
     connect(resume_button, &QPushButton::clicked, this, &MainWindow::resumeLivePreview);
@@ -2474,6 +2535,76 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
                  database_path.isEmpty());
     add_location("Previous default evidence folder", "legacyStoragePath", legacy_image_directory_, nullptr, false);
     administration_layout->addWidget(storage_settings);
+    auto* retention_settings = new QGroupBox("Inspection Retention", administration_page);
+    auto* retention_form = new QFormLayout(retention_settings);
+    QSettings settings;
+    auto* history_limit = new QSpinBox(retention_settings);
+    history_limit->setObjectName("historyRetentionLimit");
+    history_limit->setRange(0, 1000000);
+    history_limit->setSpecialValueText("Disabled");
+    history_limit->setSuffix(" records");
+    history_limit->setValue(settings.value(historyLimitSetting, 100000).toInt());
+    auto* history_purge = new QSpinBox(retention_settings);
+    history_purge->setObjectName("historyRetentionPurge");
+    history_purge->setRange(1, 100000);
+    history_purge->setSuffix(" records");
+    history_purge->setValue(settings.value(historyPurgeSetting, 1000).toInt());
+    retention_form->addRow("Maximum saved records", history_limit);
+    retention_form->addRow("Records to erase at the limit", history_purge);
+    auto* retention_apply = new QPushButton("Apply Retention", retention_settings);
+    retention_apply->setObjectName("applyInspectionRetention");
+    retention_form->addRow(retention_apply);
+    connect(retention_apply, &QPushButton::clicked, this, [this, history_limit, history_purge] {
+        if (!pageAllowed(5)) {
+            return;
+        }
+        QSettings application_settings;
+        QSettings local_settings(application_settings.fileName(), application_settings.format());
+        local_settings.setValue(historyLimitSetting, history_limit->value());
+        local_settings.setValue(historyPurgeSetting, history_purge->value());
+        local_settings.sync();
+        applyInspectionRetention();
+    });
+    administration_layout->addWidget(retention_settings);
+    auto* gpio_settings = new QGroupBox("GPIO Output Action", administration_page);
+    auto* gpio_form = new QFormLayout(gpio_settings);
+    auto* gpio_enabled = new QCheckBox("Pulse a GPIO line after inspection", gpio_settings);
+    gpio_enabled->setObjectName("gpioOutputEnabled");
+    gpio_enabled->setChecked(settings.value(gpioEnabledSetting, false).toBool());
+    auto* gpio_chip = new QLineEdit(settings.value(gpioChipSetting, "gpiochip0").toString(), gpio_settings);
+    gpio_chip->setObjectName("gpioOutputChip");
+    gpio_chip->setPlaceholderText("gpiochip0");
+    auto* gpio_pin = new QSpinBox(gpio_settings);
+    gpio_pin->setObjectName("gpioOutputPin");
+    gpio_pin->setRange(0, 255);
+    gpio_pin->setValue(settings.value(gpioPinSetting, 0).toInt());
+    auto* gpio_pulse = new QSpinBox(gpio_settings);
+    gpio_pulse->setObjectName("gpioOutputPulseMs");
+    gpio_pulse->setRange(10, 10000);
+    gpio_pulse->setValue(settings.value(gpioPulseSetting, 250).toInt());
+    gpio_pulse->setSuffix(" ms");
+    gpio_form->addRow(gpio_enabled);
+    gpio_form->addRow("GPIO chip", gpio_chip);
+    gpio_form->addRow("Output line/pin", gpio_pin);
+    gpio_form->addRow("Pulse duration", gpio_pulse);
+    auto* gpio_apply = new QPushButton("Apply GPIO Output", gpio_settings);
+    gpio_apply->setObjectName("applyGpioOutput");
+    gpio_form->addRow(gpio_apply);
+    connect(gpio_apply, &QPushButton::clicked, this, [this, gpio_enabled, gpio_chip, gpio_pin, gpio_pulse] {
+        if (!pageAllowed(5)) {
+            return;
+        }
+        QSettings application_settings;
+        QSettings local_settings(application_settings.fileName(), application_settings.format());
+        local_settings.setValue(gpioEnabledSetting, gpio_enabled->isChecked());
+        local_settings.setValue(gpioChipSetting, gpio_chip->text().trimmed());
+        local_settings.setValue(gpioPinSetting, gpio_pin->value());
+        local_settings.setValue(gpioPulseSetting, gpio_pulse->value());
+        local_settings.sync();
+        QMessageBox::information(this, "GPIO Output",
+                                 "GPIO settings saved. Output requires gpioset and the selected chip/line on this device.");
+    });
+    administration_layout->addWidget(gpio_settings);
     auto* marker_settings = new QGroupBox("Engineering overlays", administration_page);
     auto* marker_form = new QFormLayout(marker_settings);
     auto* label_size = new QSpinBox(marker_settings);
@@ -6448,6 +6579,310 @@ void MainWindow::runProductionRetest() {
     runProductionInspection();
 }
 
+QString MainWindow::productionFrameError(const inspection::RecipeVersion& recipe) const {
+    if (latest_camera_image_.isNull()) {
+        return "ERROR  •  IMAGE REQUIRED  •  No camera frame is available; start the camera or load a test image.";
+    }
+    // Age is measured from receipt: the camera timestamp uses a different clock per backend.
+    if (camera_capture_ && camera_capture_->isRunning() &&
+        last_camera_frame_received_ != std::chrono::steady_clock::time_point{}) {
+        const auto age = std::chrono::steady_clock::now() - last_camera_frame_received_;
+        if (age > std::chrono::seconds(3)) {
+            return QString("ERROR  •  STALE FRAME  •  The newest camera frame is %1 s old; no inspection was performed.")
+                                            .arg(std::chrono::duration<double>(age).count(), 0, 'f', 1);
+        }
+    }
+    if (camera_capture_ && camera_capture_->isRunning()) {
+        const int rotation = recipe.camera_settings.rotation_degrees;
+        if (camera_capture_->settings().rotation_degrees != rotation) {
+            return QString("ERROR  •  Recipe requires camera orientation %1°.").arg(rotation);
+        }
+        const auto capture = recipe.camera_settings.capture_resolution;
+        QSize expected(capture.width, capture.height);
+        if (rotation % 180 != 0) {
+            expected.transpose();
+        }
+        if (latest_camera_image_.size() != expected) {
+            return QString("ERROR  •  Recipe requires a %1×%2 image. Restore the capture resolution or train a recipe at the current resolution.")
+                                            .arg(expected.width()).arg(expected.height());
+        }
+    }
+    return {};
+}
+
+void MainWindow::runTrayInspection() {
+    if (inspection_in_progress_) {
+        return;
+    }
+    const QScopedValueRollback<bool> busy(inspection_in_progress_, true);
+    production_details_toggle_->setChecked(true);
+    const bool linked = scan_linkage_enabled_check_ && scan_linkage_enabled_check_->isChecked();
+    const QString part_number = linked ? production_part_number_ : QString{};
+    const int recipe_index = activeProductionRecipeIndex();
+    if ((linked && part_number.isEmpty()) || recipe_index < 0 ||
+        static_cast<std::size_t>(recipe_index) >= recipe_rows_.size()) {
+        production_result_->setText("TRAY TEST  •  Scan the part number or select an active recipe first.");
+        return;
+    }
+    const auto recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
+    if (!recipe.rules.empty() ||
+        std::none_of(recipe.presence_rules.begin(), recipe.presence_rules.end(),
+                     [](const auto& rule) { return rule.enabled; })) {
+        production_result_->setText("TRAY TEST  •  Use a recipe with enabled fixture inspections and no measurement rules.");
+        return;
+    }
+    if (!result_repository_ || legacy_image_directory_.isEmpty()) {
+        production_result_->setText("TRAY TEST  •  History and image storage are required.");
+        return;
+    }
+    QRegularExpression serial_pattern;
+    if (linked) {
+        const auto pattern = recipe.parameters.find("scan.serial.regex");
+        if (pattern == recipe.parameters.end() || pattern->second.empty()) {
+            production_result_->setText("TRAY TEST  •  Configure the recipe serial format first.");
+            return;
+        }
+        serial_pattern.setPattern(QRegularExpression::anchoredPattern(QString::fromStdString(pattern->second)));
+        if (!serial_pattern.isValid()) {
+            production_result_->setText("TRAY TEST  •  The recipe serial pattern is invalid.");
+            return;
+        }
+    }
+
+    QDialog layout_dialog(this);
+    layout_dialog.setWindowTitle("Tray layout");
+    layout_dialog.setObjectName("trayLayoutDialog");
+    QFormLayout layout_form(&layout_dialog);
+    QSpinBox rows;
+    QSpinBox columns;
+    rows.setRange(1, 20);
+    columns.setRange(1, 20);
+    columns.setValue(2);
+    columns.setObjectName("trayColumns");
+    layout_form.addRow("Rows", &rows);
+    layout_form.addRow("Columns", &columns);
+    QLabel layout_note("Use an evenly spaced grid covering the image, with up to 20 slots.");
+    layout_note.setWordWrap(true);
+    layout_form.addRow(&layout_note);
+    QDialogButtonBox layout_buttons(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    layout_form.addRow(&layout_buttons);
+    connect(&layout_buttons, &QDialogButtonBox::rejected, &layout_dialog, &QDialog::reject);
+    connect(&layout_buttons, &QDialogButtonBox::accepted, &layout_dialog, [&] {
+        if (rows.value() * columns.value() <= 20) {
+            layout_dialog.accept();
+        } else {
+            layout_note.setText("Reduce the number of rows or columns to a total of 20 slots or fewer.");
+        }
+    });
+    if (layout_dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    QDialog scan_dialog(this);
+    scan_dialog.setWindowTitle("Tray engineering test");
+    scan_dialog.setObjectName("trayScanDialog");
+    QVBoxLayout scan_layout(&scan_dialog);
+    QLabel instructions("Scan each serial into its physical slot, counted from the top left, row by row. Leave empty slots blank.");
+    instructions.setWordWrap(true);
+    scan_layout.addWidget(&instructions);
+    auto* slot_scroll = new QScrollArea(&scan_dialog);
+    auto* slot_widget = new QWidget(slot_scroll);
+    auto* slot_form = new QFormLayout(slot_widget);
+    slot_scroll->setWidget(slot_widget);
+    slot_scroll->setWidgetResizable(true);
+    scan_layout.addWidget(slot_scroll);
+    std::vector<QLineEdit*> serial_inputs;
+    for (int slot = 0; slot < rows.value() * columns.value(); ++slot) {
+        auto* input = new QLineEdit(slot_widget);
+        input->setObjectName(QString("traySerial%1").arg(slot + 1));
+        slot_form->addRow(QString("Slot %1 (row %2, column %3)")
+                              .arg(slot + 1).arg(slot / columns.value() + 1).arg(slot % columns.value() + 1),
+                          input);
+        serial_inputs.push_back(input);
+        connect(input, &QLineEdit::returnPressed, &scan_dialog, [&, slot] {
+            if (static_cast<std::size_t>(slot + 1) < serial_inputs.size()) {
+                serial_inputs[slot + 1]->setFocus();
+            }
+        });
+    }
+    QLabel validation;
+    validation.setWordWrap(true);
+    scan_layout.addWidget(&validation);
+    QDialogButtonBox scan_buttons(QDialogButtonBox::Cancel);
+    scan_buttons.button(QDialogButtonBox::Cancel)->setAutoDefault(false);
+    auto* capture_button = scan_buttons.addButton("Capture and Inspect", QDialogButtonBox::ActionRole);
+    capture_button->setAutoDefault(false);
+    capture_button->setObjectName("captureTrayButton");
+    scan_layout.addWidget(&scan_buttons);
+    connect(&scan_buttons, &QDialogButtonBox::rejected, &scan_dialog, &QDialog::reject);
+    QStringList serials;
+    connect(capture_button, &QPushButton::clicked, &scan_dialog, [&] {
+        serials.clear();
+        QSet<QString> seen;
+        for (auto* input : serial_inputs) {
+            const QString serial = input->text().trimmed();
+            if (!serial.isEmpty()) {
+                if (seen.contains(serial) || (linked && !serial_pattern.match(serial).hasMatch())) {
+                    validation.setText("Each occupied slot needs a unique serial that matches the recipe format.");
+                    input->setFocus();
+                    return;
+                }
+                seen.insert(serial);
+            }
+            serials.append(serial);
+        }
+        if (seen.isEmpty()) {
+            validation.setText("Scan at least one serial.");
+            return;
+        }
+        if (const QString error = productionFrameError(recipe); !error.isEmpty()) {
+            validation.setText(error);
+            return;
+        }
+        scan_dialog.accept();
+    });
+    scan_dialog.resize(450, 480);
+    serial_inputs.front()->setFocus();
+    if (scan_dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    const QImage frame = latest_camera_image_;
+    const int cell_width = frame.width() / columns.value();
+    const int cell_height = frame.height() / rows.value();
+    const QRect cell_bounds(0, 0, cell_width, cell_height);
+    if (cell_bounds.isEmpty()) {
+        production_result_->setText("TRAY TEST  •  The image is too small for this grid.");
+        return;
+    }
+    for (const auto& rule : recipe.presence_rules) {
+        if (rule.enabled && !cell_bounds.contains(QRect(rule.x, rule.y, rule.width, rule.height))) {
+            production_result_->setText(
+                QString("TRAY TEST  •  Fixture “%1” must fit inside the %2×%3 slot in slot-local coordinates.")
+                    .arg(QString::fromStdString(rule.display_name)).arg(cell_width).arg(cell_height));
+            return;
+        }
+    }
+
+    if (!QDir().mkpath(legacy_image_directory_)) {
+        production_result_->setText("TRAY TEST  •  Could not create the image storage folder.");
+        return;
+    }
+    const QString batch_id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    QTemporaryDir evidence(QDir(legacy_image_directory_).absoluteFilePath("tray_" + batch_id + "_XXXXXX"));
+    const QString original_path = evidence.filePath("tray_original.png");
+    if (!evidence.isValid() || !frame.save(original_path, "PNG")) {
+        production_result_->setText("TRAY TEST  •  Could not save the shared evidence image.");
+        return;
+    }
+    struct SlotResult {
+        std::string id;
+        std::string serial;
+        std::string notes;
+        inspection::InspectionOutcome outcome;
+        double score;
+    };
+    std::vector<SlotResult> results;
+    QImage tray_preview = frame;
+    try {
+        const cv::Mat bgr = camera::OpenCvFrameConverter::toBgr(frame.convertToFormat(QImage::Format_RGB888));
+        for (qsizetype slot = 0; slot < serials.size(); ++slot) {
+            const QString& serial = serials[slot];
+            if (serial.isEmpty()) {
+                continue;
+            }
+            const int x = static_cast<int>(slot % columns.value()) * cell_width;
+            const int y = static_cast<int>(slot / columns.value()) * cell_height;
+            const cv::Mat crop = bgr(cv::Rect(x, y, cell_width, cell_height));
+            const auto started = std::chrono::steady_clock::now();
+            const auto result = evaluatePresenceRules(recipe, crop);
+            const double elapsed = std::chrono::duration<double, std::milli>(
+                                       std::chrono::steady_clock::now() - started).count();
+            const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+            const QString stem = evidence.filePath("inspection_" + id);
+            const QString image_path = stem + ".png";
+            const QString json_path = stem + ".json";
+            const QString outcome = inspection::outcomeLabel(result.overall);
+            const QImage annotated = addInspectionOverlay(
+                frame.copy(x, y, cell_width, cell_height), serial,
+                QString("Tray slot %1").arg(slot + 1), "ENGINEERING TEST  •  " + outcome);
+            const std::string json = inspection::inspectionEvidenceJson(
+                result, serial.toStdString(), "tray-engineering-test", id.toStdString(), 0, elapsed);
+            QFile json_file(json_path);
+            if (!annotated.save(image_path, "PNG") || !json_file.open(QIODevice::WriteOnly) ||
+                json_file.write(json.data(), static_cast<qint64>(json.size())) != static_cast<qint64>(json.size()) ||
+                !json_file.flush()) {
+                production_result_->setText("TRAY TEST  •  Could not save slot evidence. No results were recorded.");
+                return;
+            }
+            const QString notes = QString("Engineering tray test; batch=%1; slot=%2; crop=%3,%4,%5,%6; "
+                                          "overall=%7; image=%8; original_image=%9; evidence_json=%10")
+                                      .arg(batch_id).arg(slot + 1).arg(x).arg(y).arg(cell_width)
+                                      .arg(cell_height).arg(outcome, image_path, original_path, json_path);
+            results.push_back({id.toStdString(), serial.toStdString(), notes.toStdString(), result.overall,
+                               result.enabled_rule_count ? 100.0 * result.pass_count / result.enabled_rule_count : 0.0});
+            drawRoiOverlay(tray_preview, vision::ROI{x, y, cell_width, cell_height, true},
+                           QString("Slot %1  %2").arg(slot + 1).arg(outcome));
+        }
+    } catch (const std::exception& error) {
+        production_result_->setText(QString("TRAY TEST  •  Inspection failed. %1").arg(error.what()));
+        return;
+    }
+    if (!database_->execute("BEGIN IMMEDIATE")) {
+        production_result_->setText("TRAY TEST  •  Could not start the history transaction.");
+        return;
+    }
+    bool saved = true;
+    for (const auto& result : results) {
+        const bool passed = result.outcome == inspection::InspectionOutcome::Pass;
+        const std::string status = passed ? "TEST_PASS" :
+            result.outcome == inspection::InspectionOutcome::Fail ? "TEST_FAIL" : "UNKNOWN_HOLD";
+        if (!result_repository_->createResult(result.id, recipe.recipe_id, recipe.product_id, recipe.product_name,
+                                               passed, result.score, status, result.notes, result.serial,
+                                               recipe.version, {}, part_number.toStdString(), result.serial)) {
+            saved = false;
+            break;
+        }
+    }
+    if (!saved || !database_->execute("COMMIT")) {
+        database_->execute("ROLLBACK");
+        production_result_->setText("TRAY TEST  •  Could not save the batch. No results were recorded.");
+        return;
+    }
+    evidence.setAutoRemove(false);
+    applyInspectionRetention();
+    refreshHistory();
+    inspected_camera_image_ = tray_preview;
+    production_frame_frozen_ = true;
+    camera_preview_->setFrame(inspected_camera_image_);
+    production_rules_table_->setRowCount(0);
+    production_diagnostics_->clear();
+    if (auto* cards = production_card_container_->layout()) {
+        while (auto* item = cards->takeAt(0)) {
+            delete item->widget();
+            delete item;
+        }
+    }
+    retest_button_->setEnabled(false);
+    const auto count_outcome = [&results](inspection::InspectionOutcome outcome) {
+        return std::count_if(results.begin(), results.end(), [outcome](const SlotResult& result) {
+            return result.outcome == outcome;
+        });
+    };
+    production_result_->setText(QString("TRAY TEST  •  %1 inspections recorded\n"
+                                        "%2 PASS, %3 FAIL, %4 HOLD, %5 ERROR. See Inspection History for each serial.")
+                                    .arg(results.size())
+                                    .arg(count_outcome(inspection::InspectionOutcome::Pass))
+                                    .arg(count_outcome(inspection::InspectionOutcome::Fail))
+                                    .arg(count_outcome(inspection::InspectionOutcome::Hold))
+                                    .arg(count_outcome(inspection::InspectionOutcome::Error)));
+    barcode_input_->clear();
+    production_part_number_.clear();
+    production_scan_recipe_index_ = -1;
+    refreshProductionRuleSummary();
+    barcode_input_->setFocus();
+}
+
 void MainWindow::runProductionInspection() {
     if (inspection_in_progress_) {
         return;  // one inspection per scan event
@@ -6622,42 +7057,14 @@ void MainWindow::runProductionInspection() {
         production_result_->setText("No active inspection recipe  •  Create and save a recipe in Engineer Lab.");
         return;
     }
-    if (latest_camera_image_.isNull()) {
-        production_result_->setText("ERROR  •  IMAGE REQUIRED  •  No camera frame is available; start the camera or load a test image.");
+    const inspection::RecipeVersion recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
+    if (const QString error = productionFrameError(recipe); !error.isEmpty()) {
+        production_result_->setText(error);
         return;
-    }
-    // Age is measured from receipt: the camera timestamp uses a different clock per backend.
-    if (camera_capture_ && camera_capture_->isRunning() &&
-        last_camera_frame_received_ != std::chrono::steady_clock::time_point{}) {
-        const auto age = std::chrono::steady_clock::now() - last_camera_frame_received_;
-        if (age > std::chrono::seconds(3)) {
-            production_result_->setText(QString("ERROR  •  STALE FRAME  •  The newest camera frame is %1 s old; no inspection was performed.")
-                                            .arg(std::chrono::duration<double>(age).count(), 0, 'f', 1));
-            return;
-        }
     }
     if (!result_repository_) {
         production_result_->setText("HISTORY STORAGE UNAVAILABLE  •  Cannot safely record this test run.");
         return;
-    }
-
-    const inspection::RecipeVersion recipe = recipe_rows_[static_cast<std::size_t>(recipe_index)];
-    if (camera_capture_ && camera_capture_->isRunning()) {
-        const int rotation = recipe.camera_settings.rotation_degrees;
-        if (camera_capture_->settings().rotation_degrees != rotation) {
-            production_result_->setText(QString("ERROR  •  Recipe requires camera orientation %1°.").arg(rotation));
-            return;
-        }
-        const auto capture = recipe.camera_settings.capture_resolution;
-        QSize expected(capture.width, capture.height);
-        if (rotation % 180 != 0) {
-            expected.transpose();
-        }
-        if (latest_camera_image_.size() != expected) {
-            production_result_->setText(QString("ERROR  •  Recipe requires a %1×%2 image. Restore the capture resolution or train a recipe at the current resolution.")
-                                            .arg(expected.width()).arg(expected.height()));
-            return;
-        }
     }
     // QImage retains the captured pixels independently of subsequent frame delivery.
     const QImage frozen_frame = latest_camera_image_;
@@ -6966,6 +7373,8 @@ void MainWindow::runProductionInspection() {
                 .arg(legacy_passed_count).arg(each_rule.size())
                 .arg(image_path));
         refreshHistory();
+        applyInspectionRetention();
+        runGpioPulse(passed);
         barcode_input_->clear();
         production_part_number_.clear();
         production_scan_recipe_index_ = -1;
@@ -7280,6 +7689,54 @@ void MainWindow::clearInspectionHistory() {
         return;
     }
     refreshHistory();
+}
+
+void MainWindow::applyInspectionRetention() {
+    if (!result_repository_) {
+        return;
+    }
+    QSettings application_settings;
+    QSettings settings(application_settings.fileName(), application_settings.format());
+    const int limit = settings.value(historyLimitSetting, 100000).toInt();
+    const int purge = settings.value(historyPurgeSetting, 1000).toInt();
+    if (limit <= 0) {
+        return;
+    }
+    const int count = result_repository_->count();
+    if (count < limit) {
+        return;
+    }
+    const int deleted = result_repository_->pruneOldest(purge);
+    if (deleted > 0) {
+        pruneOldestEvidenceFiles(pass_image_directory_, deleted);
+        pruneOldestEvidenceFiles(reject_image_directory_, deleted);
+        refreshHistory();
+    }
+}
+
+void MainWindow::runGpioPulse(bool passed) {
+    Q_UNUSED(passed);
+    QSettings application_settings;
+    QSettings settings(application_settings.fileName(), application_settings.format());
+    if (!settings.value(gpioEnabledSetting, false).toBool()) {
+        return;
+    }
+    const QString chip = settings.value(gpioChipSetting, "gpiochip0").toString().trimmed();
+    const int pin = settings.value(gpioPinSetting, 0).toInt();
+    const int pulse_ms = settings.value(gpioPulseSetting, 250).toInt();
+    if (chip.isEmpty() || pin < 0) {
+        return;
+    }
+    if (!QProcess::startDetached("gpioset",
+                                  {chip, QString("%1=1").arg(pin)})) {
+        if (diagnostics_runtime_) {
+            diagnostics_runtime_->setText("GPIO action unavailable: gpioset was not found.");
+        }
+        return;
+    }
+    QTimer::singleShot(pulse_ms, this, [chip, pin] {
+        QProcess::startDetached("gpioset", {chip, QString("%1=0").arg(pin)});
+    });
 }
 
 void MainWindow::createRecipe() {

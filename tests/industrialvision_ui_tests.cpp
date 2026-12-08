@@ -21,6 +21,7 @@
 #include <QSpinBox>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QSet>
 #include <QSplitter>
 #include <QTableWidget>
 #include <QTabWidget>
@@ -911,6 +912,64 @@ private slots:
         QCOMPARE(production_table->item(1, 6)->text(), QString("PASS"));
         QCOMPARE(production_table->item(2, 6)->text(), QString("HOLD"));
         QVERIFY(held.contains("2 PASS"));
+
+        // One tray frame contains a passing first slot and a held second slot.
+        QImage tray(owned_frame.width() * 2, owned_frame.height(), QImage::Format_RGB888);
+        {
+            QPainter painter(&tray);
+            painter.drawImage(0, 0, owned_frame);
+            painter.drawImage(owned_frame.width(), 0, broken_image);
+        }
+        QVERIFY(QMetaObject::invokeMethod(camera, "frameReady", Qt::DirectConnection,
+                                          Q_ARG(QImage, tray), Q_ARG(quint64, 3), Q_ARG(qint64, 3)));
+        QTimer::singleShot(0, [&window] {
+            auto* dialog = window.findChild<QDialog*>("trayLayoutDialog");
+            QVERIFY(dialog);
+            dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
+            QTimer::singleShot(0, [&window] {
+                auto* scan = window.findChild<QDialog*>("trayScanDialog");
+                QVERIFY(scan);
+                auto* first = scan->findChild<QLineEdit*>("traySerial1");
+                auto* second = scan->findChild<QLineEdit*>("traySerial2");
+                auto* capture = scan->findChild<QPushButton*>("captureTrayButton");
+                QVERIFY(first && second && capture);
+                first->setFocus();
+                first->setText("TRAY-1");
+                QTest::keyClick(first, Qt::Key_Return);
+                QCOMPARE(scan->focusWidget(), second);
+                second->setText("TRAY-1");
+                capture->click();
+                QVERIFY(scan->isVisible());
+                second->setText("TRAY-2");
+                capture->click();
+                if (scan->isVisible()) {
+                    scan->reject();
+                    QFAIL("Valid serials did not start the tray test");
+                }
+            });
+        });
+        window.findChild<QPushButton*>("runTrayInspectionButton")->click();
+        const QString tray_result = window.findChild<QLabel*>("productionResult")->text();
+        QVERIFY2(tray_result.contains("2 inspections recorded"), qPrintable(tray_result));
+        QCOMPARE(history->rowCount(), 4);
+        QString shared_original;
+        QSet<QString> tray_serials;
+        for (int row = 0; row < history->rowCount(); ++row) {
+            const QString serial = history->item(row, 1)->text();
+            if (!serial.startsWith("TRAY-")) {
+                continue;
+            }
+            tray_serials.insert(serial);
+            QCOMPARE(history->item(row, 4)->text(), serial == "TRAY-1" ? "TEST_PASS" : "UNKNOWN_HOLD");
+            const QString path = history->item(row, 6)->text()
+                                     .section("; original_image=", 1).section("; ", 0, 0);
+            QCOMPARE(QImage(path).size(), tray.size());
+            if (shared_original.isEmpty()) {
+                shared_original = path;
+            }
+            QCOMPARE(path, shared_original);
+        }
+        QCOMPARE(tray_serials.size(), 2);
 
         QDir(library_root).removeRecursively();
     }
