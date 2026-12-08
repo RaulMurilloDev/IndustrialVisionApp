@@ -219,6 +219,7 @@ constexpr auto passFolderSetting = "storage/pass_folder";
 constexpr auto rejectFolderSetting = "storage/reject_folder";
 constexpr auto historyLimitSetting = "storage/history_limit";
 constexpr auto historyPurgeSetting = "storage/history_purge";
+constexpr auto evidenceScaleSetting = "storage/evidence_scale_percent";
 constexpr auto gpioEnabledSetting = "gpio/enabled";
 constexpr auto gpioChipSetting = "gpio/chip";
 constexpr auto gpioPinSetting = "gpio/pin";
@@ -249,6 +250,20 @@ void openStorageFolder(QWidget* parent, const QString& path) {
         QMessageBox::warning(parent, "Cannot Open Folder",
                              i18n::translate("Could not open folder: %1").arg(path));
     }
+}
+
+QImage evidenceImageAtScale(const QImage& image, int percent) {
+    percent = std::clamp(percent, 25, 100);
+    if (percent == 100 || image.isNull()) {
+        return image;
+    }
+    const int width = std::max(1, static_cast<int>(std::lround(image.width() * percent / 100.0)));
+    const int height = std::max(1, static_cast<int>(std::lround(image.height() * percent / 100.0)));
+    return image.scaled(width, height, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+}
+
+QImage evidenceImageForSave(const QImage& image) {
+    return evidenceImageAtScale(image, QSettings().value(evidenceScaleSetting, 100).toInt());
 }
 
 int pruneOldestEvidenceFiles(const QString& folder, int record_count) {
@@ -2535,9 +2550,35 @@ MainWindow::MainWindow(QWidget* parent, bool start_camera, QString database_path
                  database_path.isEmpty());
     add_location("Previous default evidence folder", "legacyStoragePath", legacy_image_directory_, nullptr, false);
     administration_layout->addWidget(storage_settings);
+    QSettings settings;
+    auto* evidence_size_settings = new QGroupBox("Evidence Image Size", administration_page);
+    auto* evidence_size_form = new QFormLayout(evidence_size_settings);
+    auto* evidence_scale = new QComboBox(evidence_size_settings);
+    evidence_scale->setObjectName("evidenceImageScale");
+    evidence_scale->addItem("Full size (100%)", 100);
+    evidence_scale->addItem("25% smaller (75%)", 75);
+    evidence_scale->addItem("50% smaller (50%)", 50);
+    evidence_scale->addItem("Maximum saving (25%)", 25);
+    evidence_scale->setCurrentIndex(
+        evidence_scale->findData(settings.value(evidenceScaleSetting, 100).toInt()));
+    evidence_size_form->addRow("Saved evidence resolution", evidence_scale);
+    auto* evidence_scale_apply = new QPushButton("Apply Evidence Size", evidence_size_settings);
+    evidence_scale_apply->setObjectName("applyEvidenceImageScale");
+    evidence_size_form->addRow(evidence_scale_apply);
+    connect(evidence_scale_apply, &QPushButton::clicked, this, [this, evidence_scale] {
+        if (!pageAllowed(5)) {
+            return;
+        }
+        QSettings application_settings;
+        QSettings local_settings(application_settings.fileName(), application_settings.format());
+        local_settings.setValue(evidenceScaleSetting, evidence_scale->currentData().toInt());
+        local_settings.sync();
+        QMessageBox::information(this, "Evidence Image Size",
+                                 "Evidence image resolution setting saved for future inspections.");
+    });
+    administration_layout->addWidget(evidence_size_settings);
     auto* retention_settings = new QGroupBox("Inspection Retention", administration_page);
     auto* retention_form = new QFormLayout(retention_settings);
-    QSettings settings;
     auto* history_limit = new QSpinBox(retention_settings);
     history_limit->setObjectName("historyRetentionLimit");
     history_limit->setRange(0, 1000000);
@@ -6771,7 +6812,7 @@ void MainWindow::runTrayInspection() {
     const QString batch_id = QUuid::createUuid().toString(QUuid::WithoutBraces);
     QTemporaryDir evidence(QDir(legacy_image_directory_).absoluteFilePath("tray_" + batch_id + "_XXXXXX"));
     const QString original_path = evidence.filePath("tray_original.png");
-    if (!evidence.isValid() || !frame.save(original_path, "PNG")) {
+    if (!evidence.isValid() || !evidenceImageForSave(frame).save(original_path, "PNG")) {
         production_result_->setText("TRAY TEST  •  Could not save the shared evidence image.");
         return;
     }
@@ -6809,7 +6850,7 @@ void MainWindow::runTrayInspection() {
             const std::string json = inspection::inspectionEvidenceJson(
                 result, serial.toStdString(), "tray-engineering-test", id.toStdString(), 0, elapsed);
             QFile json_file(json_path);
-            if (!annotated.save(image_path, "PNG") || !json_file.open(QIODevice::WriteOnly) ||
+            if (!evidenceImageForSave(annotated).save(image_path, "PNG") || !json_file.open(QIODevice::WriteOnly) ||
                 json_file.write(json.data(), static_cast<qint64>(json.size())) != static_cast<qint64>(json.size()) ||
                 !json_file.flush()) {
                 production_result_->setText("TRAY TEST  •  Could not save slot evidence. No results were recorded.");
@@ -7191,12 +7232,12 @@ void MainWindow::runProductionInspection() {
         const QString image_path = stem + ".png";
         const QString original_path = stem + "_original.png";
         const QString json_path = stem + ".json";
-        if (!bgrToImage(bgr).save(original_path, "PNG")) {
+        if (!evidenceImageForSave(bgrToImage(bgr)).save(original_path, "PNG")) {
             production_result_->setText(
                 QString("IMAGE SAVE FAILED  •  Could not save original evidence to %1").arg(original_path));
             return;
         }
-        if (!annotated.save(image_path, "PNG")) {
+        if (!evidenceImageForSave(annotated).save(image_path, "PNG")) {
             production_result_->setText(
                 QString("IMAGE SAVE FAILED  •  Could not save the inspection image to %1").arg(image_path));
             return;

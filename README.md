@@ -37,6 +37,14 @@ Use **Choose Folder…** beside **Database file** to copy the active SQLite data
 
 To clean up old tests, use **Open Folder** beside **Previous default evidence folder** to find the images and JSON files saved before the folder split. For a specific run, select it in **History** and click **Open Selected Evidence Folder**. Delete the unwanted evidence files in the file manager, then use **Clear Inspection History** in Administration to remove all test rows from the active database. That button preserves recipes, accounts, and evidence files.
 
+### Evidence image size
+
+In **Administration → Evidence Image Size**, future annotated and original evidence
+PNG files can be saved at 100%, 75%, 50%, or 25% of their original dimensions.
+This is dimension scaling, so the options provide predictable 25% steps without
+changing the evidence resolution metadata or inspection measurements. Existing
+evidence files are not modified.
+
 ### Inspection retention and GPIO output
 
 In **Administration**, **Inspection Retention** can limit the number of saved history records. Set a maximum (for example, `100000`) and a purge size (for example, `1000`). At the limit, the oldest rows are deleted in batches and the corresponding oldest evidence groups in the PASS/REJECT folders are removed. Set the maximum to `0` or choose **Disabled** to turn off automatic retention.

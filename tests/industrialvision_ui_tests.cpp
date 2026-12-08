@@ -142,7 +142,8 @@ private slots:
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
         QSettings settings;
-        const QStringList keys{"storage/database_folder", "storage/pass_folder", "storage/reject_folder"};
+        const QStringList keys{"storage/database_folder", "storage/pass_folder", "storage/reject_folder",
+                               "storage/evidence_scale_percent"};
         QList<QVariant> old_values;
         for (const QString& key : keys) {
             old_values.append(settings.value(key));
@@ -209,6 +210,15 @@ private slots:
             choose("rejectStoragePathChoose", "rejected", false);
             choose("databaseStoragePathChoose", "new-db", true);
             QCOMPARE(window.findChild<QLineEdit*>("databaseStoragePath")->text(), destination);
+            window.findChild<QComboBox*>("evidenceImageScale")->setCurrentIndex(
+                window.findChild<QComboBox*>("evidenceImageScale")->findData(50));
+            QTimer::singleShot(0, [] {
+                if (auto* message = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
+                    message->accept();
+                }
+            });
+            window.findChild<QPushButton*>("applyEvidenceImageScale")->click();
+            QCOMPARE(settings.value(keys[3]).toInt(), 50);
             window.findChild<QPushButton*>("navHistory")->click();
             QCOMPARE(window.findChild<QTableWidget*>("inspectionHistoryTable")->rowCount(), 1);
         }
@@ -217,6 +227,9 @@ private slots:
         QCOMPARE(reopened.findChild<QLineEdit*>("databaseStoragePath")->text(), destination);
         QCOMPARE(reopened.findChild<QLineEdit*>("passStoragePath")->text(), directory.filePath("passed"));
         QCOMPARE(reopened.findChild<QLineEdit*>("rejectStoragePath")->text(), directory.filePath("rejected"));
+        auto* evidence_scale = reopened.findChild<QComboBox*>("evidenceImageScale");
+        QVERIFY(evidence_scale);
+        QCOMPARE(evidence_scale->currentData().toInt(), 50);
         reopened.findChild<QPushButton*>("navHistory")->click();
         QCOMPARE(reopened.findChild<QTableWidget*>("inspectionHistoryTable")->rowCount(), 1);
         QCOMPARE(original.queryCount("SELECT COUNT(*) FROM inspection_results"), 1);
