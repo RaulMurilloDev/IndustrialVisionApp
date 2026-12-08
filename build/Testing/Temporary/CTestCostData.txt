@@ -1,6 +1,6 @@
-industrialvision_tests 110 0.00818252
-industrialvision_ui_tests 88 0.16238
-industrialvision_camera_tests 91 0.0222861
+industrialvision_tests 111 0.00587088
+industrialvision_ui_tests 89 0.281079
+industrialvision_camera_tests 92 0.0225877
 industrialvision_teaching_tests 51 0.771071
 industrialvision_teaching_ui_tests 52 0.113829
 ---

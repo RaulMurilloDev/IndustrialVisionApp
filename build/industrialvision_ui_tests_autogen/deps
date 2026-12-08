@@ -1,5 +1,6 @@
 industrialvision_ui_tests_autogen/timestamp: \
 	/home/demo/Desktop/OpenVisionInspector/CMakeLists.txt \
+	/home/demo/Desktop/OpenVisionInspector/README.md \
 	/home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/3.31.6/CMakeCXXCompiler.cmake \
 	/home/demo/Desktop/OpenVisionInspector/build/CMakeFiles/3.31.6/CMakeSystem.cmake \
 	/home/demo/Desktop/OpenVisionInspector/build/industrialvision_ui_tests_autogen/moc_predefs.h \
@@ -117,6 +118,8 @@ industrialvision_ui_tests_autogen/timestamp: \
 	/usr/include/aarch64-linux-gnu/qt6/QtCore/QPointF \
 	/usr/include/aarch64-linux-gnu/qt6/QtCore/QRect \
 	/usr/include/aarch64-linux-gnu/qt6/QtCore/QRectF \
+	/usr/include/aarch64-linux-gnu/qt6/QtCore/QScopeGuard \
+	/usr/include/aarch64-linux-gnu/qt6/QtCore/QSet \
 	/usr/include/aarch64-linux-gnu/qt6/QtCore/QSettings \
 	/usr/include/aarch64-linux-gnu/qt6/QtCore/QSharedDataPointer \
 	/usr/include/aarch64-linux-gnu/qt6/QtCore/QSize \

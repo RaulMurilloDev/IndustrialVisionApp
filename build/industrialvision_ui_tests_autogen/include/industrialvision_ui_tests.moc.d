@@ -112,6 +112,8 @@
   /usr/include/aarch64-linux-gnu/qt6/QtCore/QPointF \
   /usr/include/aarch64-linux-gnu/qt6/QtCore/QRect \
   /usr/include/aarch64-linux-gnu/qt6/QtCore/QRectF \
+  /usr/include/aarch64-linux-gnu/qt6/QtCore/QScopeGuard \
+  /usr/include/aarch64-linux-gnu/qt6/QtCore/QSet \
   /usr/include/aarch64-linux-gnu/qt6/QtCore/QSettings \
   /usr/include/aarch64-linux-gnu/qt6/QtCore/QSharedDataPointer \
   /usr/include/aarch64-linux-gnu/qt6/QtCore/QSize \
